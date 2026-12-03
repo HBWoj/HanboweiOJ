@@ -137,7 +137,7 @@ def create_submission(
         )
     if not payload.source_code.strip():
         raise HTTPException(status_code=422, detail="Source code cannot be blank.")
-    if "\\x00" in payload.source_code:
+    if "\x00" in payload.source_code:
         raise HTTPException(status_code=422, detail="Source code cannot contain NUL bytes.")
 
     version = db.get(ProblemVersion, payload.problem_version_id)
