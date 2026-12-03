@@ -150,3 +150,72 @@ def calculate_acm_standings(
         )
         previous_key = rank_key
     return standings
+
+
+_CUSTOM_RANK_FIELDS = frozenset({"total_score", "solved_count", "penalty_seconds"})
+
+
+def calculate_custom_standings(
+    submissions: Iterable[ScoringSubmission],
+    problem_max_scores: dict[str, int],
+    rank_by: list[str],
+    participant_ids: set[str] | None = None,
+) -> list[ContestStanding]:
+    """Apply a validated configurable ranking order to score, solves and penalty.
+
+    total_score and solved_count sort descending; penalty_seconds sorts ascending.
+    The rank is shared when all configured ranking fields are equal.
+    """
+    if not rank_by or len(rank_by) > len(_CUSTOM_RANK_FIELDS):
+        raise ValueError("rank_by must contain one to three ranking fields")
+    if len(set(rank_by)) != len(rank_by) or set(rank_by) - _CUSTOM_RANK_FIELDS:
+        raise ValueError("rank_by contains duplicate or unsupported fields")
+
+    attempts = list(submissions)
+    oi_rows = calculate_oi_standings(
+        attempts,
+        problem_max_scores,
+        participant_ids=participant_ids,
+    )
+    acm_rows = calculate_acm_standings(
+        attempts,
+        set(problem_max_scores),
+        participant_ids=participant_ids,
+    )
+    acm_by_user = {row.user_id: row for row in acm_rows}
+
+    metrics = {
+        row.user_id: {
+            "total_score": row.total_score,
+            "solved_count": row.solved_count,
+            "penalty_seconds": acm_by_user[row.user_id].penalty_seconds,
+        }
+        for row in oi_rows
+    }
+
+    def sort_key(user_id: str) -> tuple:
+        values = metrics[user_id]
+        return tuple(
+            values[field] if field == "penalty_seconds" else -values[field]
+            for field in rank_by
+        ) + (user_id,)
+
+    ordered = sorted(metrics, key=sort_key)
+    standings: list[ContestStanding] = []
+    previous_rank_key: tuple | None = None
+    current_rank = 0
+    for index, user_id in enumerate(ordered, start=1):
+        rank_key = tuple(metrics[user_id][field] for field in rank_by)
+        if rank_key != previous_rank_key:
+            current_rank = index
+        standings.append(
+            ContestStanding(
+                user_id=user_id,
+                rank=current_rank,
+                total_score=metrics[user_id]["total_score"],
+                solved_count=metrics[user_id]["solved_count"],
+                penalty_seconds=metrics[user_id]["penalty_seconds"],
+            )
+        )
+        previous_rank_key = rank_key
+    return standings
