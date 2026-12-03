@@ -426,3 +426,52 @@ def test_contest_freeze_hides_recent_submissions_from_participants():
         assert owner_view.json()[0]["total_score"] == 100
     finally:
         cleanup(engine, db)
+
+
+def test_teacher_can_invite_students_to_private_contest(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "privateinviteowner")
+    try:
+        version = create_published_problem(db, teacher)
+        payload = contest_payload()
+        payload["is_public"] = False
+        created = client.post("/api/v1/contests", json=payload)
+        contest_id = created.json()["id"]
+        client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+            },
+        )
+        client.post(f"/api/v1/contests/{contest_id}/schedule")
+
+        student = User(
+            username="privateinvitee",
+            display_name="受邀学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.commit()
+
+        invited = client.post(
+            f"/api/v1/contests/{contest_id}/participants",
+            json={"student_id": str(student.id)},
+        )
+        assert invited.status_code == 201
+        assert invited.json()["username"] == "privateinvitee"
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        visible = client.get("/api/v1/contests")
+        assert any(item["id"] == contest_id for item in visible.json())
+        leaderboard = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
+        assert leaderboard.status_code == 200
+        assert leaderboard.json()[0]["display_name"] == "受邀学生"
+
+        public_registration = client.post(f"/api/v1/contests/{contest_id}/register")
+        assert public_registration.status_code == 404
+    finally:
+        cleanup(engine, db)
