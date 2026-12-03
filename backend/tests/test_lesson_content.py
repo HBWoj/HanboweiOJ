@@ -920,7 +920,6 @@ def test_knapsack_lesson_covers_01_state_and_reverse_capacity_loop():
     assert lesson["source"]["printed_pages"] == [15]
 
 
-
 def test_complexity_lesson_covers_time_space_and_loop_growth():
     lesson = get_lesson("beginner.algorithm.complexity.lesson-01")
 
