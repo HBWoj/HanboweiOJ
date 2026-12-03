@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 35
+    assert len(lessons) == 36
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -84,6 +84,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[33]["knowledge_point_id"] == "beginner.ds.tree_traversal"
     assert lessons[34]["id"] == "beginner.ds.special_trees.lesson-01"
     assert lessons[34]["knowledge_point_id"] == "beginner.ds.special_trees"
+    assert lessons[35]["id"] == "beginner.ds.graphs.lesson-01"
+    assert lessons[35]["knowledge_point_id"] == "beginner.ds.graphs"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -123,7 +125,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 35
+        assert len(list_response.json()["items"]) == 36
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -796,4 +798,23 @@ def test_special_trees_lesson_distinguishes_complete_bst_heap_and_huffman():
     assert "完全二叉树" in lesson["sections"][0]["paragraphs"][0]
     assert "二叉搜索树" in lesson["sections"][1]["heading"]
     assert "哈夫曼树" in lesson["sections"][3]["heading"]
+    assert lesson["source"]["printed_pages"] == [12]
+
+
+
+def test_graphs_lesson_covers_graph_types_and_representations():
+    lesson = get_lesson("beginner.ds.graphs.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.ds.graphs"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("图的遍历")
+    assert len(lesson["sections"]) == 6
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "int g[3][3]" in lesson["sections"][3]["code"]
+    assert "std::vector<std::vector<int>>" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [12]
