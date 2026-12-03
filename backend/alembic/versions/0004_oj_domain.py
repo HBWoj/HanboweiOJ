@@ -391,7 +391,9 @@ def upgrade() -> None:
         sa.CheckConstraint("penalty_seconds >= 0", name="ck_contest_problem_penalty_nonnegative"),
         sa.ForeignKeyConstraint(["contest_id"], ["contests.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="RESTRICT"),
-        sa.ForeignKeyConstraint(["contest_problem_id"], ["contest_problems.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["contest_problem_id"], ["contest_problems.id"], ondelete="CASCADE"
+        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint(
             "contest_id",
