@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -64,6 +64,8 @@ function verdictLabel(status: string) {
 export default function ProblemDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const assignmentId = searchParams.get("assignmentId");
   const slug = decodeURIComponent(params.slug);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
@@ -122,6 +124,7 @@ export default function ProblemDetailPage() {
           problem_version_id: problem.version_id,
           source_code: sourceCode,
           language: "cpp17",
+          ...(assignmentId ? { assignment_id: assignmentId } : {}),
         }),
       });
       setNotice(`提交已保存，编号：${result.id}。当前状态：等待评测。`);
