@@ -350,3 +350,79 @@ def test_oi_contest_can_disable_partial_scoring():
         assert response.json()[0]["total_score"] == 0
     finally:
         cleanup(engine, db)
+
+
+def test_contest_freeze_hides_recent_submissions_from_participants():
+    engine, db, teacher, client = setup_client("teacher", "freezescoreteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        now = datetime.now(UTC)
+        contest = Contest(
+            created_by=teacher.id,
+            title="冻结榜测试",
+            mode="oi",
+            status="running",
+            starts_at=now - timedelta(hours=1),
+            ends_at=now + timedelta(minutes=10),
+            penalty_minutes=20,
+            freeze_minutes=30,
+            is_public=True,
+        )
+        db.add(contest)
+        db.flush()
+        db.add(
+            ContestProblem(
+                contest_id=contest.id,
+                problem_version_id=version.id,
+                display_order=1,
+                label="A",
+                max_score=100,
+                partial_score_enabled=True,
+            )
+        )
+        student = User(
+            username="freezescorestudent",
+            display_name="冻结榜学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        db.add(ContestParticipant(contest_id=contest.id, user_id=student.id))
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    contest_id=contest.id,
+                    language="cpp17",
+                    source_code="int main() {}",
+                    status="wrong_answer",
+                    score=50,
+                    created_at=now - timedelta(hours=1),
+                ),
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    contest_id=contest.id,
+                    language="cpp17",
+                    source_code="int main() {}",
+                    status="accepted",
+                    score=100,
+                    created_at=now - timedelta(minutes=5),
+                ),
+            ]
+        )
+        db.commit()
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        participant_view = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
+        assert participant_view.status_code == 200
+        assert participant_view.json()[0]["total_score"] == 50
+
+        app.dependency_overrides[get_authenticated_user] = lambda: teacher
+        owner_view = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
+        assert owner_view.status_code == 200
+        assert owner_view.json()[0]["total_score"] == 100
+    finally:
+        cleanup(engine, db)
