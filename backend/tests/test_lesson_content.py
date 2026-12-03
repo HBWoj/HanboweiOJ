@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 26
+    assert len(lessons) == 27
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -66,6 +66,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[24]["knowledge_point_id"] == "beginner.cpp.pointers"
     assert lessons[25]["id"] == "beginner.cpp.references.lesson-01"
     assert lessons[25]["knowledge_point_id"] == "beginner.cpp.references"
+    assert lessons[26]["id"] == "beginner.cpp.files.lesson-01"
+    assert lessons[26]["knowledge_point_id"] == "beginner.cpp.files"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -105,7 +107,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 26
+        assert len(list_response.json()["items"]) == 27
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -608,4 +610,24 @@ def test_references_lesson_covers_alias_binding_and_const_reference():
     assert len(lesson["mastery_check"]) == 7
     assert "int& ref = x" in lesson["sections"][0]["code"]
     assert "const int& value" in lesson["sections"][3]["code"]
+    assert lesson["source"]["printed_pages"] == [11]
+
+
+
+def test_file_io_lesson_covers_stream_types_and_open_checks():
+    lesson = get_lesson("beginner.cpp.files.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.files"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("常用 STL 工具")
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "std::ifstream" in lesson["sections"][1]["code"]
+    assert "std::ofstream" in lesson["sections"][2]["code"]
+    assert "std::ios::app" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
