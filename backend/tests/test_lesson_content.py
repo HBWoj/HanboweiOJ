@@ -940,7 +940,6 @@ def test_complexity_lesson_covers_time_space_and_loop_growth():
     assert lesson["source"]["printed_pages"] == [15]
 
 
-
 def test_sorting_lesson_covers_bubble_selection_insertion_and_counting():
     lesson = get_lesson("beginner.algorithm.sorting.lesson-01")
 
