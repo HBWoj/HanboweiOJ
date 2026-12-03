@@ -57,22 +57,34 @@ export default function ClassroomsPage() {
 
   useEffect(() => {
     let active = true;
-    loadData()
-      .catch((caught: unknown) => {
+    async function load() {
+      try {
+        const [current, classItems, assignmentItems] = await Promise.all([
+          apiRequest<CurrentUser>("/api/v1/auth/me"),
+          apiRequest<Classroom[]>("/api/v1/classrooms"),
+          apiRequest<Assignment[]>("/api/v1/assignments"),
+        ]);
+        if (active) {
+          setUser(current);
+          setClassrooms(classItems);
+          setAssignments(assignmentItems);
+        }
+      } catch (caught) {
         if (!active) return;
         if (caught instanceof Error && caught.message.includes("登录状态")) {
           router.replace("/login");
         } else {
           setError(caught instanceof Error ? caught.message : "班级信息暂时无法加载。");
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    }
+    void load();
     return () => {
       active = false;
     };
-  }, [loadData, router]);
+  }, [router]);
 
   async function createClass(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
