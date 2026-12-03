@@ -503,7 +503,7 @@ def test_combinatorics_lesson_covers_counting_and_combinations():
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [16]
-    assert "C(n,k)" in lesson["sections"][3]["paragraphs"][0]
+    assert "C(n,k)" in lesson["sections"][3]["paragraphs"][2]
     assert lesson["next_lesson"].startswith("杨辉三角")
 
 
