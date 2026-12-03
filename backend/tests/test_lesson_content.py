@@ -14,7 +14,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 61
+    assert len(lessons) == 62
     assert lessons[0]["id"] == "beginner.computer.architecture.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.computer.architecture"
     assert lessons[1]["id"] == "beginner.computer.operating_systems.lesson-01"
@@ -137,6 +137,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[59]["knowledge_point_id"] == "beginner.algorithm.binary_search"
     assert lessons[60]["id"] == "beginner.algorithm.prefix_sum.lesson-01"
     assert lessons[60]["knowledge_point_id"] == "beginner.algorithm.prefix_sum"
+    assert lessons[61]["id"] == "beginner.algorithm.difference.lesson-01"
+    assert lessons[61]["knowledge_point_id"] == "beginner.algorithm.difference"
     assert lessons[60]["id"] == "beginner.algorithm.prefix_sum.lesson-01"
     assert lessons[60]["knowledge_point_id"] == "beginner.algorithm.prefix_sum"
 
@@ -375,6 +377,22 @@ def test_prefix_sum_lesson_covers_build_and_range_query():
     assert lesson["next_lesson"].startswith("差分")
 
 
+def test_difference_lesson_covers_two_boundary_updates():
+    lesson = get_lesson("beginner.algorithm.difference.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.algorithm.difference"
+    assert len(lesson["objectives"]) == 5
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert lesson["source"]["printed_pages"] == [14]
+    assert "diff[l] += x" in lesson["sections"][1]["paragraphs"][1]
+    assert "diff[r+1] -= x" in lesson["sections"][1]["paragraphs"][1]
+    assert lesson["next_lesson"].startswith("数值算法")
+
+
 def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
     for summary in list_lessons("beginner"):
         lesson = get_lesson(summary["id"])
@@ -446,7 +464,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 61
+        assert len(list_response.json()["items"]) == 62
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
