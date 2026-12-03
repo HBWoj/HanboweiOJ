@@ -43,15 +43,12 @@ def list_stages(
     stages = get_stages()
     points = get_knowledge_points()
     counts = {
-        stage["id"]: sum(point["id"].startswith(f'{stage["id"]}.') for point in points)
+        stage["id"]: sum(point["id"].startswith(f"{stage['id']}.") for point in points)
         for stage in stages
     }
     return {
         "syllabus_version": SYLLABUS_VERSION,
-        "stages": [
-            {**stage, "knowledge_point_count": counts[stage["id"]]}
-            for stage in stages
-        ],
+        "stages": [{**stage, "knowledge_point_count": counts[stage["id"]]} for stage in stages],
     }
 
 
