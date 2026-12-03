@@ -98,9 +98,7 @@ def test_login_service_authenticates_and_creates_server_side_session(
     assert result.user is not None
     assert result.user.id == user.id
     assert result.session_token is not None
-    record = db_session.scalar(
-        select(UserSession).where(UserSession.user_id == user.id)
-    )
+    record = db_session.scalar(select(UserSession).where(UserSession.user_id == user.id))
     assert record is not None
     assert record.token_hash != result.session_token
     assert len(record.token_hash) == 64
