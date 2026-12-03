@@ -67,7 +67,7 @@ def _opaque_key(secret: bytes, scope: str, value: str) -> str:
     """Build a Redis key that does not expose usernames or IP addresses."""
     digest = hmac.new(
         secret,
-        f"{scope}:{value}".encode("utf-8"),
+        f"{scope}:{value}".encode(),
         hashlib.sha256,
     ).hexdigest()
     return f"hanboweioj:login:{scope}:{digest}"
@@ -102,11 +102,14 @@ def consume_login_rate_limit(
     ):
         raise ValueError("per_ip_limit must be a positive integer.")
     if isinstance(window_seconds, bool) or not isinstance(window_seconds, int):
-        raise ValueError("window_seconds must be a positive integer.")
+        raise TypeError("window_seconds must be an integer.")
+
     if window_seconds < 1:
         raise ValueError("window_seconds must be a positive integer.")
 
     canonical_username = normalize_username(username)
+    if not isinstance(client_ip, str):
+        raise TypeError("client_ip must be a string.")
     try:
         canonical_ip = str(ipaddress.ip_address(client_ip))
     except ValueError as exc:
