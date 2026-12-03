@@ -1365,7 +1365,7 @@ def test_graphs_lesson_covers_graph_types_and_representations():
     assert len(lesson["objectives"]) == 7
     assert lesson["core_idea"]
     assert len(lesson["classroom_exercises"]) == 2
-    assert lesson["next_lesson"].startswith("图的遍历")
+    assert lesson["next_lesson"].startswith("深度与广度优先搜索")
     assert len(lesson["sections"]) == 6
     assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
