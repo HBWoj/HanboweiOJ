@@ -1,0 +1,424 @@
+"""Contest creation, registration and deterministic live/final standings APIs."""
+
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.auth_routes import _require_origin_and_csrf
+from app.authorization import get_authenticated_user, require_roles
+from app.contest_scoring import (
+    ScoringSubmission,
+    calculate_acm_standings,
+    calculate_custom_standings,
+    calculate_oi_standings,
+)
+from app.db import get_db
+from app.domain_models import (
+    Contest,
+    ContestParticipant,
+    ContestProblem,
+    ContestStatus,
+    ProblemVersion,
+    Submission,
+)
+from app.models import User
+
+router = APIRouter(prefix="/api/v1/contests", tags=["contests"])
+
+_TERMINAL_SUBMISSION_STATUSES = (
+    "accepted",
+    "wrong_answer",
+    "time_limit_exceeded",
+    "memory_limit_exceeded",
+    "runtime_error",
+    "compile_error",
+    "system_error",
+)
+
+
+class ContestCreateRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=20_000)
+    mode: Literal["oi", "acm", "custom"] = "oi"
+    starts_at: datetime
+    ends_at: datetime
+    penalty_minutes: int = Field(default=20, ge=0, le=1440)
+    freeze_minutes: int = Field(default=0, ge=0, le=1440)
+    is_public: bool = False
+    scoring_config: dict = Field(default_factory=dict)
+
+
+class ContestProblemCreateRequest(BaseModel):
+    problem_version_id: UUID
+    display_order: int = Field(ge=1, le=500)
+    label: str = Field(min_length=1, max_length=8)
+    max_score: int = Field(default=100, ge=1, le=1_000_000)
+    partial_score_enabled: bool = True
+
+
+class ContestSummary(BaseModel):
+    id: UUID
+    title: str
+    description: str
+    mode: str
+    status: str
+    starts_at: datetime
+    ends_at: datetime
+    is_public: bool
+
+
+class ContestProblemSummary(BaseModel):
+    id: UUID
+    problem_version_id: UUID
+    display_order: int
+    label: str
+    max_score: int
+    partial_score_enabled: bool
+
+
+class StandingResponse(BaseModel):
+    rank: int
+    user_id: UUID
+    display_name: str
+    total_score: int
+    solved_count: int
+    penalty_seconds: int
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _aware(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
+def _effective_status(contest: Contest, now: datetime) -> str:
+    if contest.status in {ContestStatus.DRAFT.value, ContestStatus.CANCELLED.value}:
+        return contest.status
+    starts_at = _aware(contest.starts_at)
+    ends_at = _aware(contest.ends_at)
+    if now >= ends_at:
+        return ContestStatus.ENDED.value
+    if now >= starts_at:
+        return ContestStatus.RUNNING.value
+    return ContestStatus.SCHEDULED.value
+
+
+def _owned_contest(db: Session, contest_id: UUID, actor: User) -> Contest:
+    contest = db.get(Contest, contest_id)
+    if contest is None:
+        raise HTTPException(status_code=404, detail="Contest not found.")
+    if actor.role != "admin" and contest.created_by != actor.id:
+        raise HTTPException(status_code=404, detail="Contest not found.")
+    return contest
+
+
+@router.post("", response_model=ContestSummary, status_code=status.HTTP_201_CREATED)
+def create_contest(
+    payload: ContestCreateRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> ContestSummary:
+    _require_origin_and_csrf(request)
+    if payload.starts_at.utcoffset() is None or payload.ends_at.utcoffset() is None:
+        raise HTTPException(status_code=422, detail="Contest times must include a timezone.")
+    if payload.ends_at <= payload.starts_at:
+        raise HTTPException(status_code=422, detail="ends_at must be later than starts_at.")
+    if payload.freeze_minutes > int((payload.ends_at - payload.starts_at).total_seconds() // 60):
+        raise HTTPException(status_code=422, detail="Freeze duration cannot exceed contest duration.")
+    if payload.mode == "custom":
+        rank_by = payload.scoring_config.get("rank_by")
+        if not isinstance(rank_by, list):
+            raise HTTPException(status_code=422, detail="Custom scoring requires a rank_by list.")
+        try:
+            calculate_custom_standings([], {}, rank_by)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    elif payload.scoring_config:
+        raise HTTPException(status_code=422, detail="scoring_config is only used in custom mode.")
+
+    contest = Contest(
+        created_by=actor.id,
+        title=payload.title,
+        description=payload.description,
+        mode=payload.mode,
+        status=ContestStatus.DRAFT.value,
+        starts_at=payload.starts_at,
+        ends_at=payload.ends_at,
+        penalty_minutes=payload.penalty_minutes,
+        freeze_minutes=payload.freeze_minutes,
+        is_public=payload.is_public,
+        scoring_config=payload.scoring_config,
+    )
+    db.add(contest)
+    db.commit()
+    db.refresh(contest)
+    return ContestSummary(
+        id=contest.id,
+        title=contest.title,
+        description=contest.description,
+        mode=contest.mode,
+        status=contest.status,
+        starts_at=contest.starts_at,
+        ends_at=contest.ends_at,
+        is_public=contest.is_public,
+    )
+
+
+@router.post(
+    "/{contest_id}/problems",
+    response_model=ContestProblemSummary,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_contest_problem(
+    contest_id: UUID,
+    payload: ContestProblemCreateRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> ContestProblemSummary:
+    _require_origin_and_csrf(request)
+    contest = _owned_contest(db, contest_id, actor)
+    if contest.status != ContestStatus.DRAFT.value:
+        raise HTTPException(status_code=409, detail="Contest problems are locked after scheduling.")
+    version = db.get(ProblemVersion, payload.problem_version_id)
+    if version is None or version.status != "published":
+        raise HTTPException(status_code=422, detail="Only published problem versions can be used.")
+    if contest.mode == "acm" and payload.partial_score_enabled:
+        raise HTTPException(status_code=422, detail="ACM contests do not support partial scoring.")
+    item = ContestProblem(
+        contest_id=contest.id,
+        problem_version_id=version.id,
+        display_order=payload.display_order,
+        label=payload.label,
+        max_score=payload.max_score,
+        partial_score_enabled=payload.partial_score_enabled,
+    )
+    db.add(item)
+    try:
+        db.commit()
+        db.refresh(item)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Problem version or display order is already used in this contest.",
+        ) from exc
+    return ContestProblemSummary(
+        id=item.id,
+        problem_version_id=item.problem_version_id,
+        display_order=item.display_order,
+        label=item.label,
+        max_score=item.max_score,
+        partial_score_enabled=item.partial_score_enabled,
+    )
+
+
+@router.post("/{contest_id}/schedule", response_model=ContestSummary)
+def schedule_contest(
+    contest_id: UUID,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> ContestSummary:
+    _require_origin_and_csrf(request)
+    contest = _owned_contest(db, contest_id, actor)
+    if contest.status != ContestStatus.DRAFT.value:
+        raise HTTPException(status_code=409, detail="Only draft contests can be scheduled.")
+    if not db.scalar(select(ContestProblem.id).where(ContestProblem.contest_id == contest.id).limit(1)):
+        raise HTTPException(status_code=422, detail="Add at least one problem before scheduling.")
+    if _aware(contest.starts_at) <= _now():
+        raise HTTPException(status_code=422, detail="Contest start time must be in the future.")
+    contest.status = ContestStatus.SCHEDULED.value
+    db.commit()
+    db.refresh(contest)
+    return ContestSummary(
+        id=contest.id,
+        title=contest.title,
+        description=contest.description,
+        mode=contest.mode,
+        status=contest.status,
+        starts_at=contest.starts_at,
+        ends_at=contest.ends_at,
+        is_public=contest.is_public,
+    )
+
+
+@router.get("", response_model=list[ContestSummary])
+def list_contests(
+    actor: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[ContestSummary]:
+    query = select(Contest).order_by(Contest.starts_at.desc())
+    if actor.role == "admin":
+        pass
+    elif actor.role == "teacher":
+        query = query.where((Contest.is_public.is_(True)) | (Contest.created_by == actor.id))
+    else:
+        query = query.where(
+            Contest.is_public.is_(True),
+            Contest.status.in_(
+                [ContestStatus.SCHEDULED.value, ContestStatus.RUNNING.value, ContestStatus.ENDED.value]
+            ),
+        )
+    now = _now()
+    return [
+        ContestSummary(
+            id=item.id,
+            title=item.title,
+            description=item.description,
+            mode=item.mode,
+            status=_effective_status(item, now),
+            starts_at=item.starts_at,
+            ends_at=item.ends_at,
+            is_public=item.is_public,
+        )
+        for item in db.scalars(query)
+    ]
+
+
+@router.post("/{contest_id}/register", status_code=status.HTTP_201_CREATED)
+def register_for_contest(
+    contest_id: UUID,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("student"))],
+) -> dict:
+    _require_origin_and_csrf(request)
+    contest = db.get(Contest, contest_id)
+    if contest is None or not contest.is_public:
+        raise HTTPException(status_code=404, detail="Contest not found.")
+    if _effective_status(contest, _now()) != ContestStatus.SCHEDULED.value:
+        raise HTTPException(status_code=409, detail="Registration is closed.")
+    participant = db.scalar(
+        select(ContestParticipant).where(
+            ContestParticipant.contest_id == contest.id,
+            ContestParticipant.user_id == actor.id,
+        )
+    )
+    if participant is not None:
+        if participant.status == "registered":
+            raise HTTPException(status_code=409, detail="Already registered.")
+        participant.status = "registered"
+    else:
+        db.add(ContestParticipant(contest_id=contest.id, user_id=actor.id))
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Already registered.") from exc
+    return {"contest_id": contest.id, "user_id": actor.id, "status": "registered"}
+
+
+@router.get("/{contest_id}/leaderboard", response_model=list[StandingResponse])
+def contest_leaderboard(
+    contest_id: UUID,
+    actor: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[StandingResponse]:
+    contest = db.get(Contest, contest_id)
+    if contest is None:
+        raise HTTPException(status_code=404, detail="Contest not found.")
+    is_owner = actor.role == "admin" or contest.created_by == actor.id
+    participant_ids = set(
+        db.scalars(
+            select(ContestParticipant.user_id).where(
+                ContestParticipant.contest_id == contest.id,
+                ContestParticipant.status == "registered",
+            )
+        )
+    )
+    if not is_owner and actor.id not in participant_ids:
+        raise HTTPException(status_code=404, detail="Contest not found.")
+
+    contest_problems = list(
+        db.scalars(
+            select(ContestProblem)
+            .where(ContestProblem.contest_id == contest.id)
+            .order_by(ContestProblem.display_order)
+        )
+    )
+    max_scores = {str(item.id): item.max_score for item in contest_problems}
+    version_to_contest_problem = {
+        item.problem_version_id: str(item.id) for item in contest_problems
+    }
+
+    now = _now()
+    freeze_at = _aware(contest.ends_at) - timedelta(minutes=contest.freeze_minutes)
+    frozen_for_viewer = (
+        not is_owner
+        and contest.freeze_minutes > 0
+        and _aware(contest.starts_at) <= now < _aware(contest.ends_at)
+        and now >= freeze_at
+    )
+    query = select(Submission).where(
+        Submission.contest_id == contest.id,
+        Submission.status.in_(_TERMINAL_SUBMISSION_STATUSES),
+    )
+    if frozen_for_viewer:
+        query = query.where(Submission.created_at < freeze_at)
+
+    attempts: list[ScoringSubmission] = []
+    for submission in db.scalars(query):
+        contest_problem_id = version_to_contest_problem.get(submission.problem_version_id)
+        if contest_problem_id is None:
+            continue
+        created_at = _aware(submission.created_at)
+        elapsed = int((created_at - _aware(contest.starts_at)).total_seconds())
+        if elapsed < 0 or elapsed > int((_aware(contest.ends_at) - _aware(contest.starts_at)).total_seconds()):
+            continue
+        attempts.append(
+            ScoringSubmission(
+                user_id=str(submission.user_id),
+                problem_id=contest_problem_id,
+                elapsed_seconds=elapsed,
+                score=submission.score,
+                accepted=submission.status == "accepted",
+            )
+        )
+
+    if contest.mode == "acm":
+        standings = calculate_acm_standings(
+            attempts,
+            set(max_scores),
+            penalty_minutes=contest.penalty_minutes,
+            participant_ids={str(user_id) for user_id in participant_ids},
+        )
+    elif contest.mode == "custom":
+        standings = calculate_custom_standings(
+            attempts,
+            max_scores,
+            rank_by=contest.scoring_config.get("rank_by", ["total_score", "penalty_seconds"]),
+            participant_ids={str(user_id) for user_id in participant_ids},
+        )
+    else:
+        standings = calculate_oi_standings(
+            attempts,
+            max_scores,
+            participant_ids={str(user_id) for user_id in participant_ids},
+        )
+
+    user_ids = [UUID(row.user_id) for row in standings]
+    users = {
+        user.id: user.display_name
+        for user in db.scalars(select(User).where(User.id.in_(user_ids)))
+    } if user_ids else {}
+    return [
+        StandingResponse(
+            rank=row.rank,
+            user_id=UUID(row.user_id),
+            display_name=users.get(UUID(row.user_id), "已注销用户"),
+            total_score=row.total_score,
+            solved_count=row.solved_count,
+            penalty_seconds=row.penalty_seconds,
+        )
+        for row in standings
+    ]
