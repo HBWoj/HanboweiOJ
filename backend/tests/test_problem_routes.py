@@ -144,7 +144,7 @@ def test_students_only_receive_published_problem_versions():
 
 def test_duplicate_problem_slug_returns_conflict(monkeypatch):
     monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, teacher, client = setup_client("teacher", "duplicateproblemteacher")
+    engine, db, _teacher, client = setup_client("teacher", "duplicateproblemteacher")
     try:
         first = client.post("/api/v1/problems", json=payload())
         second = client.post("/api/v1/problems", json=payload())
