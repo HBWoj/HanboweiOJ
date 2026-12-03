@@ -369,7 +369,7 @@ def test_prefix_sum_lesson_covers_build_and_range_query():
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [14]
-    assert "prefix[r + 1] - prefix[l]" in lesson["sections"][2]["paragraphs"][0]
+    assert "prefix[r+1] - prefix[l]" in lesson["sections"][2]["paragraphs"][0]
     assert lesson["next_lesson"].startswith("差分")
 
 
