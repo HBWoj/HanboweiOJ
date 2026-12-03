@@ -33,7 +33,7 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
                     continue
 
                 checked_programs += 1
-                label = f'{lesson["id"]} / {section.get("heading", section_index + 1)}'
+                label = f"{lesson['id']} / {section.get('heading', section_index + 1)}"
                 source_path = work_dir / f"example_{checked_programs}.cpp"
                 executable_path = work_dir / f"example_{checked_programs}"
                 source_path.write_text(code, encoding="utf-8")
@@ -54,8 +54,7 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
                     timeout=30,
                 )
                 assert compiled.returncode == 0, (
-                    f"GNU++17 compilation failed for {label}:\n"
-                    f"{compiled.stdout}\n{compiled.stderr}"
+                    f"GNU++17 compilation failed for {label}:\n{compiled.stdout}\n{compiled.stderr}"
                 )
 
                 if "input" not in section or "output" not in section:
