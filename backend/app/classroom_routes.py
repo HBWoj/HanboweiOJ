@@ -1,0 +1,266 @@
+"""Classroom and assignment APIs with explicit teacher ownership checks."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.auth_routes import _require_origin_and_csrf
+from app.authorization import get_authenticated_user, require_roles
+from app.db import get_db
+from app.domain_models import (
+    Assignment,
+    Classroom,
+    ClassroomMembership,
+    ProblemVersion,
+)
+from app.models import User
+
+router = APIRouter(tags=["classrooms", "assignments"])
+
+
+class ClassroomCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    teacher_id: UUID | None = None
+
+
+class StudentMembershipRequest(BaseModel):
+    student_id: UUID
+
+
+class AssignmentCreateRequest(BaseModel):
+    problem_version_id: UUID
+    title: str = Field(min_length=1, max_length=200)
+    instructions: str = Field(default="", max_length=10_000)
+    available_at: object | None = None
+    due_at: object | None = None
+
+
+class ClassroomSummary(BaseModel):
+    id: UUID
+    name: str
+    teacher_id: UUID
+    status: str
+    student_count: int
+
+
+class AssignmentSummary(BaseModel):
+    id: UUID
+    classroom_id: UUID
+    title: str
+    problem_version_id: UUID
+    status: str
+    available_at: object | None
+    due_at: object | None
+
+
+def _get_owned_classroom(db: Session, classroom_id: UUID, actor: User) -> Classroom:
+    classroom = db.get(Classroom, classroom_id)
+    if classroom is None:
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+    if actor.role != "admin" and classroom.teacher_id != actor.id:
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+    return classroom
+
+
+@router.post(
+    "/api/v1/teacher/classrooms",
+    response_model=ClassroomSummary,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_classroom(
+    payload: ClassroomCreateRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> ClassroomSummary:
+    _require_origin_and_csrf(request)
+    if actor.role == "teacher":
+        teacher_id = actor.id
+        if payload.teacher_id is not None and payload.teacher_id != actor.id:
+            raise HTTPException(status_code=403, detail="Teachers can only create their own classes.")
+    else:
+        if payload.teacher_id is None:
+            raise HTTPException(status_code=422, detail="teacher_id is required for administrators.")
+        teacher_id = payload.teacher_id
+        teacher = db.get(User, teacher_id)
+        if teacher is None or teacher.role != "teacher" or not teacher.is_active:
+            raise HTTPException(status_code=422, detail="A valid active teacher is required.")
+
+    classroom = Classroom(teacher_id=teacher_id, name=payload.name)
+    db.add(classroom)
+    db.commit()
+    db.refresh(classroom)
+    return ClassroomSummary(
+        id=classroom.id,
+        name=classroom.name,
+        teacher_id=classroom.teacher_id,
+        status=classroom.status,
+        student_count=0,
+    )
+
+
+@router.get("/api/v1/classrooms", response_model=list[ClassroomSummary])
+def list_classrooms(
+    actor: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[ClassroomSummary]:
+    if actor.role == "admin":
+        query = select(Classroom)
+    elif actor.role == "teacher":
+        query = select(Classroom).where(Classroom.teacher_id == actor.id)
+    else:
+        query = (
+            select(Classroom)
+            .join(ClassroomMembership, ClassroomMembership.classroom_id == Classroom.id)
+            .where(
+                ClassroomMembership.student_id == actor.id,
+                ClassroomMembership.status == "active",
+                Classroom.status == "active",
+            )
+        )
+    results = []
+    for classroom in db.scalars(query.order_by(Classroom.created_at.desc())):
+        count = db.scalar(
+            select(func.count())
+            .select_from(ClassroomMembership)
+            .where(
+                ClassroomMembership.classroom_id == classroom.id,
+                ClassroomMembership.status == "active",
+            )
+        ) or 0
+        results.append(
+            ClassroomSummary(
+                id=classroom.id,
+                name=classroom.name,
+                teacher_id=classroom.teacher_id,
+                status=classroom.status,
+                student_count=count,
+            )
+        )
+    return results
+
+
+@router.post(
+    "/api/v1/teacher/classrooms/{classroom_id}/students",
+    status_code=status.HTTP_200_OK,
+)
+def add_student_to_classroom(
+    classroom_id: UUID,
+    payload: StudentMembershipRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> dict:
+    _require_origin_and_csrf(request)
+    classroom = _get_owned_classroom(db, classroom_id, actor)
+    student = db.get(User, payload.student_id)
+    if student is None or student.role != "student" or not student.is_active:
+        raise HTTPException(status_code=404, detail="Student not found.")
+
+    membership = db.scalar(
+        select(ClassroomMembership).where(
+            ClassroomMembership.classroom_id == classroom.id,
+            ClassroomMembership.student_id == student.id,
+        )
+    )
+    if membership is not None:
+        if membership.status == "active":
+            raise HTTPException(status_code=409, detail="Student is already in this class.")
+        membership.status = "active"
+        membership.joined_at = func.now()
+    else:
+        membership = ClassroomMembership(
+            classroom_id=classroom.id,
+            student_id=student.id,
+            status="active",
+        )
+        db.add(membership)
+    db.commit()
+    return {"classroom_id": classroom.id, "student_id": student.id, "status": "active"}
+
+
+@router.post(
+    "/api/v1/teacher/classrooms/{classroom_id}/assignments",
+    response_model=AssignmentSummary,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_assignment(
+    classroom_id: UUID,
+    payload: AssignmentCreateRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> AssignmentSummary:
+    _require_origin_and_csrf(request)
+    classroom = _get_owned_classroom(db, classroom_id, actor)
+    version = db.get(ProblemVersion, payload.problem_version_id)
+    if version is None or version.status != "published":
+        raise HTTPException(status_code=422, detail="Only published problem versions can be assigned.")
+    if payload.available_at is not None and payload.due_at is not None:
+        if payload.due_at <= payload.available_at:
+            raise HTTPException(status_code=422, detail="due_at must be later than available_at.")
+
+    assignment = Assignment(
+        classroom_id=classroom.id,
+        created_by=actor.id,
+        problem_version_id=version.id,
+        title=payload.title,
+        instructions=payload.instructions,
+        status="published",
+        available_at=payload.available_at,
+        due_at=payload.due_at,
+    )
+    db.add(assignment)
+    db.commit()
+    db.refresh(assignment)
+    return AssignmentSummary(
+        id=assignment.id,
+        classroom_id=assignment.classroom_id,
+        title=assignment.title,
+        problem_version_id=assignment.problem_version_id,
+        status=assignment.status,
+        available_at=assignment.available_at,
+        due_at=assignment.due_at,
+    )
+
+
+@router.get("/api/v1/assignments", response_model=list[AssignmentSummary])
+def list_assignments(
+    actor: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[AssignmentSummary]:
+    query = select(Assignment).join(Classroom, Assignment.classroom_id == Classroom.id)
+    if actor.role == "admin":
+        pass
+    elif actor.role == "teacher":
+        query = query.where(Classroom.teacher_id == actor.id)
+    else:
+        query = (
+            query.join(
+                ClassroomMembership,
+                ClassroomMembership.classroom_id == Classroom.id,
+            )
+            .where(
+                ClassroomMembership.student_id == actor.id,
+                ClassroomMembership.status == "active",
+                Assignment.status == "published",
+                Classroom.status == "active",
+            )
+        )
+    return [
+        AssignmentSummary(
+            id=item.id,
+            classroom_id=item.classroom_id,
+            title=item.title,
+            problem_version_id=item.problem_version_id,
+            status=item.status,
+            available_at=item.available_at,
+            due_at=item.due_at,
+        )
+        for item in db.scalars(query.order_by(Assignment.created_at.desc()))
+    ]
