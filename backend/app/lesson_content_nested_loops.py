@@ -52,8 +52,7 @@ NESTED_LOOP_LESSONS = [
                     "内层循环结束后，外层循环体剩余语句执行完毕，外层变量更新，再判断外层条件。下一轮外层循环开始时，内层循环会重新初始化。",
                     "如果外层循环执行 3 次，内层每次完整执行 4 次，那么内层循环体总共执行 3 × 4 = 12 次。",
                 ],
-                "code": "#include <iostream>\n\nint main() {\n    for (int i = 1; i <= 3; ++i) { // 外层循环 3 次\n        for (int j = 1; j <= 4; ++j) { // 每轮外层，内层执行 4 次\n            if (j > 1) std::cout << ' ';
-            std::cout << '(' << i << ',' << j << ')';\n        }\n        std::cout << '\\n';\n    }\n    return 0;\n}",
+                "code": "#include <iostream>\n\nint main() {\n    for (int i = 1; i <= 3; ++i) { // 外层循环 3 次\n        for (int j = 1; j <= 4; ++j) { // 每轮外层，内层执行 4 次\n            if (j > 1) std::cout << ' ';\n            std::cout << '(' << i << ',' << j << ')';\n        }\n        std::cout << '\\n';\n    }\n    return 0;\n}",
                 "input": "",
                 "output": "(1,1) (1,2) (1,3) (1,4)\n(2,1) (2,2) (2,3) (2,4)\n(3,1) (3,2) (3,3) (3,4)",
             },
