@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 22
+    assert len(lessons) == 23
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -58,6 +58,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[20]["knowledge_point_id"] == "beginner.cpp.scope"
     assert lessons[21]["id"] == "beginner.cpp.recursion.lesson-01"
     assert lessons[21]["knowledge_point_id"] == "beginner.cpp.recursion"
+    assert lessons[22]["id"] == "beginner.cpp.struct.lesson-01"
+    assert lessons[22]["knowledge_point_id"] == "beginner.cpp.struct"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -97,7 +99,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 22
+        assert len(list_response.json()["items"]) == 23
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -525,4 +527,24 @@ def test_recursion_lesson_covers_base_case_and_recursive_relation():
     assert len(lesson["mastery_check"]) == 7
     assert "if (n == 1)" in lesson["sections"][1]["code"]
     assert "factorial(n - 1)" in lesson["sections"][1]["code"]
+    assert lesson["source"]["printed_pages"] == [11]
+
+
+
+def test_struct_lesson_covers_definition_members_arrays_and_functions():
+    lesson = get_lesson("beginner.cpp.struct.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.struct"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("联合体")
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "struct Student" in lesson["sections"][1]["code"]
+    assert "students[i].score" in lesson["sections"][3]["code"]
+    assert "Student &s" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [11]
