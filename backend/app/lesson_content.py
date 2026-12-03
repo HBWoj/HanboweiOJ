@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from app.lesson_content_arrays import ARRAY_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
+from app.lesson_content_binary_search import BINARY_SEARCH_LESSONS
 from app.lesson_content_binary_tree import BINARY_TREE_LESSONS
 from app.lesson_content_bits_bytes import BITS_BYTES_LESSONS
 from app.lesson_content_bitwise import BITWISE_LESSONS
@@ -290,6 +291,7 @@ LESSONS.extend(SIMULATION_LESSONS)
 LESSONS.extend(SORTING_LESSONS)
 LESSONS.extend(GREEDY_LESSONS)
 LESSONS.extend(DIVIDE_CONQUER_LESSONS)
+LESSONS.extend(BINARY_SEARCH_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
