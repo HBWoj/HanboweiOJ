@@ -20,6 +20,7 @@ from app.lesson_content_graphs import GRAPH_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
+from app.lesson_content_knapsack import KNAPSACK_LESSONS
 from app.lesson_content_linked_list import LINKED_LIST_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
 from app.lesson_content_multidimensional_arrays import MULTIDIMENSIONAL_ARRAY_LESSONS
@@ -230,6 +231,7 @@ LESSONS.extend(GRAPH_TRAVERSAL_LESSONS)
 LESSONS.extend(FLOOD_FILL_LESSONS)
 LESSONS.extend(DP_INTRO_LESSONS)
 LESSONS.extend(DP_ONE_DIMENSIONAL_LESSONS)
+LESSONS.extend(KNAPSACK_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
