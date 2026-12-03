@@ -167,7 +167,7 @@ def test_student_cannot_view_private_or_unregistered_contest(monkeypatch):
         private_payload["is_public"] = False
         created = client.post("/api/v1/contests", json=private_payload)
         contest_id = created.json()["id"]
-        contest = db.get(Contest, contest_id)
+        contest = db.get(Contest, UUID(contest_id))
         contest.status = "scheduled"
         db.commit()
 
