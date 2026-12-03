@@ -19,8 +19,8 @@ from app.domain_models import (
     Problem,
     ProblemVersion,
     Submission,
-    User,
 )
+from app.models import User
 from app.main import app
 
 
