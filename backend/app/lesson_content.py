@@ -14,7 +14,7 @@ LESSONS = [
         "duration_minutes": 45,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [10],
+            "printed_pages": [],
             "knowledge": "C++程序设计：程序基本语句中的 cin、scanf、cout、printf 等输入输出语句。",
         },
         "status": "published",
