@@ -31,6 +31,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[7]["knowledge_point_id"] == "beginner.cpp.increment"
     assert lessons[8]["id"] == "beginner.cpp.conditional.lesson-01"
     assert lessons[8]["knowledge_point_id"] == "beginner.cpp.conditional"
+    assert lessons[9]["id"] == "beginner.cpp.bitwise.lesson-01"
+    assert lessons[9]["knowledge_point_id"] == "beginner.cpp.bitwise"
     assert lessons[9]["id"] == "beginner.cpp.branches.lesson-01"
     assert lessons[9]["knowledge_point_id"] == "beginner.cpp.branches"
     assert lessons[10]["id"] == "beginner.cpp.loops.lesson-01"
