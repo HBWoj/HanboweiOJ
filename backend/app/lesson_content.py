@@ -51,7 +51,7 @@ LESSONS = [
                 "heading": "三、使用 cout 输出结果",
                 "paragraphs": [
                     "cout 是 C++ 的标准输出流对象。使用 << 把要显示的内容送到输出位置。",
-                    "输出文字时要用英文双引号括起来；输出变量时直接写变量名，不要加引号。比如 cout << \"age\" 输出的是单词 age，而 cout << age 输出的是变量里保存的数值。",
+                    '输出文字时要用英文双引号括起来；输出变量时直接写变量名，不要加引号。比如 cout << "age" 输出的是单词 age，而 cout << age 输出的是变量里保存的数值。'",
                     "endl 可以换行；\\n 也可以表示换行。竞赛程序通常使用 \\n，写法简洁。",
                 ],
                 "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a = 3;\n    int b = 5;\n    cout << a + b << '\\n';  // 输出计算结果 8\n    cout << \"Hello C++\" << '\\n';  // 输出一行文字\n    return 0;\n}",
@@ -80,7 +80,7 @@ LESSONS = [
             {
                 "mistake": "把变量名放进双引号里输出。",
                 "why": "双引号表示普通文字，不表示变量。",
-                "fix": "输出变量写 cout << age;；输出单词 age 才写 cout << \"age\";。",
+                "fix": '输出变量写 cout << age;；输出单词 age 才写 cout << "age";。',
             },
             {
                 "mistake": "忘记在输入输出语句末尾写分号。",
