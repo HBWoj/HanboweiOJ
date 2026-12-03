@@ -24,8 +24,9 @@ from app.cookies import (
 from app.db import get_db
 from app.login import login_user
 from app.models import User
+from app.passwords import hash_password, verify_password
 from app.security import create_csrf_token, validate_request_origin, verify_csrf_token
-from app.sessions import resolve_session, revoke_session
+from app.sessions import resolve_session, revoke_all_sessions, revoke_session
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 
@@ -37,6 +38,11 @@ class LoginRequest(BaseModel):
         pattern=r"^[A-Za-z0-9_-]{3,32}$",
     )
     password: str = Field(min_length=1, max_length=1024)
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=1024)
+    new_password: str = Field(min_length=12, max_length=1024)
 
 
 class UserResponse(BaseModel):
@@ -246,6 +252,29 @@ def logout(
         samesite=policy.same_site,
     )
     return response
+
+
+@router.post("/password")
+def change_password(
+    payload: PasswordChangeRequest,
+    request: Request,
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, str | bool]:
+    """Change the current password and revoke all existing browser sessions."""
+    _require_origin_and_csrf(request)
+    user = _current_user(request, db)
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect.",
+        )
+
+    user.password_hash = hash_password(payload.new_password)
+    revoke_all_sessions(db, user.id)
+    db.commit()
+    response.delete_cookie(**delete_cookie_options(_cookie_policy()))
+    return {"status": "password_changed", "reauthentication_required": True}
 
 
 @router.get("/me", response_model=UserResponse)
