@@ -468,6 +468,8 @@ def test_gcd_lesson_covers_euclidean_algorithm_and_lcm():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [16]
     assert "a % b" in lesson["sections"][2]["paragraphs"][1]
+    assert lesson["sections"][2]["output"] == "6"
+    assert lesson["sections"][3]["output"] == "6 36"
     assert lesson["next_lesson"].startswith("筛法")
 
 
@@ -1468,18 +1470,3 @@ def test_floor_mod_lesson_covers_negative_division_and_modulo():
     assert lesson["next_lesson"].startswith("最大公约数")
 
 
-def test_gcd_lesson_covers_euclidean_algorithm_and_lcm():
-    lesson = get_lesson("beginner.math.gcd.lesson-01")
-
-    assert lesson is not None
-    assert lesson["knowledge_point_id"] == "beginner.math.gcd"
-    assert len(lesson["objectives"]) == 5
-    assert len(lesson["sections"]) == 5
-    assert len(lesson["common_mistakes"]) == 5
-    assert len(lesson["exercises"]) == 3
-    assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
-    assert "gcd(a,b)=gcd(b,a%b)" in lesson["sections"][2]["paragraphs"][1]
-    assert lesson["sections"][2]["output"] == "6"
-    assert lesson["sections"][3]["output"] == "6 36"
-    assert lesson["next_lesson"].startswith("筛法")
