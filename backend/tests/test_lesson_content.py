@@ -40,7 +40,7 @@ def test_lesson_contains_complete_teaching_sections():
     assert len(lesson["common_mistakes"]) >= 4
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) >= 4
-    assert lesson["source"]["printed_pages"] == []
+    assert lesson["source"]["printed_pages"] == [10]
 
 
 def test_lesson_code_sample_uses_valid_newline_character_literal():
