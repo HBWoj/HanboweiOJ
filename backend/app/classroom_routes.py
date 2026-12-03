@@ -55,6 +55,8 @@ class AssignmentSummary(BaseModel):
     classroom_id: UUID
     title: str
     problem_version_id: UUID
+    problem_slug: str
+    problem_title: str
     status: str
     available_at: datetime | None
     due_at: datetime | None
@@ -249,6 +251,8 @@ def create_assignment(
         classroom_id=assignment.classroom_id,
         title=assignment.title,
         problem_version_id=assignment.problem_version_id,
+        problem_slug=problem.slug,
+        problem_title=problem.title,
         status=assignment.status,
         available_at=assignment.available_at,
         due_at=assignment.due_at,
@@ -260,7 +264,12 @@ def list_assignments(
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> list[AssignmentSummary]:
-    query = select(Assignment).join(Classroom, Assignment.classroom_id == Classroom.id)
+    query = (
+        select(Assignment, ProblemVersion, Problem)
+        .join(Classroom, Assignment.classroom_id == Classroom.id)
+        .join(ProblemVersion, Assignment.problem_version_id == ProblemVersion.id)
+        .join(Problem, ProblemVersion.problem_id == Problem.id)
+    )
     if actor.role == "admin":
         pass
     elif actor.role == "teacher":
@@ -276,15 +285,18 @@ def list_assignments(
             Classroom.status == "active",
             (Assignment.available_at.is_(None) | (Assignment.available_at <= datetime.now(UTC))),
         )
+    rows = db.execute(query.order_by(Assignment.created_at.desc())).all()
     return [
         AssignmentSummary(
-            id=item.id,
-            classroom_id=item.classroom_id,
-            title=item.title,
-            problem_version_id=item.problem_version_id,
-            status=item.status,
-            available_at=item.available_at,
-            due_at=item.due_at,
+            id=assignment.id,
+            classroom_id=assignment.classroom_id,
+            title=assignment.title,
+            problem_version_id=assignment.problem_version_id,
+            problem_slug=problem.slug,
+            problem_title=problem.title,
+            status=assignment.status,
+            available_at=assignment.available_at,
+            due_at=assignment.due_at,
         )
-        for item in db.scalars(query.order_by(Assignment.created_at.desc()))
+        for assignment, _version, problem in rows
     ]
