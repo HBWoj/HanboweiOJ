@@ -14,7 +14,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 66
+    assert len(lessons) == 67
     assert lessons[0]["id"] == "beginner.computer.architecture.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.computer.architecture"
     assert lessons[1]["id"] == "beginner.computer.operating_systems.lesson-01"
@@ -145,8 +145,10 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[63]["knowledge_point_id"] == "beginner.algorithm.numeric"
     assert lessons[64]["id"] == "beginner.math.number_systems.lesson-01"
     assert lessons[64]["knowledge_point_id"] == "beginner.math.number_systems"
-    assert lessons[65]["id"] == "beginner.math.number_theory.lesson-01"
-    assert lessons[65]["knowledge_point_id"] == "beginner.math.number_theory"
+    assert lessons[65]["id"] == "beginner.math.algebra_geometry.lesson-01"
+    assert lessons[65]["knowledge_point_id"] == "beginner.math.algebra_geometry"
+    assert lessons[66]["id"] == "beginner.math.number_theory.lesson-01"
+    assert lessons[66]["knowledge_point_id"] == "beginner.math.number_theory"
 
 
 def test_computer_architecture_lesson_covers_core_components():
@@ -431,6 +433,21 @@ def test_number_theory_lesson_covers_factors_and_prime_testing():
     assert lesson["next_lesson"].startswith("取整与模运算")
 
 
+def test_algebra_geometry_lesson_covers_formulas_and_numeric_precision():
+    lesson = get_lesson("beginner.math.algebra_geometry.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.math.algebra_geometry"
+    assert len(lesson["objectives"]) == 5
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert lesson["source"]["printed_pages"] == [16]
+    assert "base * height / 2.0" in lesson["sections"][2]["code"]
+    assert lesson["next_lesson"].startswith("初等数论")
+
+
 def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
     for summary in list_lessons("beginner"):
         lesson = get_lesson(summary["id"])
@@ -502,7 +519,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 66
+        assert len(list_response.json()["items"]) == 67
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
