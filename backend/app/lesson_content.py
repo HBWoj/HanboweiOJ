@@ -14,6 +14,7 @@ from app.lesson_content_functions import FUNCTION_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
+from app.lesson_content_linked_list import LINKED_LIST_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
 from app.lesson_content_multidimensional_arrays import MULTIDIMENSIONAL_ARRAY_LESSONS
 from app.lesson_content_nested_loops import NESTED_LOOP_LESSONS
@@ -208,6 +209,7 @@ LESSONS.extend(REFERENCE_LESSONS)
 LESSONS.extend(FILE_IO_LESSONS)
 LESSONS.extend(STL_BASICS_LESSONS)
 LESSONS.extend(STL_CONTAINER_LESSONS)
+LESSONS.extend(LINKED_LIST_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
