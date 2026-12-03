@@ -572,7 +572,6 @@ def test_union_lesson_covers_shared_storage_and_struct_difference():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_pointers_lesson_covers_address_dereference_and_nullptr():
     lesson = get_lesson("beginner.cpp.pointers.lesson-01")
 
