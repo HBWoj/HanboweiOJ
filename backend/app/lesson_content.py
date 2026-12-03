@@ -137,7 +137,7 @@ LESSONS = (
                         "格式说明符要与变量类型匹配：int 常用 %d；long long 常用 %lld；scanf 读取 double 使用 %lf。printf 输出 double 时使用 %f，例如 printf(\"%.2f\", x) 表示保留两位小数。",
                         "scanf 和 printf 是另一种输入输出风格。初学时建议一个程序统一使用 cin/cout 或 scanf/printf；如果关闭了 C 与 C++ 标准流同步，不要再混合使用两套输入输出方式。",
                     ],
-                    "code": "#include <cstdio>\\n\\nint main() {\\n    int n;\\n    double x;\\n    if (std::scanf(\"%d %lf\", &n, &x) != 2) {\\n        return 0;\\n    }\\n    std::printf(\"%d %.2f\\\\n\", n, x);\\n    return 0;\\n}",
+                    "code": "#include <cstdio>\n\nint main() {\n    int n;\n    double x;\n    if (std::scanf(\"%d %lf\", &n, &x) != 2) {\n        return 0;\n    }\n    std::printf(\"%d %.2f\\n\", n, x);\n    return 0;\n}",
                     "input": "7 3.14159",
                     "output": "7 3.14",
                 },
