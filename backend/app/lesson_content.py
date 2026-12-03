@@ -6,6 +6,7 @@ from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
+from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
@@ -176,6 +177,7 @@ LESSONS.extend(BRANCH_LESSONS)
 LESSONS.extend(LOOP_LESSONS)
 LESSONS.extend(NESTED_LOOP_LESSONS)
 LESSONS.extend(PROGRAM_DESIGN_LESSONS)
+LESSONS.extend(FLOWCHART_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
