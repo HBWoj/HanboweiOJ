@@ -615,7 +615,7 @@ def test_lesson_routes_require_authentication_and_return_content():
         assert len(list_response.json()["items"]) == 74
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
-        assert detail_response.json()["previous_lesson_id"] is None
+        assert detail_response.json()["previous_lesson_id"] == "beginner.cpp.gpp.lesson-01"
         assert detail_response.json()["next_lesson_id"] == "beginner.cpp.identifiers.lesson-01"
         assert missing_response.status_code == 404
     finally:
