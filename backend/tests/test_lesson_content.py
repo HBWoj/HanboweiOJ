@@ -305,6 +305,18 @@ def test_lesson_contains_complete_teaching_sections():
     assert lesson["source"]["printed_pages"] == [10]
 
 
+def test_input_output_lesson_covers_scanf_printf_formatting():
+    lesson = get_lesson("beginner.cpp.input_output.lesson-01")
+
+    assert lesson is not None
+    assert "scanf" in lesson["sections"][3]["paragraphs"][0]
+    assert "std::scanf" in lesson["sections"][3]["code"]
+    assert "std::printf" in lesson["sections"][3]["code"]
+    assert "%lf" in lesson["sections"][3]["code"]
+    assert lesson["sections"][3]["input"] == "7 3.14159"
+    assert lesson["sections"][3]["output"] == "7 3.14"
+
+
 def test_lesson_code_sample_uses_valid_newline_character_literal():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
 
