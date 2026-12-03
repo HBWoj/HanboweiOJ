@@ -530,7 +530,6 @@ def test_recursion_lesson_covers_base_case_and_recursive_relation():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_struct_lesson_covers_definition_members_arrays_and_functions():
     lesson = get_lesson("beginner.cpp.struct.lesson-01")
 
