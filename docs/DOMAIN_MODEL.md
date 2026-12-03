@@ -70,6 +70,8 @@ the same queued row. The caller owns the transaction.
 Implemented in this increment:
 - SQLAlchemy domain models and Alembic migrations.
 - Draft problem creation and role-aware problem visibility endpoints.
+- Teacher-owned classroom creation, student membership and assignment APIs.
+- Contest creation, problem selection, scheduling, public registration and live/final leaderboard APIs.
 - Atomic submission status transition helper.
 - Pure OI, ACM/ICPC and configurable ranking calculations with unit tests.
 
