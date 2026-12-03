@@ -13,6 +13,8 @@ type LessonSection = {
   code_note?: string;
   input?: string;
   output?: string;
+  sample_files?: Record<string, string>;
+  expected_files?: Record<string, string>;
 };
 
 type Lesson = {
@@ -96,10 +98,27 @@ export default function LessonDetailPage() {
             <section className="lessonSection" key={section.heading}>
               <h2>{section.heading}</h2>
               {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-              {section.input !== undefined || section.output !== undefined ? (
+              {section.input !== undefined ||
+              section.output !== undefined ||
+              section.sample_files ||
+              section.expected_files ? (
                 <div className="sampleIO">
-                  <div><strong>输入样例</strong><pre>{section.input}</pre></div>
-                  <div><strong>输出样例</strong><pre>{section.output}</pre></div>
+                  {section.input !== undefined ? (
+                    <div><strong>输入样例</strong><pre>{section.input}</pre></div>
+                  ) : null}
+                  {section.output !== undefined ? (
+                    <div><strong>输出说明</strong><pre>{section.output}</pre></div>
+                  ) : null}
+                  {Object.entries(section.sample_files ?? {}).map(([filename, contents]) => (
+                    <div key={filename}>
+                      <strong>示例文件：{filename}</strong><pre>{contents}</pre>
+                    </div>
+                  ))}
+                  {Object.entries(section.expected_files ?? {}).map(([filename, contents]) => (
+                    <div key={filename}>
+                      <strong>文件结果：{filename}</strong><pre>{contents}</pre>
+                    </div>
+                  ))}
                 </div>
               ) : null}
               {section.code ? <pre className="lessonCode"><code>{section.code}</code></pre> : null}
