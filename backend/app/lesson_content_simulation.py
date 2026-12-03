@@ -64,7 +64,7 @@ SIMULATION_LESSONS = [
                 ],
                 "code": "#include <iostream>\n#include <string>\n\nint main() {\n    std::string moves;\n    std::cin >> moves;\n    long long x = 0, y = 0;\n    for (char c : moves) {\n        if (c == 'N') {\n            ++y;\n        } else if (c == 'S') {\n            --y;\n        } else if (c == 'E') {\n            ++x;\n        } else if (c == 'W') {\n            --x;\n        }\n    }\n    std::cout << x << ' ' << y << '\\n';\n    return 0;\n}",
                 "input": "NNEESW",
-                "output": "2 1",
+                "output": "1 1",
             },
             {
                 "heading": "四、注意操作顺序和边界情况",
