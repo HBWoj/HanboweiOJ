@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -7,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
-from app.domain_models import Contest, ContestParticipant, ContestProblem, Problem, ProblemVersion
+from app.domain_models import Contest, ContestParticipant, Problem, ProblemVersion
 from app.main import app
 from app.models import User
 
@@ -102,7 +103,7 @@ def test_teacher_can_create_contest_add_problem_and_schedule(monkeypatch):
         scheduled = client.post(f"/api/v1/contests/{contest_id}/schedule")
         assert scheduled.status_code == 200
         assert scheduled.json()["status"] == "scheduled"
-        contest = db.get(Contest, contest_id)
+        contest = db.get(Contest, UUID(contest_id))
         assert contest is not None
         assert contest.status == "scheduled"
     finally:
@@ -153,7 +154,7 @@ def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
 
 def test_student_cannot_view_private_or_unregistered_contest(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, teacher, client = setup_client("teacher", "privatecontestteacher")
+    engine, db, _teacher, client = setup_client("teacher", "privatecontestteacher")
     try:
         private_payload = contest_payload()
         private_payload["is_public"] = False
@@ -181,7 +182,7 @@ def test_student_cannot_view_private_or_unregistered_contest(monkeypatch):
 
 def test_custom_contest_requires_valid_ranking_configuration(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, teacher, client = setup_client("teacher", "customcontestteacher")
+    engine, db, _teacher, client = setup_client("teacher", "customcontestteacher")
     try:
         invalid = client.post(
             "/api/v1/contests",
@@ -226,7 +227,7 @@ def test_acm_contest_rejects_partial_scoring_problem(monkeypatch):
 
 def test_contest_rejects_naive_or_reversed_time_window(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, teacher, client = setup_client("teacher", "contesttimeteacher")
+    engine, db, _teacher, client = setup_client("teacher", "contesttimeteacher")
     try:
         payload = contest_payload()
         payload["starts_at"] = "2026-12-03T10:00:00"
