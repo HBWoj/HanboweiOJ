@@ -21,9 +21,12 @@ py -c "import secrets; print(secrets.token_urlsafe(48))"
 
 - `SESSION_COOKIE_SECURE=false`
 - `SESSION_COOKIE_SAMESITE=lax`
-- `CORS_ORIGINS=http://localhost:3000`\n- `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`（必须填写浏览器可访问的 API 地址；若本地 API 映射到 8002 端口，就改为 `http://localhost:8002`）
+- `CORS_ORIGINS=http://localhost:3000`
+- `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`（必须填写浏览器可访问的 API 地址；若本地 API 映射到 8002 端口，就改为 `http://localhost:8002`）
 
-前端 API 地址在 Docker 构建时写入静态资源；修改 `NEXT_PUBLIC_API_BASE_URL` 后需要重新构建 Web 容器。\n\n正式 HTTPS 环境必须设置 `SESSION_COOKIE_SECURE=true`，并将 `CORS_ORIGINS` 精确设置为实际前端 Origin。不要使用通配符。
+前端 API 地址在 Docker 构建时写入静态资源；修改 `NEXT_PUBLIC_API_BASE_URL` 后需要重新构建 Web 容器。
+
+正式 HTTPS 环境必须设置 `SESSION_COOKIE_SECURE=true`，并将 `CORS_ORIGINS` 精确设置为实际前端 Origin。不要使用通配符。
 
 ## 2. 初始化数据库与第一个管理员
 
@@ -51,7 +54,8 @@ docker compose exec api python -m app.bootstrap_admin
 |---|---|---|
 | GET | `/api/v1/auth/csrf` | 获取 CSRF 令牌并设置可读 CSRF Cookie |
 | POST | `/api/v1/auth/login` | 验证账号并设置 HttpOnly 会话 Cookie |
-| POST | `/api/v1/auth/logout` | 校验 Origin/CSRF，撤销当前会话并清除 Cookie |\n| POST | `/api/v1/auth/password` | 修改当前密码并撤销全部现有会话，要求重新登录 |
+| POST | `/api/v1/auth/logout` | 校验 Origin/CSRF，撤销当前会话并清除 Cookie |
+| POST | `/api/v1/auth/password` | 修改当前密码并撤销全部现有会话，要求重新登录 |
 | GET | `/api/v1/auth/me` | 获取当前登录用户 |
 
 登录、退出、密码修改和账号创建等状态变更请求必须同时发送允许列表中的 `Origin`，以及与 CSRF Cookie 完全匹配的 `X-CSRF-Token` 请求头。前端应先请求 `/csrf`，读取返回值并在状态变更请求中携带该请求头。
