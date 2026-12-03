@@ -582,6 +582,23 @@ def test_lesson_code_sample_uses_valid_newline_character_literal():
     assert "<< \\n;" not in code
 
 
+def test_lesson_navigation_stays_within_beginner_sequence():
+    first = get_lesson("beginner.computer.architecture.lesson-01")
+    middle = get_lesson("beginner.cpp.math_functions.lesson-01")
+    last = get_lesson("beginner.math.ascii.lesson-01")
+
+    assert first is not None
+    assert first["previous_lesson_id"] is None
+    assert first["next_lesson_id"] == "beginner.computer.operating_systems.lesson-01"
+
+    assert middle is not None
+    assert middle["previous_lesson_id"] == "beginner.cpp.bitwise.lesson-01"
+    assert middle["next_lesson_id"] == "beginner.cpp.branches.lesson-01"
+
+    assert last is not None
+    assert last["next_lesson_id"] is None
+
+
 def test_unknown_lesson_is_not_returned():
     assert get_lesson("not-a-real-lesson") is None
 
@@ -598,6 +615,8 @@ def test_lesson_routes_require_authentication_and_return_content():
         assert len(list_response.json()["items"]) == 74
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
+        assert detail_response.json()["previous_lesson_id"] is None
+        assert detail_response.json()["next_lesson_id"] == "beginner.cpp.identifiers.lesson-01"
         assert missing_response.status_code == 404
     finally:
         app.dependency_overrides.clear()
