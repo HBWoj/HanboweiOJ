@@ -23,6 +23,7 @@ from app.lesson_content_scope import SCOPE_LESSONS
 from app.lesson_content_recursion import RECURSION_LESSONS
 from app.lesson_content_string import STRING_LESSONS
 from app.lesson_content_struct import STRUCT_LESSONS
+from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
 LESSONS = [
@@ -196,6 +197,7 @@ LESSONS.extend(PARAMETER_LESSONS)
 LESSONS.extend(SCOPE_LESSONS)
 LESSONS.extend(RECURSION_LESSONS)
 LESSONS.extend(STRUCT_LESSONS)
+LESSONS.extend(UNION_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
