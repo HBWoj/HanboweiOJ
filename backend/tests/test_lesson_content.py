@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 32
+    assert len(lessons) == 33
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -78,6 +78,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[30]["knowledge_point_id"] == "beginner.ds.stack"
     assert lessons[31]["id"] == "beginner.ds.queue.lesson-01"
     assert lessons[31]["knowledge_point_id"] == "beginner.ds.queue"
+    assert lessons[32]["id"] == "beginner.ds.binary_tree.lesson-01"
+    assert lessons[32]["knowledge_point_id"] == "beginner.ds.binary_tree"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -117,7 +119,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 32
+        assert len(list_response.json()["items"]) == 33
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -734,4 +736,23 @@ def test_queue_lesson_covers_fifo_and_array_implementation():
     assert "front = 0" in lesson["sections"][2]["code"]
     assert "rear = -1" in lesson["sections"][2]["code"]
     assert "a[++rear] = 10" in lesson["sections"][2]["code"]
+    assert lesson["source"]["printed_pages"] == [12]
+
+
+
+def test_binary_tree_lesson_covers_nodes_children_and_representations():
+    lesson = get_lesson("beginner.ds.binary_tree.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.ds.binary_tree"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("二叉树遍历")
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "struct TreeNode" in lesson["sections"][3]["code"]
+    assert "root->left" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [12]
