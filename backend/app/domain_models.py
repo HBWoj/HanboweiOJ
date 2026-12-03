@@ -332,6 +332,7 @@ class Contest(Base):
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     penalty_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
     freeze_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    scoring_config: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
