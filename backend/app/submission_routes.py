@@ -157,10 +157,13 @@ def create_submission(
         if assignment.due_at is not None and _aware(assignment.due_at) < current_time:
             raise HTTPException(status_code=409, detail="Assignment deadline has passed.")
         membership = db.scalar(
-            select(ClassroomMembership.id).where(
+            select(ClassroomMembership.id)
+            .join(Classroom, ClassroomMembership.classroom_id == Classroom.id)
+            .where(
                 ClassroomMembership.classroom_id == assignment.classroom_id,
                 ClassroomMembership.student_id == actor.id,
                 ClassroomMembership.status == "active",
+                Classroom.status == "active",
             )
         )
         if membership is None:
@@ -168,7 +171,7 @@ def create_submission(
 
     if payload.contest_id is not None:
         contest = db.get(Contest, payload.contest_id)
-        if contest is None:
+        if contest is None or contest.status not in {"scheduled", "running"}:
             raise HTTPException(status_code=404, detail="Contest not found.")
         if not (_aware(contest.starts_at) <= current_time < _aware(contest.ends_at)):
             raise HTTPException(status_code=409, detail="Contest is not accepting submissions.")
