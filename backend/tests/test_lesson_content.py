@@ -759,7 +759,6 @@ def test_binary_tree_lesson_covers_nodes_children_and_representations():
     assert lesson["source"]["printed_pages"] == [12]
 
 
-
 def test_tree_traversal_lesson_covers_pre_in_post_order():
     lesson = get_lesson("beginner.ds.tree_traversal.lesson-01")
 
