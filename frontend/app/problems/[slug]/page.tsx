@@ -13,6 +13,7 @@ type Problem = {
   title: string;
   status: string;
   latest_version: number | null;
+  version_id: string;
   statement_md: string;
   input_format: string;
   output_format: string;
@@ -117,7 +118,7 @@ export default function ProblemDetailPage() {
         method: "POST",
         headers: { "X-CSRF-Token": csrfToken },
         body: JSON.stringify({
-          problem_version_id: problem.id,
+          problem_version_id: problem.version_id,
           source_code: sourceCode,
           language: "cpp17",
         }),
@@ -211,7 +212,7 @@ export default function ProblemDetailPage() {
                 <h2>最近提交</h2>
                 {submissions.length ? (
                   <ul className="submissionList">
-                    {submissions.slice(0, 8).map((item) => (
+                    {submissions.filter((item) => item.problem_version_id === problem.version_id).slice(0, 8).map((item) => (
                       <li key={item.id}>
                         <span>{verdictLabel(item.status)}</span>
                         <strong>{item.score} 分</strong>
