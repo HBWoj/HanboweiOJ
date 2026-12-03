@@ -392,6 +392,7 @@ def test_difference_lesson_covers_two_boundary_updates():
     assert lesson["source"]["printed_pages"] == [14]
     assert "diff[l] += x" in lesson["sections"][1]["paragraphs"][1]
     assert "diff[r+1] -= x" in lesson["sections"][1]["paragraphs"][1]
+    assert lesson["sections"][2]["output"] == "2 3 3 -1 1"
     assert lesson["next_lesson"].startswith("数值算法")
 
 
