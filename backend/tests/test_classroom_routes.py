@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -75,7 +76,7 @@ def test_teacher_can_create_class_and_add_student(monkeypatch):
         membership = db.query(ClassroomMembership).one()
         assert membership.classroom_id == classroom_id or str(membership.classroom_id) == classroom_id
         assert membership.student_id == student.id
-        assert teacher.id == db.get(Classroom, classroom_id).teacher_id
+        assert teacher.id == db.get(Classroom, UUID(classroom_id)).teacher_id
     finally:
         cleanup(engine, db)
 
