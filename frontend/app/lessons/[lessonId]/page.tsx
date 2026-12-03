@@ -163,7 +163,7 @@ export default function LessonDetailPage() {
             <ul>{lesson.mastery_check.map((item) => <li key={item}>{item}</li>)}</ul>
           </section>
           <section className="lessonPanel">
-            <h2>下一讲预告</h2>
+            <h2>下一步学习</h2>
             <p>{lesson.next_lesson}</p>
             <nav className="lessonNavigation" aria-label="课程导航">
               {lesson.previous_lesson_id ? (
