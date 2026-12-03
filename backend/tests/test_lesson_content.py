@@ -698,7 +698,6 @@ def test_linked_list_lesson_covers_nodes_traversal_and_head_insertion():
     assert lesson["source"]["printed_pages"] == [12]
 
 
-
 def test_stack_lesson_covers_lifo_and_array_implementation():
     lesson = get_lesson("beginner.ds.stack.lesson-01")
 
