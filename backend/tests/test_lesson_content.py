@@ -716,7 +716,7 @@ def test_linked_list_lesson_covers_nodes_traversal_and_head_insertion():
     assert len(lesson["mastery_check"]) == 7
     assert "struct Node" in lesson["sections"][1]["code"]
     assert "p = p->next" in lesson["sections"][2]["code"]
-    assert "newNode->next = head" in lesson["sections"][3]["code"]
+    assert "new Node{10, head}" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [12]
 
 
