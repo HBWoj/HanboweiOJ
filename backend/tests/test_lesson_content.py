@@ -16,16 +16,16 @@ def test_published_lesson_is_listed_by_stage():
     assert len(lessons) == 6
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
-    assert lessons[1]["id"] == "beginner.cpp.constants_variables.lesson-01"
-    assert lessons[1]["knowledge_point_id"] == "beginner.cpp.constants_variables"
-    assert lessons[2]["id"] == "beginner.cpp.basic_types.lesson-01"
-    assert lessons[2]["knowledge_point_id"] == "beginner.cpp.basic_types"
-    assert lessons[3]["id"] == "beginner.cpp.headers_namespaces.lesson-01"
-    assert lessons[3]["knowledge_point_id"] == "beginner.cpp.headers_namespaces"
-    assert lessons[4]["id"] == "beginner.cpp.build_debug.lesson-01"
-    assert lessons[4]["knowledge_point_id"] == "beginner.cpp.build_debug"
-    assert lessons[5]["id"] == "beginner.cpp.identifiers.lesson-01"
-    assert lessons[5]["knowledge_point_id"] == "beginner.cpp.identifiers"
+    assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
+    assert lessons[1]["knowledge_point_id"] == "beginner.cpp.identifiers"
+    assert lessons[2]["id"] == "beginner.cpp.constants_variables.lesson-01"
+    assert lessons[2]["knowledge_point_id"] == "beginner.cpp.constants_variables"
+    assert lessons[3]["id"] == "beginner.cpp.basic_types.lesson-01"
+    assert lessons[3]["knowledge_point_id"] == "beginner.cpp.basic_types"
+    assert lessons[4]["id"] == "beginner.cpp.headers_namespaces.lesson-01"
+    assert lessons[4]["knowledge_point_id"] == "beginner.cpp.headers_namespaces"
+    assert lessons[5]["id"] == "beginner.cpp.build_debug.lesson-01"
+    assert lessons[5]["knowledge_point_id"] == "beginner.cpp.build_debug"
 
 
 def test_lesson_contains_complete_teaching_sections():
