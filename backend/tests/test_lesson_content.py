@@ -428,7 +428,6 @@ def test_char_arrays_lesson_covers_terminator_and_bounded_input():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_string_lesson_covers_input_length_indexing_and_concatenation():
     lesson = get_lesson("beginner.cpp.string.lesson-01")
 
