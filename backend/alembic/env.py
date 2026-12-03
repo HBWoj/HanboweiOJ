@@ -4,8 +4,10 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from app import models  # noqa: F401 - register ORM metadata
-from app import domain_models  # noqa: F401 - register OJ domain metadata
+from app import (
+    domain_models,  # noqa: F401 - register OJ domain metadata
+    models,  # noqa: F401 - register ORM metadata
+)
 from app.db import Base
 
 config = context.config
