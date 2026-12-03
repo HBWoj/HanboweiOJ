@@ -169,6 +169,7 @@ def test_headers_namespaces_lesson_covers_includes_and_std_scope():
     assert "#include <iostream>" in lesson["sections"][0]["code"]
     assert "std::cout" in lesson["sections"][2]["code"]
 
+
 def test_build_debug_lesson_covers_error_types_and_workflow():
     lesson = get_lesson("beginner.cpp.build_debug.lesson-01")
 
