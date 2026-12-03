@@ -12,8 +12,8 @@ from app.judge_queue import (
     claim_next_judge_job,
     complete_judge_job,
     fail_judge_job,
-    requeue_expired_judge_jobs,
     renew_judge_job_lease,
+    requeue_expired_judge_jobs,
 )
 
 
@@ -194,7 +194,7 @@ def test_invalid_retry_policy_is_rejected():
 def test_heartbeat_extends_lease_and_rejects_old_claim_tokens():
     engine = setup_database()
     with Session(engine) as session:
-        _submission, job = create_job(session)
+        _submission, _job = create_job(session)
         session.commit()
 
         start = datetime.now(UTC)
