@@ -89,7 +89,7 @@ BITWISE_LESSONS = [
                     "位运算也常用于检查某一位是否为 1、设置或清除标志位等问题。不过这些应用都必须先弄清楚位的位置、整数类型和题目范围。",
                     "请用 0、1、2、3、以及一个较大的非负数进行测试。特别注意 0 是偶数，不要只测试正奇数。",
                 ],
-                "code": "#include <iostream>\n\nint main() {\n    int n;\n    std::cin >> n;\n    if ((n & 1) == 0) { // 最低位为 0，说明 n 是偶数\n        std::cout << \"Even\\n\";\n    } else {\n        std::cout << \"Odd\\n\";\n    }\n    return 0;\n}",
+                "code": '#include <iostream>\n\nint main() {\n    int n;\n    std::cin >> n;\n    if ((n & 1) == 0) { // 最低位为 0，说明 n 是偶数\n        std::cout << "Even\\n";\n    } else {\n        std::cout << "Odd\\n";\n    }\n    return 0;\n}',
                 "input": "11",
                 "output": "Odd",
             },
