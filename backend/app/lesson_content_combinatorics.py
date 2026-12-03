@@ -10,7 +10,7 @@ COMBINATORICS_LESSONS = [
         "duration_minutes": 60,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [17],
             "knowledge": "数学基础：掌握基本计数原理和简单排列组合。",
         },
         "status": "published",
