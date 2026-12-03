@@ -504,7 +504,7 @@ def test_combinatorics_lesson_covers_counting_and_combinations():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "C(n,k)" in lesson["sections"][3]["paragraphs"][2]
     assert lesson["next_lesson"].startswith("杨辉三角")
 
@@ -519,7 +519,7 @@ def test_pascal_lesson_covers_binomial_recurrence():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "c[i - 1][j - 1] + c[i - 1][j]" in lesson["sections"][3]["code"]
     assert lesson["next_lesson"].startswith("算法与数学综合练习")
 
