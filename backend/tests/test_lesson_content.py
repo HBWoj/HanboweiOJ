@@ -143,6 +143,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[62]["knowledge_point_id"] == "beginner.algorithm.difference"
     assert lessons[63]["id"] == "beginner.algorithm.numeric.lesson-01"
     assert lessons[63]["knowledge_point_id"] == "beginner.algorithm.numeric"
+    assert lessons[64]["id"] == "beginner.math.number_systems.lesson-01"
+    assert lessons[64]["knowledge_point_id"] == "beginner.math.number_systems"
     assert lessons[64]["id"] == "beginner.math.number_theory.lesson-01"
     assert lessons[64]["knowledge_point_id"] == "beginner.math.number_theory"
 
@@ -1375,3 +1377,20 @@ def test_doubling_lesson_covers_binary_exponentiation_and_modulo_safety():
     assert "n /= 2" in lesson["sections"][2]["code"]
     assert lesson["sections"][2]["output"] == "243"
     assert lesson["next_lesson"].startswith("前缀和")
+
+
+def test_number_systems_lesson_covers_base_conversion_and_place_values():
+    lesson = get_lesson("beginner.math.number_systems.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.math.number_systems"
+    assert len(lesson["objectives"]) == 5
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["sections"][2]["output"] == "11010"
+    assert lesson["sections"][3]["output"] == "42"
+    assert "digits[n % base]" in lesson["sections"][2]["code"]
+    assert lesson["next_lesson"].startswith("初等代数与几何")
