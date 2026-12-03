@@ -103,7 +103,7 @@ export default function LessonDetailPage() {
               section.sample_files ||
               section.expected_files ? (
                 <div className="sampleIO">
-                  {section.input !== undefined ? (
+                  {section.input ? (
                     <div><strong>输入样例</strong><pre>{section.input}</pre></div>
                   ) : null}
                   {section.output !== undefined ? (
