@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
-from app.domain_models import Contest, ContestParticipant, Problem, ProblemVersion
+from app.domain_models import Contest, ContestParticipant, Problem, ProblemVersion, Submission
 from app.main import app
 from app.models import User
 
@@ -285,5 +285,62 @@ def test_contest_problem_statement_is_hidden_until_start_for_registered_students
         assert during.status_code == 200
         assert during.json()[0]["label"] == "A"
         assert during.json()[0]["statement_md"] == "题目内容"
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_oi_contest_can_disable_partial_scoring():
+    engine, db, teacher, client = setup_client("teacher", "allornothingteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        now = datetime.now(UTC)
+        contest = Contest(
+            created_by=teacher.id,
+            title="全有或全无计分",
+            mode="oi",
+            status="running",
+            starts_at=now - timedelta(minutes=10),
+            ends_at=now + timedelta(hours=1),
+            penalty_minutes=20,
+            freeze_minutes=0,
+            is_public=True,
+        )
+        db.add(contest)
+        db.flush()
+        contest_problem = ContestProblem(
+            contest_id=contest.id,
+            problem_version_id=version.id,
+            display_order=1,
+            label="A",
+            max_score=100,
+            partial_score_enabled=False,
+        )
+        student = User(
+            username="allornothingstudent",
+            display_name="部分分选手",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([contest_problem, student])
+        db.flush()
+        db.add(ContestParticipant(contest_id=contest.id, user_id=student.id))
+        db.add(
+            Submission(
+                user_id=student.id,
+                problem_version_id=version.id,
+                contest_id=contest.id,
+                language="cpp17",
+                source_code="int main() { return 0; }",
+                status="wrong_answer",
+                score=75,
+            )
+        )
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+
+        response = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
+        assert response.status_code == 200
+        assert response.json()[0]["total_score"] == 0
     finally:
         cleanup(engine, db)
