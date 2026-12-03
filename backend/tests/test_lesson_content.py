@@ -12,7 +12,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 44
+    assert len(lessons) == 45
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -33,74 +33,76 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[8]["knowledge_point_id"] == "beginner.cpp.conditional"
     assert lessons[9]["id"] == "beginner.cpp.bitwise.lesson-01"
     assert lessons[9]["knowledge_point_id"] == "beginner.cpp.bitwise"
-    assert lessons[10]["id"] == "beginner.cpp.branches.lesson-01"
-    assert lessons[10]["knowledge_point_id"] == "beginner.cpp.branches"
-    assert lessons[11]["id"] == "beginner.cpp.loops.lesson-01"
-    assert lessons[11]["knowledge_point_id"] == "beginner.cpp.loops"
-    assert lessons[12]["id"] == "beginner.cpp.nested_loops.lesson-01"
-    assert lessons[12]["knowledge_point_id"] == "beginner.cpp.nested_loops"
-    assert lessons[13]["id"] == "beginner.cpp.program_design.lesson-01"
-    assert lessons[13]["knowledge_point_id"] == "beginner.cpp.program_design"
-    assert lessons[14]["id"] == "beginner.cpp.flowcharts.lesson-01"
-    assert lessons[14]["knowledge_point_id"] == "beginner.cpp.flowcharts"
-    assert lessons[15]["id"] == "beginner.cpp.arrays.lesson-01"
-    assert lessons[15]["knowledge_point_id"] == "beginner.cpp.arrays"
-    assert lessons[16]["id"] == "beginner.cpp.multidimensional_arrays.lesson-01"
-    assert lessons[16]["knowledge_point_id"] == "beginner.cpp.multidimensional_arrays"
-    assert lessons[17]["id"] == "beginner.cpp.char_arrays.lesson-01"
-    assert lessons[17]["knowledge_point_id"] == "beginner.cpp.char_arrays"
-    assert lessons[18]["id"] == "beginner.cpp.string.lesson-01"
-    assert lessons[18]["knowledge_point_id"] == "beginner.cpp.string"
-    assert lessons[19]["id"] == "beginner.cpp.functions.lesson-01"
-    assert lessons[19]["knowledge_point_id"] == "beginner.cpp.functions"
-    assert lessons[20]["id"] == "beginner.cpp.parameters.lesson-01"
-    assert lessons[20]["knowledge_point_id"] == "beginner.cpp.parameters"
-    assert lessons[21]["id"] == "beginner.cpp.scope.lesson-01"
-    assert lessons[21]["knowledge_point_id"] == "beginner.cpp.scope"
-    assert lessons[22]["id"] == "beginner.cpp.recursion.lesson-01"
-    assert lessons[22]["knowledge_point_id"] == "beginner.cpp.recursion"
-    assert lessons[23]["id"] == "beginner.cpp.struct.lesson-01"
-    assert lessons[23]["knowledge_point_id"] == "beginner.cpp.struct"
-    assert lessons[24]["id"] == "beginner.cpp.union.lesson-01"
-    assert lessons[24]["knowledge_point_id"] == "beginner.cpp.union"
-    assert lessons[25]["id"] == "beginner.cpp.pointers.lesson-01"
-    assert lessons[25]["knowledge_point_id"] == "beginner.cpp.pointers"
-    assert lessons[26]["id"] == "beginner.cpp.references.lesson-01"
-    assert lessons[26]["knowledge_point_id"] == "beginner.cpp.references"
-    assert lessons[27]["id"] == "beginner.cpp.files.lesson-01"
-    assert lessons[27]["knowledge_point_id"] == "beginner.cpp.files"
-    assert lessons[28]["id"] == "beginner.cpp.stl_basics.lesson-01"
-    assert lessons[28]["knowledge_point_id"] == "beginner.cpp.stl_basics"
-    assert lessons[29]["id"] == "beginner.cpp.stl_containers.lesson-01"
-    assert lessons[29]["knowledge_point_id"] == "beginner.cpp.stl_containers"
-    assert lessons[30]["id"] == "beginner.ds.linked_list.lesson-01"
-    assert lessons[30]["knowledge_point_id"] == "beginner.ds.linked_list"
-    assert lessons[31]["id"] == "beginner.ds.stack.lesson-01"
-    assert lessons[31]["knowledge_point_id"] == "beginner.ds.stack"
-    assert lessons[32]["id"] == "beginner.ds.queue.lesson-01"
-    assert lessons[32]["knowledge_point_id"] == "beginner.ds.queue"
-    assert lessons[33]["id"] == "beginner.ds.binary_tree.lesson-01"
-    assert lessons[33]["knowledge_point_id"] == "beginner.ds.binary_tree"
-    assert lessons[34]["id"] == "beginner.ds.tree_traversal.lesson-01"
-    assert lessons[34]["knowledge_point_id"] == "beginner.ds.tree_traversal"
-    assert lessons[35]["id"] == "beginner.ds.special_trees.lesson-01"
-    assert lessons[35]["knowledge_point_id"] == "beginner.ds.special_trees"
-    assert lessons[36]["id"] == "beginner.ds.graphs.lesson-01"
-    assert lessons[36]["knowledge_point_id"] == "beginner.ds.graphs"
-    assert lessons[37]["id"] == "beginner.algorithm.dfs_bfs.lesson-01"
-    assert lessons[37]["knowledge_point_id"] == "beginner.algorithm.dfs_bfs"
-    assert lessons[38]["id"] == "beginner.algorithm.flood_fill.lesson-01"
-    assert lessons[38]["knowledge_point_id"] == "beginner.algorithm.flood_fill"
-    assert lessons[39]["id"] == "beginner.algorithm.dp_intro.lesson-01"
-    assert lessons[39]["knowledge_point_id"] == "beginner.algorithm.dp_intro"
-    assert lessons[40]["id"] == "beginner.algorithm.dp_one_dimensional.lesson-01"
-    assert lessons[40]["knowledge_point_id"] == "beginner.algorithm.dp_one_dimensional"
-    assert lessons[41]["id"] == "beginner.algorithm.knapsack.lesson-01"
-    assert lessons[41]["knowledge_point_id"] == "beginner.algorithm.knapsack"
-    assert lessons[42]["id"] == "beginner.algorithm.complexity.lesson-01"
-    assert lessons[42]["knowledge_point_id"] == "beginner.algorithm.complexity"
-    assert lessons[43]["id"] == "beginner.algorithm.sorting.lesson-01"
-    assert lessons[43]["knowledge_point_id"] == "beginner.algorithm.sorting"
+    assert lessons[10]["id"] == "beginner.cpp.math_functions.lesson-01"
+    assert lessons[10]["knowledge_point_id"] == "beginner.cpp.math_functions"
+    assert lessons[11]["id"] == "beginner.cpp.branches.lesson-01"
+    assert lessons[11]["knowledge_point_id"] == "beginner.cpp.branches"
+    assert lessons[12]["id"] == "beginner.cpp.loops.lesson-01"
+    assert lessons[12]["knowledge_point_id"] == "beginner.cpp.loops"
+    assert lessons[13]["id"] == "beginner.cpp.nested_loops.lesson-01"
+    assert lessons[13]["knowledge_point_id"] == "beginner.cpp.nested_loops"
+    assert lessons[14]["id"] == "beginner.cpp.program_design.lesson-01"
+    assert lessons[14]["knowledge_point_id"] == "beginner.cpp.program_design"
+    assert lessons[15]["id"] == "beginner.cpp.flowcharts.lesson-01"
+    assert lessons[15]["knowledge_point_id"] == "beginner.cpp.flowcharts"
+    assert lessons[16]["id"] == "beginner.cpp.arrays.lesson-01"
+    assert lessons[16]["knowledge_point_id"] == "beginner.cpp.arrays"
+    assert lessons[17]["id"] == "beginner.cpp.multidimensional_arrays.lesson-01"
+    assert lessons[17]["knowledge_point_id"] == "beginner.cpp.multidimensional_arrays"
+    assert lessons[18]["id"] == "beginner.cpp.char_arrays.lesson-01"
+    assert lessons[18]["knowledge_point_id"] == "beginner.cpp.char_arrays"
+    assert lessons[19]["id"] == "beginner.cpp.string.lesson-01"
+    assert lessons[19]["knowledge_point_id"] == "beginner.cpp.string"
+    assert lessons[20]["id"] == "beginner.cpp.functions.lesson-01"
+    assert lessons[20]["knowledge_point_id"] == "beginner.cpp.functions"
+    assert lessons[21]["id"] == "beginner.cpp.parameters.lesson-01"
+    assert lessons[21]["knowledge_point_id"] == "beginner.cpp.parameters"
+    assert lessons[22]["id"] == "beginner.cpp.scope.lesson-01"
+    assert lessons[22]["knowledge_point_id"] == "beginner.cpp.scope"
+    assert lessons[23]["id"] == "beginner.cpp.recursion.lesson-01"
+    assert lessons[23]["knowledge_point_id"] == "beginner.cpp.recursion"
+    assert lessons[24]["id"] == "beginner.cpp.struct.lesson-01"
+    assert lessons[24]["knowledge_point_id"] == "beginner.cpp.struct"
+    assert lessons[25]["id"] == "beginner.cpp.union.lesson-01"
+    assert lessons[25]["knowledge_point_id"] == "beginner.cpp.union"
+    assert lessons[26]["id"] == "beginner.cpp.pointers.lesson-01"
+    assert lessons[26]["knowledge_point_id"] == "beginner.cpp.pointers"
+    assert lessons[27]["id"] == "beginner.cpp.references.lesson-01"
+    assert lessons[27]["knowledge_point_id"] == "beginner.cpp.references"
+    assert lessons[28]["id"] == "beginner.cpp.files.lesson-01"
+    assert lessons[28]["knowledge_point_id"] == "beginner.cpp.files"
+    assert lessons[29]["id"] == "beginner.cpp.stl_basics.lesson-01"
+    assert lessons[29]["knowledge_point_id"] == "beginner.cpp.stl_basics"
+    assert lessons[30]["id"] == "beginner.cpp.stl_containers.lesson-01"
+    assert lessons[30]["knowledge_point_id"] == "beginner.cpp.stl_containers"
+    assert lessons[31]["id"] == "beginner.ds.linked_list.lesson-01"
+    assert lessons[31]["knowledge_point_id"] == "beginner.ds.linked_list"
+    assert lessons[32]["id"] == "beginner.ds.stack.lesson-01"
+    assert lessons[32]["knowledge_point_id"] == "beginner.ds.stack"
+    assert lessons[33]["id"] == "beginner.ds.queue.lesson-01"
+    assert lessons[33]["knowledge_point_id"] == "beginner.ds.queue"
+    assert lessons[34]["id"] == "beginner.ds.binary_tree.lesson-01"
+    assert lessons[34]["knowledge_point_id"] == "beginner.ds.binary_tree"
+    assert lessons[35]["id"] == "beginner.ds.tree_traversal.lesson-01"
+    assert lessons[35]["knowledge_point_id"] == "beginner.ds.tree_traversal"
+    assert lessons[36]["id"] == "beginner.ds.special_trees.lesson-01"
+    assert lessons[36]["knowledge_point_id"] == "beginner.ds.special_trees"
+    assert lessons[37]["id"] == "beginner.ds.graphs.lesson-01"
+    assert lessons[37]["knowledge_point_id"] == "beginner.ds.graphs"
+    assert lessons[38]["id"] == "beginner.algorithm.dfs_bfs.lesson-01"
+    assert lessons[38]["knowledge_point_id"] == "beginner.algorithm.dfs_bfs"
+    assert lessons[39]["id"] == "beginner.algorithm.flood_fill.lesson-01"
+    assert lessons[39]["knowledge_point_id"] == "beginner.algorithm.flood_fill"
+    assert lessons[40]["id"] == "beginner.algorithm.dp_intro.lesson-01"
+    assert lessons[40]["knowledge_point_id"] == "beginner.algorithm.dp_intro"
+    assert lessons[41]["id"] == "beginner.algorithm.dp_one_dimensional.lesson-01"
+    assert lessons[41]["knowledge_point_id"] == "beginner.algorithm.dp_one_dimensional"
+    assert lessons[42]["id"] == "beginner.algorithm.knapsack.lesson-01"
+    assert lessons[42]["knowledge_point_id"] == "beginner.algorithm.knapsack"
+    assert lessons[43]["id"] == "beginner.algorithm.complexity.lesson-01"
+    assert lessons[43]["knowledge_point_id"] == "beginner.algorithm.complexity"
+    assert lessons[44]["id"] == "beginner.algorithm.sorting.lesson-01"
+    assert lessons[44]["knowledge_point_id"] == "beginner.algorithm.sorting"
 
 def test_lesson_contains_complete_teaching_sections():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
@@ -136,7 +138,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 44
+        assert len(list_response.json()["items"]) == 45
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -927,4 +929,22 @@ def test_bitwise_lesson_covers_bitwise_operators_and_safe_shifts():
     assert len(lesson["mastery_check"]) == 6
     assert "a & b" in lesson["sections"][1]["code"]
     assert "n & 1" in lesson["sections"][4]["code"]
+    assert lesson["source"]["printed_pages"] == [10]
+
+def test_math_functions_lesson_covers_common_functions_and_precision():
+    lesson = get_lesson("beginner.cpp.math_functions.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.math_functions"
+    assert len(lesson["objectives"]) == 5
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("结构化程序设计")
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert "std::sqrt" in lesson["sections"][1]["code"]
+    assert "std::floor" in lesson["sections"][2]["code"]
+    assert "static_cast<double>(a)" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [10]
