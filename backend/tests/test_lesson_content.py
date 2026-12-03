@@ -1534,7 +1534,7 @@ def test_ascii_lesson_covers_character_codes_and_digit_conversion():
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [17]
-    assert lesson["sections"][1]["output"] == "65\\n97\\n48"
-    assert lesson["sections"][2]["output"] == "7\\n5"
+    assert lesson["sections"][1]["output"] == "65\n97\n48"
+    assert lesson["sections"][2]["output"] == "7\n5"
     assert lesson["sections"][3]["output"] == "G"
     assert lesson["next_lesson"].startswith("字符与字符串综合练习")
