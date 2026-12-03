@@ -51,21 +51,14 @@ def test_curriculum_routes_require_a_session_and_filter_by_stage():
     try:
         with TestClient(app) as client:
             stages_response = client.get("/api/v1/curriculum/stages")
-            beginner_response = client.get(
-                "/api/v1/curriculum/knowledge-points?stage=beginner"
-            )
-            invalid_stage_response = client.get(
-                "/api/v1/curriculum/knowledge-points?stage=unknown"
-            )
+            beginner_response = client.get("/api/v1/curriculum/knowledge-points?stage=beginner")
+            invalid_stage_response = client.get("/api/v1/curriculum/knowledge-points?stage=unknown")
 
         assert stages_response.status_code == 200
         assert len(stages_response.json()["stages"]) == 3
         assert beginner_response.status_code == 200
         assert beginner_response.json()["items"]
-        assert all(
-            item["id"].startswith("beginner.")
-            for item in beginner_response.json()["items"]
-        )
+        assert all(item["id"].startswith("beginner.") for item in beginner_response.json()["items"])
         assert invalid_stage_response.status_code == 422
     finally:
         app.dependency_overrides.clear()
