@@ -22,13 +22,14 @@ function modeLabel(mode: Contest["mode"]) {
 }
 
 function statusLabel(status: string) {
-  return {
+  const labels: Record<string, string> = {
     draft: "草稿",
     scheduled: "即将开始",
     running: "比赛进行中",
     ended: "已结束",
     cancelled: "已取消",
-  }[status] ?? status;
+  };
+  return labels[status] ?? status;
 }
 
 export default function ContestsPage() {
