@@ -62,7 +62,7 @@ DIFFERENCE_LESSONS = [
                 ],
                 "code": "#include <iostream>\n\nint main() {\n    int n, m;\n    long long diff[100005] = {};\n    std::cin >> n >> m;\n    for (int i = 0; i < m; ++i) {\n        int l, r;\n        long long x;\n        std::cin >> l >> r >> x;\n        diff[l] += x;\n        diff[r + 1] -= x;\n    }\n    long long current = 0;\n    for (int i = 1; i <= n; ++i) {\n        current += diff[i];\n        std::cout << current << (i == n ? '\\n' : ' ');\n    }\n    return 0;\n}",
                 "input": "5 3\n1 3 2\n2 5 1\n4 4 -2",
-                "output": "2 3 3 1 1",
+                "output": "2 3 3 -1 1",
             },
             {
                 "heading": "四、从已有数组构造差分",
