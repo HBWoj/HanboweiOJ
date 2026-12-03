@@ -684,6 +684,28 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
             )
             assert result.returncode == 0, f"{section['heading']}: {result.stderr}"
 
+            expected_output = section.get("output")
+            sample_input = section.get("input", "")
+            needs_input = any(
+                token in code for token in ("std::cin", "cin >>", "scanf(")
+            )
+            if expected_output is not None and (sample_input or not needs_input):
+                execution = subprocess.run(
+                    [str(binary_path)],
+                    input=sample_input,
+                    capture_output=True,
+                    check=False,
+                    text=True,
+                    timeout=3,
+                )
+                assert execution.returncode == 0, (
+                    f"{section['heading']}: {execution.stderr}"
+                )
+                assert execution.stdout.strip() == expected_output.strip(), (
+                    f"{lesson['title']} / {section['heading']}: "
+                    f"expected {expected_output!r}, got {execution.stdout!r}"
+                )
+
 
 def test_headers_namespaces_lesson_covers_includes_and_std_scope():
     lesson = get_lesson("beginner.cpp.headers_namespaces.lesson-01")
