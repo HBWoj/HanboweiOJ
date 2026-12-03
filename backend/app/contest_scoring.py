@@ -124,6 +124,7 @@ def calculate_acm_standings(
                     attempt.elapsed_seconds + wrong_before_acceptance * penalty_seconds_per_wrong
                 )
                 break
+            wrong_before_acceptance += 1
 
     ordered = sorted(
         contestants,
