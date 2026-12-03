@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -61,7 +62,7 @@ function verdictLabel(status: string) {
   return labels[status] ?? status;
 }
 
-export default function ProblemDetailPage() {
+function ProblemDetailContent() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -234,5 +235,14 @@ export default function ProblemDetailPage() {
       ) : null}
       <footer className="dashboardFooter">提交后认真复盘，找出错误背后的知识点。</footer>
     </main>
+  );
+}
+
+
+export default function ProblemDetailPage() {
+  return (
+    <Suspense fallback={<main className="dashboardShell"><p className="loadingText">正在打开题目…</p></main>}>
+      <ProblemDetailContent />
+    </Suspense>
   );
 }
