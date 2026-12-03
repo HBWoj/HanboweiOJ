@@ -166,6 +166,8 @@ def calculate_custom_standings(
     """
     if not rank_by or len(rank_by) > len(_CUSTOM_RANK_FIELDS):
         raise ValueError("rank_by must contain one to three ranking fields")
+    if not all(isinstance(field, str) for field in rank_by):
+        raise ValueError("rank_by fields must be strings")
     if len(set(rank_by)) != len(rank_by) or set(rank_by) - _CUSTOM_RANK_FIELDS:
         raise ValueError("rank_by contains duplicate or unsupported fields")
 
