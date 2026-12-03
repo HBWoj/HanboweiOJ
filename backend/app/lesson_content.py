@@ -349,9 +349,7 @@ def get_lesson(lesson_id: str) -> dict | None:
         result = deepcopy(lesson)
         stage_lessons = [item for item in published if item["stage"] == lesson["stage"]]
         stage_index = next(
-            position
-            for position, item in enumerate(stage_lessons)
-            if item["id"] == lesson_id
+            position for position, item in enumerate(stage_lessons) if item["id"] == lesson_id
         )
         result["previous_lesson_id"] = (
             stage_lessons[stage_index - 1]["id"] if stage_index > 0 else None
