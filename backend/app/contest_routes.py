@@ -24,6 +24,7 @@ from app.domain_models import (
     ContestParticipant,
     ContestProblem,
     ContestStatus,
+    Problem,
     ProblemVersion,
     Submission,
 )
@@ -80,6 +81,18 @@ class ContestProblemSummary(BaseModel):
     label: str
     max_score: int
     partial_score_enabled: bool
+
+
+class ContestProblemDetail(ContestProblemSummary):
+    slug: str
+    title: str
+    statement_md: str
+    input_format: str
+    output_format: str
+    constraints_text: str
+    samples: list[dict]
+    time_limit_ms: int
+    memory_limit_mb: int
 
 
 class StandingResponse(BaseModel):
@@ -430,4 +443,58 @@ def contest_leaderboard(
             penalty_seconds=row.penalty_seconds,
         )
         for row in standings
+    ]
+
+
+@router.get("/{contest_id}/problems", response_model=list[ContestProblemDetail])
+def list_contest_problems(
+    contest_id: UUID,
+    actor: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[ContestProblemDetail]:
+    contest = db.get(Contest, contest_id)
+    if contest is None:
+        raise HTTPException(status_code=404, detail="Contest not found.")
+    is_owner = actor.role == "admin" or contest.created_by == actor.id
+    is_participant = db.scalar(
+        select(ContestParticipant.id).where(
+            ContestParticipant.contest_id == contest.id,
+            ContestParticipant.user_id == actor.id,
+            ContestParticipant.status == "registered",
+        )
+    ) is not None
+    if not is_owner and not is_participant:
+        raise HTTPException(status_code=404, detail="Contest not found.")
+    if not is_owner and _effective_status(contest, _now()) not in {
+        ContestStatus.RUNNING.value,
+        ContestStatus.ENDED.value,
+    }:
+        raise HTTPException(status_code=409, detail="Contest problems are not available yet.")
+
+    rows = db.execute(
+        select(ContestProblem, ProblemVersion, Problem)
+        .join(ProblemVersion, ContestProblem.problem_version_id == ProblemVersion.id)
+        .join(Problem, ProblemVersion.problem_id == Problem.id)
+        .where(ContestProblem.contest_id == contest.id)
+        .order_by(ContestProblem.display_order)
+    ).all()
+    return [
+        ContestProblemDetail(
+            id=item.id,
+            problem_version_id=item.problem_version_id,
+            display_order=item.display_order,
+            label=item.label,
+            max_score=item.max_score,
+            partial_score_enabled=item.partial_score_enabled,
+            slug=problem.slug,
+            title=problem.title,
+            statement_md=version.statement_md,
+            input_format=version.input_format,
+            output_format=version.output_format,
+            constraints_text=version.constraints_text,
+            samples=version.samples,
+            time_limit_ms=version.time_limit_ms,
+            memory_limit_mb=version.memory_limit_mb,
+        )
+        for item, version, problem in rows
     ]
