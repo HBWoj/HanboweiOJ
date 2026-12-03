@@ -8,6 +8,7 @@ from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
 from app.lesson_content_char_arrays import CHAR_ARRAY_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
+from app.lesson_content_files import FILE_IO_LESSONS
 from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_functions import FUNCTION_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
@@ -202,6 +203,7 @@ LESSONS.extend(STRUCT_LESSONS)
 LESSONS.extend(UNION_LESSONS)
 LESSONS.extend(POINTER_LESSONS)
 LESSONS.extend(REFERENCE_LESSONS)
+LESSONS.extend(FILE_IO_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
