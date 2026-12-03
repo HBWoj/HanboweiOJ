@@ -204,9 +204,12 @@ def create_assignment(
     for value in (payload.available_at, payload.due_at):
         if value is not None and value.utcoffset() is None:
             raise HTTPException(status_code=422, detail="Assignment times must include a timezone.")
-    if payload.available_at is not None and payload.due_at is not None:
-        if payload.due_at <= payload.available_at:
-            raise HTTPException(status_code=422, detail="due_at must be later than available_at.")
+    if (
+        payload.available_at is not None
+        and payload.due_at is not None
+        and payload.due_at <= payload.available_at
+    ):
+        raise HTTPException(status_code=422, detail="due_at must be later than available_at.")
 
     assignment = Assignment(
         classroom_id=classroom.id,
