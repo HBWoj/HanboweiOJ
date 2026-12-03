@@ -861,7 +861,6 @@ def test_flood_fill_lesson_covers_grid_bounds_and_visited_marking():
     assert lesson["source"]["printed_pages"] == [15]
 
 
-
 def test_dp_intro_lesson_covers_state_transition_and_boundaries():
     lesson = get_lesson("beginner.algorithm.dp_intro.lesson-01")
 
