@@ -490,7 +490,6 @@ def test_parameters_lesson_covers_value_and_reference_passing():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_scope_lesson_covers_local_global_and_block_scope():
     lesson = get_lesson("beginner.cpp.scope.lesson-01")
 
