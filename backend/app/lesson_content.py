@@ -3,6 +3,7 @@
 from copy import deepcopy
 
 from app.lesson_content_arrays import ARRAY_LESSONS
+from app.lesson_content_bits_bytes import BITS_BYTES_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
 from app.lesson_content_binary_tree import BINARY_TREE_LESSONS
 from app.lesson_content_bitwise import BITWISE_LESSONS
@@ -58,6 +59,7 @@ LESSONS = (
     + NETWORK_LESSONS
     + COMPUTER_HISTORY_LESSONS
     + NOI_HISTORY_LESSONS
+    + BITS_BYTES_LESSONS
     + [
         {
             "id": "beginner.cpp.input_output.lesson-01",
