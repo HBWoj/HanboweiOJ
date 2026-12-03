@@ -593,7 +593,6 @@ def test_pointers_lesson_covers_address_dereference_and_nullptr():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_references_lesson_covers_alias_binding_and_const_reference():
     lesson = get_lesson("beginner.cpp.references.lesson-01")
 
