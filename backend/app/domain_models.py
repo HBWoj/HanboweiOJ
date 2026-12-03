@@ -228,6 +228,10 @@ class Assignment(Base):
     __tablename__ = "assignments"
     __table_args__ = (
         CheckConstraint("status IN ('draft', 'published', 'closed')", name="ck_assignments_status"),
+        CheckConstraint(
+            "available_at IS NULL OR due_at IS NULL OR due_at > available_at",
+            name="ck_assignments_due_after_available",
+        ),
         Index("ix_assignments_classroom_id", "classroom_id"),
         Index("ix_assignments_due_at", "due_at"),
     )
