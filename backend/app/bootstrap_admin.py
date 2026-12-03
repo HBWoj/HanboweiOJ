@@ -34,9 +34,7 @@ def main() -> int:
         return 1
 
     with SessionLocal() as db:
-        existing_admin = db.scalar(
-            select(User.id).where(User.role == UserRole.ADMIN.value)
-        )
+        existing_admin = db.scalar(select(User.id).where(User.role == UserRole.ADMIN.value))
         if existing_admin is not None:
             print("An administrator already exists; bootstrap is disabled.")
             return 1
