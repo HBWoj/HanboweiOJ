@@ -60,12 +60,12 @@ UNION_LESSONS = [
                 "heading": "三、联合体的大小",
                 "paragraphs": [
                     "联合体成员共享存储空间，因此联合体大小通常至少能容纳其中最大的成员，并且还要满足类型对齐要求。",
-                    "例如联合体包含 int 和 double，联合体大小通常不会小于 double 的大小。具体大小由编译器、平台和对齐规则决定，不能把某个机器上的数字当成所有平台都固定不变。",
+                    "例如联合体包含 int 和 double，联合体大小通常不会小于 double 的大小。在常见的 64 位 GNU++17 环境中，这个例子通常输出 8；具体大小仍由编译器、平台和对齐规则决定，不能把某个机器上的数字当成所有平台都固定不变。",
                     "可以使用 sizeof(Data) 或 sizeof(data) 查看当前编译环境中的大小。sizeof 的结果单位是字节。",
                 ],
                 "code": "#include <iostream>\n\nunion Data {\n    int intValue;\n    double doubleValue;\n    char letter;\n};\n\nint main() {\n    std::cout << sizeof(Data) << '\\n'; // 大小由成员大小和对齐规则决定\n    return 0;\n}",
                 "input": "",
-                "output": "由当前编译环境决定",
+                "output": "8",
             },
             {
                 "heading": "四、与结构体比较",
