@@ -100,7 +100,11 @@ def _aware(value: datetime) -> datetime:
 
 
 def _effective_status(contest: Contest, now: datetime) -> str:
-    if contest.status in {ContestStatus.DRAFT.value, ContestStatus.CANCELLED.value}:
+    if contest.status in {
+        ContestStatus.DRAFT.value,
+        ContestStatus.CANCELLED.value,
+        ContestStatus.ENDED.value,
+    }:
         return contest.status
     starts_at = _aware(contest.starts_at)
     ends_at = _aware(contest.ends_at)
@@ -136,8 +140,8 @@ def create_contest(
         raise HTTPException(status_code=422, detail="Freeze duration cannot exceed contest duration.")
     if payload.mode == "custom":
         rank_by = payload.scoring_config.get("rank_by")
-        if not isinstance(rank_by, list):
-            raise HTTPException(status_code=422, detail="Custom scoring requires a rank_by list.")
+        if not isinstance(rank_by, list) or set(payload.scoring_config) != {"rank_by"}:
+            raise HTTPException(status_code=422, detail="Custom scoring requires only a rank_by list.")
         try:
             calculate_custom_standings([], {}, rank_by)
         except ValueError as exc:
@@ -347,6 +351,7 @@ def contest_leaderboard(
         )
     )
     max_scores = {str(item.id): item.max_score for item in contest_problems}
+    partial_scoring = {str(item.id): item.partial_score_enabled for item in contest_problems}
     version_to_contest_problem = {
         item.problem_version_id: str(item.id) for item in contest_problems
     }
@@ -380,7 +385,11 @@ def contest_leaderboard(
                 user_id=str(submission.user_id),
                 problem_id=contest_problem_id,
                 elapsed_seconds=elapsed,
-                score=submission.score,
+                score=(
+                    submission.score
+                    if partial_scoring[contest_problem_id]
+                    else max_scores[contest_problem_id] if submission.status == "accepted" else 0
+                ),
                 accepted=submission.status == "accepted",
             )
         )
