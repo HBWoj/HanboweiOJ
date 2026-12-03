@@ -50,7 +50,7 @@ CHAR_ARRAY_LESSONS = [
                 "paragraphs": [
                     "C 风格字符串会在有效文字之后放置一个值为 0 的字符，写作 '\\0'。它告诉相关字符串处理操作：文字到这里结束。",
                     "因此保存长度为 n 的 C 风格字符串，至少需要 n+1 个 char 位置。不要把结束标记和字符 '0' 混淆：'0' 是可见数字字符，'\\0' 是值为零的结束标记。",
-                    "使用字符串字面量初始化时，编译器会自动把结束标记放在最后。例如 char name[] = \"Tom\"; 数组会有 4 个元素。",
+                    "使用字符串字面量初始化时，编译器会自动把结束标记放在最后，编译器会为结束标记自动预留位置。",
                 ],
                 "code": "#include <iostream>\n\nint main() {\n    char word[] = \"hello\"; // 自动包含末尾的 '\\0'\n    std::cout << word << '\\n';\n    std::cout << sizeof(word) << '\\n'; // 5 个字符加 1 个结束标记\n    return 0;\n}",
                 "input": "",
@@ -131,7 +131,7 @@ CHAR_ARRAY_LESSONS = [
                 "prompt": "定义字符数组保存单词 cat，并输出整个单词。",
                 "input": "",
                 "output": "cat",
-                "hint": "可以使用 char word[] = \"cat\"; 初始化。",
+                "hint": "使用字符数组初始化语法保存三个字符，编译器会自动添加结束标记。",
             },
             {
                 "id": "char-arrays-ex2",
