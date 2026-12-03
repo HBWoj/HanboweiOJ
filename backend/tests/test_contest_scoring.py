@@ -3,6 +3,7 @@ import pytest
 from app.contest_scoring import (
     ScoringSubmission,
     calculate_acm_standings,
+    calculate_custom_standings,
     calculate_oi_standings,
 )
 
@@ -111,3 +112,48 @@ def test_scoring_submission_rejects_negative_values():
         ScoringSubmission("alice", "A", -1, 0, False)
     with pytest.raises(ValueError):
         ScoringSubmission("alice", "A", 1, -1, False)
+
+
+
+def test_custom_ranking_can_prioritize_penalty_before_total_score():
+    attempts = [
+        ScoringSubmission("alice", "A", 300, 100, True),
+        ScoringSubmission("alice", "B", 900, 50, False),
+        ScoringSubmission("bob", "A", 600, 100, True),
+        ScoringSubmission("bob", "B", 700, 100, True),
+    ]
+    standings = calculate_custom_standings(
+        attempts,
+        {"A": 100, "B": 100},
+        rank_by=["penalty_seconds", "total_score"],
+    )
+    assert [row.user_id for row in standings] == ["bob", "alice"]
+
+
+def test_custom_ranking_shares_rank_when_configured_fields_match():
+    attempts = [
+        ScoringSubmission("alice", "A", 120, 100, True),
+        ScoringSubmission("bob", "A", 120, 100, True),
+    ]
+    standings = calculate_custom_standings(
+        attempts,
+        {"A": 100},
+        rank_by=["total_score", "penalty_seconds"],
+    )
+    assert [(row.user_id, row.rank) for row in standings] == [
+        ("alice", 1),
+        ("bob", 1),
+    ]
+
+
+def test_custom_ranking_rejects_invalid_configuration():
+    with pytest.raises(ValueError):
+        calculate_custom_standings([], {"A": 100}, rank_by=[])
+    with pytest.raises(ValueError):
+        calculate_custom_standings(
+            [],
+            {"A": 100},
+            rank_by=["total_score", "total_score"],
+        )
+    with pytest.raises(ValueError):
+        calculate_custom_standings([], {"A": 100}, rank_by=["unknown"])
