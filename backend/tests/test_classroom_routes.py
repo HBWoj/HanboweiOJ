@@ -74,7 +74,9 @@ def test_teacher_can_create_class_and_add_student(monkeypatch):
         assert added.json()["status"] == "active"
 
         membership = db.query(ClassroomMembership).one()
-        assert membership.classroom_id == classroom_id or str(membership.classroom_id) == classroom_id
+        assert (
+            membership.classroom_id == classroom_id or str(membership.classroom_id) == classroom_id
+        )
         assert membership.student_id == student.id
         assert teacher.id == db.get(Classroom, UUID(classroom_id)).teacher_id
     finally:
@@ -159,7 +161,9 @@ def test_assignment_requires_published_problem_and_student_membership(monkeypatc
         db.add(classroom)
         db.flush()
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
-        problem = Problem(slug="assignment-problem", title="作业题", owner_id=teacher.id, status="published")
+        problem = Problem(
+            slug="assignment-problem", title="作业题", owner_id=teacher.id, status="published"
+        )
         db.add(problem)
         db.flush()
         version = ProblemVersion(
