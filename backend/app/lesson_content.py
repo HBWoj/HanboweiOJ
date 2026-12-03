@@ -18,6 +18,7 @@ from app.lesson_content_multidimensional_arrays import MULTIDIMENSIONAL_ARRAY_LE
 from app.lesson_content_nested_loops import NESTED_LOOP_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
 from app.lesson_content_parameters import PARAMETER_LESSONS
+from app.lesson_content_pointers import POINTER_LESSONS
 from app.lesson_content_program_design import PROGRAM_DESIGN_LESSONS
 from app.lesson_content_scope import SCOPE_LESSONS
 from app.lesson_content_recursion import RECURSION_LESSONS
@@ -198,6 +199,7 @@ LESSONS.extend(SCOPE_LESSONS)
 LESSONS.extend(RECURSION_LESSONS)
 LESSONS.extend(STRUCT_LESSONS)
 LESSONS.extend(UNION_LESSONS)
+LESSONS.extend(POINTER_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
