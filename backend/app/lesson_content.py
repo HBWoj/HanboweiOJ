@@ -26,6 +26,7 @@ from app.lesson_content_references import REFERENCE_LESSONS
 from app.lesson_content_scope import SCOPE_LESSONS
 from app.lesson_content_string import STRING_LESSONS
 from app.lesson_content_stl_basics import STL_BASICS_LESSONS
+from app.lesson_content_stl_containers import STL_CONTAINER_LESSONS
 from app.lesson_content_struct import STRUCT_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
@@ -206,6 +207,7 @@ LESSONS.extend(POINTER_LESSONS)
 LESSONS.extend(REFERENCE_LESSONS)
 LESSONS.extend(FILE_IO_LESSONS)
 LESSONS.extend(STL_BASICS_LESSONS)
+LESSONS.extend(STL_CONTAINER_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
