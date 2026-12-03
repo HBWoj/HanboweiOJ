@@ -65,6 +65,7 @@ class ContestProblemCreateRequest(BaseModel):
 
 class ContestSummary(BaseModel):
     id: UUID
+    created_by: UUID
     title: str
     description: str
     mode: str
@@ -184,6 +185,7 @@ def create_contest(
     db.refresh(contest)
     return ContestSummary(
         id=contest.id,
+        created_by=contest.created_by,
         title=contest.title,
         description=contest.description,
         mode=contest.mode,
@@ -300,6 +302,7 @@ def list_contests(
     return [
         ContestSummary(
             id=item.id,
+            created_by=item.created_by,
             title=item.title,
             description=item.description,
             mode=item.mode,
