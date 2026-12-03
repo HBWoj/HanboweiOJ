@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 14
+    assert len(lessons) == 15
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -42,6 +42,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[12]["knowledge_point_id"] == "beginner.cpp.program_design"
     assert lessons[13]["id"] == "beginner.cpp.flowcharts.lesson-01"
     assert lessons[13]["knowledge_point_id"] == "beginner.cpp.flowcharts"
+    assert lessons[14]["id"] == "beginner.cpp.arrays.lesson-01"
+    assert lessons[14]["knowledge_point_id"] == "beginner.cpp.arrays"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -81,7 +83,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 14
+        assert len(list_response.json()["items"]) == 15
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -363,4 +365,23 @@ def test_flowcharts_lesson_covers_algorithm_steps_and_flow_symbols():
     assert len(lesson["mastery_check"]) == 6
     assert "std::cin" in lesson["sections"][2]["code"]
     assert "if (" in lesson["sections"][3]["code"]
+    assert lesson["source"]["printed_pages"] == [11]
+
+
+
+def test_arrays_lesson_covers_indexing_traversal_and_bounds():
+    lesson = get_lesson("beginner.cpp.arrays.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.arrays"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("多维数组")
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "a[i]" in lesson["sections"][2]["code"]
+    assert "maximum = a[0]" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
