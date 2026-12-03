@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import create_engine, select
@@ -14,8 +14,8 @@ from app.domain_models import (
     Problem,
     ProblemVersion,
     Submission,
-    TestPackage as ProblemTestPackage,
 )
+from app.domain_models import TestPackage as ProblemTestPackage
 from app.models import User, UserRole
 
 
@@ -93,7 +93,7 @@ def test_contest_problem_submission_and_participant_relations():
         )
         session.add(version)
         session.flush()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         contest = Contest(
             created_by=teacher.id,
             title="周末模拟赛",
