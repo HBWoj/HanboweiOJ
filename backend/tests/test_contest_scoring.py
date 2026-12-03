@@ -1,0 +1,113 @@
+import pytest
+
+from app.contest_scoring import (
+    ScoringSubmission,
+    calculate_acm_standings,
+    calculate_oi_standings,
+)
+
+
+def test_oi_uses_best_attempt_per_problem_and_sums_partial_scores():
+    attempts = [
+        ScoringSubmission("alice", "A", 10, 40, False),
+        ScoringSubmission("alice", "A", 20, 75, False),
+        ScoringSubmission("alice", "B", 30, 100, True),
+        ScoringSubmission("bob", "A", 15, 75, False),
+        ScoringSubmission("bob", "B", 35, 80, False),
+    ]
+
+    standings = calculate_oi_standings(attempts, {"A": 100, "B": 100})
+
+    assert [(row.user_id, row.rank, row.total_score) for row in standings] == [
+        ("alice", 1, 175),
+        ("bob", 2, 155),
+    ]
+    assert standings[0].solved_count == 1
+    assert standings[0].penalty_seconds == 0
+
+
+def test_oi_equal_scores_share_competition_rank_and_include_no_submission_participants():
+    attempts = [ScoringSubmission("alice", "A", 10, 50, False)]
+    standings = calculate_oi_standings(
+        attempts,
+        {"A": 100},
+        participant_ids={"alice", "bob", "carol"},
+    )
+
+    assert [(row.user_id, row.rank, row.total_score) for row in standings] == [
+        ("alice", 1, 50),
+        ("bob", 1, 0),
+        ("carol", 1, 0),
+    ]
+
+
+def test_oi_caps_scores_to_problem_maximum():
+    attempts = [ScoringSubmission("alice", "A", 10, 150, True)]
+    standings = calculate_oi_standings(attempts, {"A": 100})
+    assert standings[0].total_score == 100
+    assert standings[0].solved_count == 1
+
+
+def test_oi_rejects_invalid_maximum_score():
+    with pytest.raises(ValueError):
+        calculate_oi_standings([], {"A": 0})
+
+
+def test_acm_ranks_by_solved_then_penalty_and_ignores_attempts_after_acceptance():
+    attempts = [
+        ScoringSubmission("alice", "A", 300, 0, False),
+        ScoringSubmission("alice", "A", 600, 100, True),
+        ScoringSubmission("alice", "A", 700, 0, False),
+        ScoringSubmission("alice", "B", 900, 100, True),
+        ScoringSubmission("bob", "A", 500, 100, True),
+        ScoringSubmission("bob", "B", 1000, 100, True),
+    ]
+
+    standings = calculate_acm_standings(attempts, {"A", "B"}, penalty_minutes=20)
+
+    assert [(row.user_id, row.solved_count, row.penalty_seconds) for row in standings] == [
+        ("bob", 2, 1500),
+        ("alice", 2, 2700),
+    ]
+
+
+def test_acm_wrong_attempts_without_acceptance_do_not_add_penalty():
+    attempts = [
+        ScoringSubmission("alice", "A", 60, 0, False),
+        ScoringSubmission("alice", "A", 120, 0, False),
+    ]
+    standings = calculate_acm_standings(
+        attempts,
+        {"A"},
+        participant_ids={"alice", "bob"},
+    )
+    assert [(row.user_id, row.rank, row.penalty_seconds) for row in standings] == [
+        ("alice", 1, 0),
+        ("bob", 1, 0),
+    ]
+
+
+def test_acm_equal_results_share_rank():
+    attempts = [
+        ScoringSubmission("alice", "A", 120, 100, True),
+        ScoringSubmission("bob", "A", 120, 100, True),
+        ScoringSubmission("carol", "A", 180, 100, True),
+    ]
+    standings = calculate_acm_standings(attempts, {"A"})
+    assert [(row.user_id, row.rank) for row in standings] == [
+        ("alice", 1),
+        ("bob", 1),
+        ("carol", 3),
+    ]
+
+
+def test_acm_rejects_negative_penalty():
+    with pytest.raises(ValueError):
+        calculate_acm_standings([], {"A"}, penalty_minutes=-1)
+
+
+def test_scoring_submission_rejects_negative_values():
+    with pytest.raises(ValueError):
+        ScoringSubmission("alice", "A", -1, 0, False)
+    with pytest.raises(ValueError):
+        ScoringSubmission("alice", "A", 1, -1, False)
