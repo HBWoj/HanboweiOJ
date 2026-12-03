@@ -50,6 +50,7 @@ from app.lesson_content_stl_containers import STL_CONTAINER_LESSONS
 from app.lesson_content_string import STRING_LESSONS
 from app.lesson_content_struct import STRUCT_LESSONS
 from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
+from app.lesson_content_toolchain import TOOLCHAIN_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
@@ -60,6 +61,7 @@ LESSONS = (
     + COMPUTER_HISTORY_LESSONS
     + NOI_HISTORY_LESSONS
     + BITS_BYTES_LESSONS
+    + TOOLCHAIN_LESSONS
     + [
         {
             "id": "beginner.cpp.input_output.lesson-01",
