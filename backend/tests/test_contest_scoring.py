@@ -156,3 +156,12 @@ def test_custom_ranking_rejects_invalid_configuration():
         )
     with pytest.raises(ValueError):
         calculate_custom_standings([], {"A": 100}, rank_by=["unknown"])
+
+
+def test_acm_same_second_attempts_treat_acceptance_as_the_final_attempt():
+    attempts = [
+        ScoringSubmission("alice", "A", 100, 0, False),
+        ScoringSubmission("alice", "A", 100, 100, True),
+    ]
+    standings = calculate_acm_standings(attempts, {"A"}, penalty_minutes=20)
+    assert standings[0].penalty_seconds == 100
