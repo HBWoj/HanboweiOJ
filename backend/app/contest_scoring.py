@@ -18,6 +18,7 @@ class ScoringSubmission:
     elapsed_seconds: int
     score: int
     accepted: bool
+    penalty_eligible: bool = True
 
     def __post_init__(self) -> None:
         if not self.user_id or not self.problem_id:
@@ -113,7 +114,10 @@ def calculate_acm_standings(
 
     for (user_id, _problem_id), attempts in attempts_by_user_problem.items():
         attempts.sort(key=lambda item: (item.elapsed_seconds, not item.accepted))
-        for wrong_before_acceptance, attempt in enumerate(attempts):
+        wrong_before_acceptance = 0
+        for attempt in attempts:
+            if not attempt.penalty_eligible:
+                continue
             if attempt.accepted:
                 solved_by_user[user_id] += 1
                 penalty_by_user[user_id] += (
