@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 from app import domain_models  # noqa: F401 - register domain tables
 from app.db import Base
 from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission
-from app.models import User
 from app.judge_queue import (
     claim_next_judge_job,
     complete_judge_job,
@@ -16,6 +15,7 @@ from app.judge_queue import (
     renew_judge_job_lease,
     requeue_expired_judge_jobs,
 )
+from app.models import User
 
 
 def create_job(session: Session) -> tuple[Submission, JudgeJob]:
