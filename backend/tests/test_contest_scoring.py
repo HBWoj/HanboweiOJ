@@ -117,10 +117,10 @@ def test_scoring_submission_rejects_negative_values():
 
 def test_custom_ranking_can_prioritize_penalty_before_total_score():
     attempts = [
-        ScoringSubmission("alice", "A", 300, 100, True),
-        ScoringSubmission("alice", "B", 900, 50, False),
-        ScoringSubmission("bob", "A", 600, 100, True),
-        ScoringSubmission("bob", "B", 700, 100, True),
+        ScoringSubmission("alice", "A", 5000, 100, True),
+        ScoringSubmission("alice", "B", 5100, 50, False),
+        ScoringSubmission("bob", "A", 100, 100, True),
+        ScoringSubmission("bob", "B", 200, 100, True),
     ]
     standings = calculate_custom_standings(
         attempts,
