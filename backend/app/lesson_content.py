@@ -44,7 +44,7 @@ LESSONS = [
                     "符号 >> 表示把输入的数据放进右边的变量。输入数据之间通常用空格或换行分隔，读取整数时这两种分隔方式都可以。",
                     "变量必须先定义，才能接收输入。变量类型要与题目数据范围相匹配。",
                 ],
-                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int age;              // 定义一个整数变量\n    cin >> age;           // 读取一个整数，保存到 age\n    cout << age << \\n;    // 输出 age 的值并换行\n    return 0;\n}",
+                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int age;              // 定义一个整数变量\n    cin >> age;           // 读取一个整数，保存到 age\n    cout << age << '\\n';    // 输出 age 的值并换行\n    return 0;\n}",
                 "code_note": "示例中的换行写法在实际 C++ 代码中是 cout << age << '\\n';。代码区展示时请保留字符常量中的反斜杠。",
             },
             {
