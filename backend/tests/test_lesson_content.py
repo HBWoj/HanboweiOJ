@@ -9,8 +9,6 @@ from app.authorization import get_authenticated_user
 from app.lesson_content import get_lesson, list_lessons
 from app.main import app
 
-
-
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
