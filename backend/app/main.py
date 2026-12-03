@@ -10,6 +10,7 @@ from app.contest_routes import router as contest_router
 from app.curriculum_routes import router as curriculum_router
 from app.lesson_routes import router as lesson_router
 from app.problem_routes import router as problem_router
+from app.submission_routes import router as submission_router
 
 # 从环境变量读取允许跨域访问的前端地址。
 # 如果没有设置环境变量，则使用三套本地开发环境的默认地址。
@@ -46,6 +47,7 @@ app.include_router(contest_router)
 app.include_router(curriculum_router)
 app.include_router(lesson_router)
 app.include_router(problem_router)
+app.include_router(submission_router)
 app.include_router(account_router)
 
 
