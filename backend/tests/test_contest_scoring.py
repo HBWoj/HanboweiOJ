@@ -165,3 +165,12 @@ def test_acm_same_second_attempts_treat_acceptance_as_the_final_attempt():
     ]
     standings = calculate_acm_standings(attempts, {"A"}, penalty_minutes=20)
     assert standings[0].penalty_seconds == 100
+
+
+def test_acm_compile_or_system_error_does_not_add_wrong_attempt_penalty():
+    attempts = [
+        ScoringSubmission("alice", "A", 60, 0, False, penalty_eligible=False),
+        ScoringSubmission("alice", "A", 120, 100, True),
+    ]
+    standings = calculate_acm_standings(attempts, {"A"}, penalty_minutes=20)
+    assert standings[0].penalty_seconds == 120
