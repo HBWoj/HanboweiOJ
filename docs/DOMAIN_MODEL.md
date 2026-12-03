@@ -72,12 +72,13 @@ Implemented in this increment:
 - Draft problem creation and role-aware problem visibility endpoints.
 - Teacher-owned classroom creation, student membership and assignment APIs.
 - Contest creation, problem selection, scheduling, public registration and live/final leaderboard APIs.
-- Atomic submission status transition helper.
+- C++17 submission creation, ownership-aware history reads and same-transaction judge outbox creation.
+- Atomic submission status transitions and lease-token-based judge queue claim/retry/recovery primitives.
 - Pure OI, ACM/ICPC and configurable ranking calculations with unit tests.
 
 Still required before real contests or code execution can be enabled:
 - Test-package storage adapter, hash verification and independent review workflow.
-- Submission creation/list/detail APIs and queue/outbox semantics.
+- Isolated Runner and worker process deployment, sandbox enforcement, resource monitoring and end-to-end queue-to-result execution.
 - Isolated runner and worker with kill/retry/resource enforcement.
 - Contest lifecycle, participant registration, contest problem snapshots, freeze policy,
   scoreboard persistence and contest APIs.
