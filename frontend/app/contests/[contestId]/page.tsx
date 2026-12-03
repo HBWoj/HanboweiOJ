@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 import { apiRequest, getCsrfToken, type CurrentUser } from "../../../lib/api";
 
@@ -180,7 +181,7 @@ export default function ContestDetailPage() {
     contest && user && (user.role === "admin" || user.id === contest.created_by),
   );
 
-  async function addProblem(event: React.FormEvent<HTMLFormElement>) {
+  async function addProblem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setNotice("");
@@ -195,7 +196,7 @@ export default function ContestDetailPage() {
           display_order: Number(problemOrder),
           label: problemLabel,
           max_score: Number(problemMaxScore),
-          partial_score_enabled: partialScoreEnabled,
+          partial_score_enabled: contest?.mode === "acm" ? false : partialScoreEnabled,
         }),
       });
       setProblemVersionId("");
@@ -215,7 +216,7 @@ export default function ContestDetailPage() {
     setScheduling(true);
     try {
       const csrfToken = await getCsrfToken();
-      await apiRequest<Contest>(`/api/v1/contests/${contestId}/schedule`, {
+      await apiRequest<{ status: string }>(`/api/v1/contests/${contestId}/schedule`, {
         method: "POST",
         headers: { "X-CSRF-Token": csrfToken },
       });
