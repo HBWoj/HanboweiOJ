@@ -144,7 +144,10 @@ def list_problems(
 
     results: list[ProblemSummary] = []
     for problem in db.scalars(query):
-        version = _latest_version(db, problem.id, published_only=problem.status == "published" or actor.role == "student")
+        published_only = actor.role == "student" or (
+            actor.role == "teacher" and problem.owner_id != actor.id
+        )
+        version = _latest_version(db, problem.id, published_only=published_only)
         results.append(
             ProblemSummary(
                 id=problem.id,
@@ -175,7 +178,7 @@ def read_problem(
     version = _latest_version(
         db,
         problem.id,
-        published_only=problem.status == "published" or not can_read_draft,
+        published_only=not can_read_draft,
     )
     if version is None:
         raise HTTPException(
@@ -198,4 +201,63 @@ def read_problem(
         knowledge_point_ids=version.knowledge_point_ids,
         tags=version.tags,
         difficulty=version.difficulty,
+    )
+
+
+
+@router.post(
+    "/{slug}/versions",
+    response_model=ProblemSummary,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_problem_version(
+    slug: str,
+    payload: ProblemCreateRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> ProblemSummary:
+    """Create a new draft revision without changing the currently published version."""
+    _require_origin_and_csrf(request)
+    problem = db.scalar(select(Problem).where(Problem.slug == slug))
+    if problem is None or (
+        actor.role != "admin" and problem.owner_id != actor.id
+    ):
+        raise HTTPException(status_code=404, detail="Problem not found.")
+    if problem.status == "archived":
+        raise HTTPException(status_code=409, detail="Archived problems cannot be revised.")
+
+    latest = _latest_version(db, problem.id, published_only=False)
+    next_version = 1 if latest is None else latest.version + 1
+    version = ProblemVersion(
+        problem_id=problem.id,
+        version=next_version,
+        statement_md=payload.statement_md,
+        input_format=payload.input_format,
+        output_format=payload.output_format,
+        constraints_text=payload.constraints_text,
+        samples=[sample.model_dump() for sample in payload.samples],
+        time_limit_ms=payload.time_limit_ms,
+        memory_limit_mb=payload.memory_limit_mb,
+        knowledge_point_ids=payload.knowledge_point_ids,
+        tags=payload.tags,
+        difficulty=payload.difficulty,
+        source_license=payload.source_license,
+        status="draft",
+    )
+    db.add(version)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="A concurrent revision was created; reload and try again.",
+        ) from exc
+    return ProblemSummary(
+        id=problem.id,
+        slug=problem.slug,
+        title=problem.title,
+        status=problem.status,
+        latest_version=version.version,
     )
