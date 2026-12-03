@@ -10,7 +10,7 @@ HEADER_NAMESPACE_LESSONS = [
         "duration_minutes": 50,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [],
+            "printed_pages": [10],
             "knowledge": "理解 C++ 程序中头文件、标准库和命名空间的基本作用。",
         },
         "status": "published",
