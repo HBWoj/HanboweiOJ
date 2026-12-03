@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.pool import StaticPool
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
@@ -14,7 +15,7 @@ from app.passwords import verify_password
 
 @pytest.fixture
 def account_api(monkeypatch):
-    engine = create_engine("sqlite://")
+    engine = create_engine(\n        "sqlite://",\n        connect_args={"check_same_thread": False},\n        poolclass=StaticPool,\n    )
     Base.metadata.create_all(engine)
     db = Session(engine)
     monkeypatch.setattr("app.account_routes._require_origin_and_csrf", lambda request: None)
