@@ -21,9 +21,9 @@ py -c "import secrets; print(secrets.token_urlsafe(48))"
 
 - `SESSION_COOKIE_SECURE=false`
 - `SESSION_COOKIE_SAMESITE=lax`
-- `CORS_ORIGINS=http://localhost:3000`
+- `CORS_ORIGINS=http://localhost:3000`\n- `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`（必须填写浏览器可访问的 API 地址；若本地 API 映射到 8002 端口，就改为 `http://localhost:8002`）
 
-正式 HTTPS 环境必须设置 `SESSION_COOKIE_SECURE=true`，并将 `CORS_ORIGINS` 精确设置为实际前端 Origin。不要使用通配符。
+前端 API 地址在 Docker 构建时写入静态资源；修改 `NEXT_PUBLIC_API_BASE_URL` 后需要重新构建 Web 容器。\n\n正式 HTTPS 环境必须设置 `SESSION_COOKIE_SECURE=true`，并将 `CORS_ORIGINS` 精确设置为实际前端 Origin。不要使用通配符。
 
 ## 2. 初始化数据库与第一个管理员
 
