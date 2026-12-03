@@ -52,6 +52,7 @@ from app.lesson_content_numeric import NUMERIC_LESSONS
 from app.lesson_content_operating_systems import OPERATING_SYSTEM_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
 from app.lesson_content_parameters import PARAMETER_LESSONS
+from app.lesson_content_pascal import PASCAL_LESSONS
 from app.lesson_content_pointers import POINTER_LESSONS
 from app.lesson_content_prefix_sum import PREFIX_SUM_LESSONS
 from app.lesson_content_program_design import PROGRAM_DESIGN_LESSONS
@@ -314,6 +315,7 @@ LESSONS.extend(FLOOR_MOD_LESSONS)
 LESSONS.extend(GCD_LESSONS)
 LESSONS.extend(SIEVE_LESSONS)
 LESSONS.extend(COMBINATORICS_LESSONS)
+LESSONS.extend(PASCAL_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
