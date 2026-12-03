@@ -718,7 +718,6 @@ def test_stack_lesson_covers_lifo_and_array_implementation():
     assert lesson["source"]["printed_pages"] == [12]
 
 
-
 def test_queue_lesson_covers_fifo_and_array_implementation():
     lesson = get_lesson("beginner.ds.queue.lesson-01")
 
