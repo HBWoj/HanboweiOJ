@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from app import domain_models  # noqa: F401 - register domain tables
 from app.db import Base
-from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission, User
+from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission
+from app.models import User
 from app.judge_queue import (
     claim_next_judge_job,
     complete_judge_job,
