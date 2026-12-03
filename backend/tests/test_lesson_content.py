@@ -146,9 +146,5 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
                 check=False,
                 text=True,
             )
-            error_message = (
-                f"{lesson['title']} / {section['heading']} failed to compile:\\n"
-                f"{result.stderr}"
-            )
-            assert result.returncode == 0, error_message
+            assert result.returncode == 0, f"{section['heading']}: {result.stderr}"
 
