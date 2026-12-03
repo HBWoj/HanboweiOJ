@@ -68,6 +68,7 @@ class ProblemSummary(BaseModel):
 
 
 class ProblemDetail(ProblemSummary):
+    version_id: UUID
     statement_md: str
     input_format: str
     output_format: str
@@ -207,6 +208,7 @@ def read_problem(
         title=problem.title,
         status=problem.status,
         latest_version=version.version,
+        version_id=version.id,
         statement_md=version.statement_md,
         input_format=version.input_format,
         output_format=version.output_format,
