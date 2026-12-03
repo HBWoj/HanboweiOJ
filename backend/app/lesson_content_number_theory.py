@@ -60,7 +60,7 @@ NUMBER_THEORY_LESSONS = [
                     "为什么只检查到平方根？如果 n = a × b，那么 a 和 b 不可能都大于平方根；否则它们的乘积就会大于 n。因此，只要检查较小的一侧即可。",
                     "代码中使用 d <= n / d，而不是 d * d <= n，可以避免在 d*d 计算时发生整数溢出。",
                 ],
-                "code": "#include <iostream>\n\nbool is_prime(long long n) {\n    if (n < 2) {\n        return false;\n    }\n    for (long long d = 2; d <= n / d; ++d) {\n        if (n % d == 0) {\n            return false;\n        }\n    }\n    return true;\n}\n\nint main() {\n    long long n;\n    std::cin >> n;\n    std::cout << (is_prime(n) ? \"YES\\n\" : \"NO\\n\");\n    return 0;\n}",
+                "code": '#include <iostream>\n\nbool is_prime(long long n) {\n    if (n < 2) {\n        return false;\n    }\n    for (long long d = 2; d <= n / d; ++d) {\n        if (n % d == 0) {\n            return false;\n        }\n    }\n    return true;\n}\n\nint main() {\n    long long n;\n    std::cin >> n;\n    std::cout << (is_prime(n) ? "YES\\n" : "NO\\n");\n    return 0;\n}',
                 "input": "29",
                 "output": "YES",
             },
