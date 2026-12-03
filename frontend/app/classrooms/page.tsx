@@ -183,18 +183,19 @@ export default function ClassroomsPage() {
     field: "versionId" | "title" | "instructions" | "availableAt" | "dueAt",
     value: string,
   ) {
-    setAssignmentFields((current) => ({
-      ...current,
-      [classroomId]: {
+    setAssignmentFields((current) => {
+      const existing = current[classroomId] ?? {
         versionId: "",
         title: "",
         instructions: "",
         availableAt: "",
         dueAt: "",
-        ...current[classroomId],
-        [field]: value,
-      },
-    }));
+      };
+      return {
+        ...current,
+        [classroomId]: { ...existing, [field]: value },
+      };
+    });
   }
 
   return (
