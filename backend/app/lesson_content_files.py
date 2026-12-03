@@ -68,7 +68,6 @@ FILE_IO_LESSONS = [
                 "input": "",
                 "output": "output.txt 中写入一行：Hi",
                 "stdout_check": False,
-                "stdout_check": False,
                 "expected_files": {"output.txt": "Hi\n"},
             },
             {
@@ -82,7 +81,6 @@ FILE_IO_LESSONS = [
                 "input": "",
                 "sample_files": {"input.txt": "Hello\nWorld\n"},
                 "output": "逐行读取 input.txt，并向 log.txt 追加一行记录",
-                "stdout_check": False,
                 "stdout_check": False,
                 "expected_files": {"log.txt": "R\n"},
             },
