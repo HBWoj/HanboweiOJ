@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 10
+    assert len(lessons) == 11
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -33,7 +33,7 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[8]["id"] == "beginner.cpp.conditional.lesson-01"
     assert lessons[8]["knowledge_point_id"] == "beginner.cpp.conditional"
     assert lessons[9]["id"] == "beginner.cpp.branches.lesson-01"
-    assert lessons[9]["knowledge_point_id"] == "beginner.cpp.branches"
+    assert lessons[9]["knowledge_point_id"] == "beginner.cpp.branches"\n    assert lessons[10]["id"] == "beginner.cpp.loops.lesson-01"\n    assert lessons[10]["knowledge_point_id"] == "beginner.cpp.loops"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -73,7 +73,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 10
+        assert len(list_response.json()["items"]) == 11
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -284,4 +284,24 @@ def test_branches_lesson_covers_if_else_and_switch():
     assert len(lesson["mastery_check"]) == 7
     assert "if (" in lesson["sections"][0]["code"]
     assert "switch (" in lesson["sections"][4]["code"]
+    assert lesson["source"]["printed_pages"] == [10]
+
+
+
+def test_loops_lesson_covers_for_while_do_while_and_control_flow():
+    lesson = get_lesson("beginner.cpp.loops.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.loops"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("多层循环")
+    assert len(lesson["sections"]) == 6
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "for (" in lesson["sections"][1]["code"]
+    assert "while (" in lesson["sections"][2]["code"]
+    assert "do {" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [10]
