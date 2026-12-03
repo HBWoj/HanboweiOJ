@@ -634,7 +634,6 @@ def test_file_io_lesson_covers_stream_types_and_open_checks():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_stl_basics_lesson_covers_min_max_swap_and_sort():
     lesson = get_lesson("beginner.cpp.stl_basics.lesson-01")
 
