@@ -253,7 +253,6 @@ def test_increment_lesson_explains_prefix_postfix_and_safe_usage():
     assert lesson["source"]["printed_pages"] == [10]
 
 
-
 def test_conditional_operator_lesson_covers_ternary_expression_and_usage():
     lesson = get_lesson("beginner.cpp.conditional.lesson-01")
 
@@ -270,7 +269,6 @@ def test_conditional_operator_lesson_covers_ternary_expression_and_usage():
     assert " ? " in lesson["sections"][1]["code"]
     assert " : " in lesson["sections"][1]["code"]
     assert lesson["source"]["printed_pages"] == [10]
-
 
 
 def test_branches_lesson_covers_if_else_and_switch():
@@ -291,7 +289,6 @@ def test_branches_lesson_covers_if_else_and_switch():
     assert lesson["source"]["printed_pages"] == [10]
 
 
-
 def test_loops_lesson_covers_for_while_do_while_and_control_flow():
     lesson = get_lesson("beginner.cpp.loops.lesson-01")
 
@@ -309,7 +306,6 @@ def test_loops_lesson_covers_for_while_do_while_and_control_flow():
     assert "while (" in lesson["sections"][2]["code"]
     assert "do {" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [10]
-
 
 
 def test_nested_loops_lesson_covers_execution_order_and_iteration_counts():
