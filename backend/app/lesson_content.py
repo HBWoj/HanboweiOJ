@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 
+from app.lesson_content_algebra_geometry import ALGEBRA_GEOMETRY_LESSONS
 from app.lesson_content_arrays import ARRAY_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
 from app.lesson_content_binary_search import BINARY_SEARCH_LESSONS
@@ -304,6 +305,7 @@ LESSONS.extend(PREFIX_SUM_LESSONS)
 LESSONS.extend(DIFFERENCE_LESSONS)
 LESSONS.extend(NUMERIC_LESSONS)
 LESSONS.extend(NUMBER_SYSTEM_LESSONS)
+LESSONS.extend(ALGEBRA_GEOMETRY_LESSONS)
 LESSONS.extend(NUMBER_THEORY_LESSONS)
 
 
