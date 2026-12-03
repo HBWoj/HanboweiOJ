@@ -469,7 +469,6 @@ def test_functions_lesson_covers_definition_call_parameters_and_return():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_parameters_lesson_covers_value_and_reference_passing():
     lesson = get_lesson("beginner.cpp.parameters.lesson-01")
 
