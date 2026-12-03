@@ -81,9 +81,9 @@ VARIABLE_LESSONS = [
                     "分析：三个价格相加可能超过 int 的常见范围，因此使用 long long 保存总价。平均价格可能带小数，因此使用 double 保存平均值。",
                     "先读入三个整数，再计算总价。计算平均数时，使用 3.0 参与除法，确保得到浮点结果，而不是整数除法。",
                 ],
-                "input": "1000000000 2000000000 3000000000",
-                "output": "6000000000\n2000000000",
-                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    long long a, b, c;             // 保存三个整数价格\n    cin >> a >> b >> c;             // 依次读入三个价格\n\n    long long total = a + b + c;    // 计算总价，使用 long long\n    double average = total / 3.0;   // 使用 3.0 进行浮点除法\n\n    cout << total << '\\n';         // 输出总价\n    cout << average << '\\n';      // 输出平均价格\n    return 0;\n}",
+                "input": "1000000000 1000000000 500000000",
+                "output": "2500000000\n833333333.33",
+                "code": "#include <iomanip>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    long long a, b, c;              // 保存三个整数价格\n    cin >> a >> b >> c;             // 依次读入三个价格\n\n    long long total = a + b + c;    // 计算总价，使用 long long\n    double average = total / 3.0;    // 使用 3.0 进行浮点除法\n\n    cout << total << '\\n';\n    cout << fixed << setprecision(2) << average << '\\n';\n    return 0;\n}",
             },
             {
                 "heading": "六、变量命名与书写规范",
