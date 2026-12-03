@@ -152,3 +152,97 @@ def test_duplicate_problem_slug_returns_conflict(monkeypatch):
         assert second.status_code == 409
     finally:
         cleanup(engine, db)
+
+
+def test_new_draft_revision_does_not_replace_published_student_version(monkeypatch):
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "revisionteacher")
+    try:
+        problem = Problem(
+            slug="revision-problem",
+            title="版本化题目",
+            owner_id=teacher.id,
+            status="published",
+        )
+        db.add(problem)
+        db.flush()
+        original = ProblemVersion(
+            problem_id=problem.id,
+            version=1,
+            statement_md="已发布版本",
+            input_format="输入",
+            output_format="输出",
+            constraints_text="范围",
+            samples=[{"input": "1", "output": "1"}],
+            status="published",
+        )
+        db.add(original)
+        db.commit()
+
+        new_revision = client.post(
+            "/api/v1/problems/revision-problem/versions",
+            json={
+                "statement_md": "待审核的新版本",
+                "input_format": "新输入",
+                "output_format": "新输出",
+                "constraints_text": "新范围",
+                "samples": [{"input": "2", "output": "2"}],
+            },
+        )
+        assert new_revision.status_code == 201
+        assert new_revision.json()["latest_version"] == 2
+
+        teacher_view = client.get("/api/v1/problems/revision-problem")
+        assert teacher_view.status_code == 200
+        assert teacher_view.json()["latest_version"] == 2
+        assert teacher_view.json()["statement_md"] == "待审核的新版本"
+
+        student = create_actor(db, "revisionstudent", "student")
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        student_view = client.get("/api/v1/problems/revision-problem")
+        assert student_view.status_code == 200
+        assert student_view.json()["latest_version"] == 1
+        assert student_view.json()["statement_md"] == "已发布版本"
+    finally:
+        cleanup(engine, db)
+
+
+def test_teacher_cannot_create_revision_for_another_teachers_problem(monkeypatch):
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "outsiderevisionteacher")
+    try:
+        owner = create_actor(db, "problemowner", "teacher")
+        problem = Problem(
+            slug="owned-by-someone-else",
+            title="他人题目",
+            owner_id=owner.id,
+            status="published",
+        )
+        db.add(problem)
+        db.flush()
+        db.add(
+            ProblemVersion(
+                problem_id=problem.id,
+                version=1,
+                statement_md="已发布",
+                input_format="输入",
+                output_format="输出",
+                constraints_text="范围",
+                status="published",
+            )
+        )
+        db.commit()
+
+        response = client.post(
+            "/api/v1/problems/owned-by-someone-else/versions",
+            json={
+                "statement_md": "不允许",
+                "input_format": "输入",
+                "output_format": "输出",
+                "constraints_text": "范围",
+                "samples": [{"input": "1", "output": "1"}],
+            },
+        )
+        assert response.status_code == 404
+    finally:
+        cleanup(engine, db)
