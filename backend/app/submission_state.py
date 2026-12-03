@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 
 from app.domain_models import Submission, SubmissionStatus
 
-
 _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     SubmissionStatus.QUEUED.value: frozenset(
         {SubmissionStatus.COMPILING.value, SubmissionStatus.SYSTEM_ERROR.value}
