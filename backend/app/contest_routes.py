@@ -305,9 +305,14 @@ def list_contests(
             ContestStatus.RUNNING.value,
             ContestStatus.ENDED.value,
         ]
-        invited_contests = select(ContestParticipant.contest_id).where(
-            ContestParticipant.user_id == actor.id,
-            ContestParticipant.status == "registered",
+        invited_contests = (
+            select(ContestParticipant.contest_id)
+            .join(Contest, ContestParticipant.contest_id == Contest.id)
+            .where(
+                ContestParticipant.user_id == actor.id,
+                ContestParticipant.status == "registered",
+                Contest.status.in_(visible_statuses),
+            )
         )
         query = query.where(
             or_(
@@ -559,7 +564,10 @@ def invite_contest_participant(
 ) -> ContestParticipantSummary:
     _require_origin_and_csrf(request)
     contest = _owned_contest(db, contest_id, actor)
-    if contest.status not in {ContestStatus.DRAFT.value, ContestStatus.SCHEDULED.value}:
+    if _effective_status(contest, _now()) not in {
+        ContestStatus.DRAFT.value,
+        ContestStatus.SCHEDULED.value,
+    }:
         raise HTTPException(status_code=409, detail="Participants are locked after contest start.")
     student = db.get(User, payload.student_id)
     if student is None or student.role != "student" or not student.is_active:
