@@ -12,7 +12,8 @@ from app.models import User
 from app.passwords import verify_password
 
 
-def test_teacher_can_create_student_account():
+def test_teacher_can_create_student_account(monkeypatch):
+    monkeypatch.setattr("app.account_routes._require_origin_and_csrf", lambda request: None)
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -46,7 +47,7 @@ def test_teacher_can_create_student_account():
         engine.dispose()
 
 
-def test_student_cannot_create_another_student():
+def test_student_cannot_create_another_student(monkeypatch):
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -73,7 +74,7 @@ def test_student_cannot_create_another_student():
         engine.dispose()
 
 
-def test_only_admin_can_create_teacher_accounts():
+def test_only_admin_can_create_teacher_accounts(monkeypatch):
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
