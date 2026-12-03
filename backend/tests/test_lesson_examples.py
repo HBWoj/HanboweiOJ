@@ -29,7 +29,7 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
 
             for section_index, section in enumerate(lesson.get("sections", [])):
                 code = section.get("code")
-                if not isinstance(code, str) or not re.search(r"\\bmain\\s*\\(", code):
+                if not isinstance(code, str) or not re.search(r"\bmain\s*\(", code):
                     continue
 
                 checked_programs += 1
@@ -54,8 +54,8 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
                     timeout=30,
                 )
                 assert compiled.returncode == 0, (
-                    f"GNU++17 compilation failed for {label}:\\n"
-                    f"{compiled.stdout}\\n{compiled.stderr}"
+                    f"GNU++17 compilation failed for {label}:\n"
+                    f"{compiled.stdout}\n{compiled.stderr}"
                 )
 
                 if "input" not in section or "output" not in section:
@@ -75,13 +75,13 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
                     pytest.fail(f"Sample execution timed out for {label}: {exc}")
 
                 assert executed.returncode == 0, (
-                    f"Sample execution failed for {label}:\\n{executed.stderr}"
+                    f"Sample execution failed for {label}:\n{executed.stderr}"
                 )
-                expected = section["output"].replace("\\r\\n", "\\n").rstrip("\\n")
-                actual = executed.stdout.replace("\\r\\n", "\\n").rstrip("\\n")
+                expected = section["output"].replace("\r\n", "\n").rstrip("\n")
+                actual = executed.stdout.replace("\r\n", "\n").rstrip("\n")
                 assert actual == expected, (
-                    f"Documented sample output mismatch for {label}:\\n"
-                    f"expected: {expected!r}\\n"
+                    f"Documented sample output mismatch for {label}:\n"
+                    f"expected: {expected!r}\n"
                     f"actual:   {actual!r}"
                 )
 
