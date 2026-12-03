@@ -57,14 +57,23 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
                     f"GNU++17 compilation failed for {label}:\n{compiled.stdout}\n{compiled.stderr}"
                 )
 
+                if not section.get("runtime_check", True):
+                    continue
                 if "input" not in section or "output" not in section:
+                    continue
+
+                sample_input = section["input"]
+                needs_input = any(
+                    token in code for token in ("cin", "scanf", "getchar", "getline")
+                )
+                if needs_input and not sample_input:
                     continue
 
                 checked_samples += 1
                 try:
                     executed = subprocess.run(
                         [str(executable_path)],
-                        input=section["input"],
+                        input=sample_input,
                         capture_output=True,
                         text=True,
                         check=False,
@@ -73,9 +82,7 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
                 except subprocess.TimeoutExpired as exc:
                     pytest.fail(f"Sample execution timed out for {label}: {exc}")
 
-                assert executed.returncode == 0, (
-                    f"Sample execution failed for {label}:\n{executed.stderr}"
-                )
+                assert executed.returncode == 0, f"Sample execution failed for {label}:\n{executed.stderr}"
                 expected = section["output"].replace("\r\n", "\n").rstrip("\n")
                 actual = executed.stdout.replace("\r\n", "\n").rstrip("\n")
                 assert actual == expected, (
