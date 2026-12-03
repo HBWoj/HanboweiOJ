@@ -84,10 +84,14 @@ def create_classroom(
     if actor.role == "teacher":
         teacher_id = actor.id
         if payload.teacher_id is not None and payload.teacher_id != actor.id:
-            raise HTTPException(status_code=403, detail="Teachers can only create their own classes.")
+            raise HTTPException(
+                status_code=403, detail="Teachers can only create their own classes."
+            )
     else:
         if payload.teacher_id is None:
-            raise HTTPException(status_code=422, detail="teacher_id is required for administrators.")
+            raise HTTPException(
+                status_code=422, detail="teacher_id is required for administrators."
+            )
         teacher_id = payload.teacher_id
         teacher = db.get(User, teacher_id)
         if teacher is None or teacher.role != "teacher" or not teacher.is_active:
@@ -127,14 +131,17 @@ def list_classrooms(
         )
     results = []
     for classroom in db.scalars(query.order_by(Classroom.created_at.desc())):
-        count = db.scalar(
-            select(func.count())
-            .select_from(ClassroomMembership)
-            .where(
-                ClassroomMembership.classroom_id == classroom.id,
-                ClassroomMembership.status == "active",
+        count = (
+            db.scalar(
+                select(func.count())
+                .select_from(ClassroomMembership)
+                .where(
+                    ClassroomMembership.classroom_id == classroom.id,
+                    ClassroomMembership.status == "active",
+                )
             )
-        ) or 0
+            or 0
+        )
         results.append(
             ClassroomSummary(
                 id=classroom.id,
@@ -206,7 +213,9 @@ def create_assignment(
     classroom = _get_owned_classroom(db, classroom_id, actor)
     version = db.get(ProblemVersion, payload.problem_version_id)
     if version is None or version.status != "published":
-        raise HTTPException(status_code=422, detail="Only published problem versions can be assigned.")
+        raise HTTPException(
+            status_code=422, detail="Only published problem versions can be assigned."
+        )
     problem = db.get(Problem, version.problem_id)
     if problem is None or problem.status != "published":
         raise HTTPException(status_code=422, detail="Only published problems can be assigned.")
@@ -255,18 +264,15 @@ def list_assignments(
     elif actor.role == "teacher":
         query = query.where(Classroom.teacher_id == actor.id)
     else:
-        query = (
-            query.join(
-                ClassroomMembership,
-                ClassroomMembership.classroom_id == Classroom.id,
-            )
-            .where(
-                ClassroomMembership.student_id == actor.id,
-                ClassroomMembership.status == "active",
-                Assignment.status == "published",
-                Classroom.status == "active",
-                (Assignment.available_at.is_(None) | (Assignment.available_at <= datetime.now(UTC))),
-            )
+        query = query.join(
+            ClassroomMembership,
+            ClassroomMembership.classroom_id == Classroom.id,
+        ).where(
+            ClassroomMembership.student_id == actor.id,
+            ClassroomMembership.status == "active",
+            Assignment.status == "published",
+            Classroom.status == "active",
+            (Assignment.available_at.is_(None) | (Assignment.available_at <= datetime.now(UTC))),
         )
     return [
         AssignmentSummary(
