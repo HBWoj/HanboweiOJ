@@ -11,7 +11,6 @@ import ipaddress
 from dataclasses import dataclass
 
 from redis import Redis
-from redis.exceptions import RedisError
 
 from app.username import normalize_username
 
@@ -118,18 +117,17 @@ def consume_login_rate_limit(
     ip_key = _opaque_key(key_secret, "ip", canonical_ip)
     window_ms = window_seconds * 1000
 
-    try:
-        result = redis_client.eval(
-            _LOGIN_LIMIT_SCRIPT,
-            2,
-            username_key,
-            ip_key,
-            per_username_limit,
-            per_ip_limit,
-            window_ms,
-        )
-    except RedisError:
-        raise
+    # Do not catch Redis errors here: the HTTP integration must fail closed
+    # rather than silently allowing authentication when the limiter is down.
+    result = redis_client.eval(
+        _LOGIN_LIMIT_SCRIPT,
+        2,
+        username_key,
+        ip_key,
+        per_username_limit,
+        per_ip_limit,
+        window_ms,
+    )
 
     if not isinstance(result, (list, tuple)) or len(result) != 4:
         raise RuntimeError("Redis returned an invalid login rate-limit result.")
@@ -142,10 +140,12 @@ def consume_login_rate_limit(
     )
     retry_after_seconds = 0
     if not allowed:
-        retry_after_seconds = max(
-            1,
-            (max(int(username_ttl_ms), int(ip_ttl_ms)) + 999) // 1000,
-        )
+        exceeded_ttls = []
+        if username_attempts > per_username_limit:
+            exceeded_ttls.append(int(username_ttl_ms))
+        if ip_attempts > per_ip_limit:
+            exceeded_ttls.append(int(ip_ttl_ms))
+        retry_after_seconds = max(1, (max(exceeded_ttls) + 999) // 1000)
 
     return LoginRateLimitDecision(
         allowed=allowed,
