@@ -686,9 +686,7 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
 
             expected_output = section.get("output")
             sample_input = section.get("input", "")
-            needs_input = any(
-                token in code for token in ("cin", "scanf", "getchar", "getline")
-            )
+            needs_input = any(token in code for token in ("cin", "scanf", "getchar", "getline"))
             if expected_output is not None and (sample_input or not needs_input):
                 execution = subprocess.run(
                     [str(binary_path)],
@@ -698,9 +696,7 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
                     text=True,
                     timeout=3,
                 )
-                assert execution.returncode == 0, (
-                    f"{section['heading']}: {execution.stderr}"
-                )
+                assert execution.returncode == 0, f"{section['heading']}: {execution.stderr}"
                 assert execution.stdout.strip() == expected_output.strip(), (
                     f"{lesson['title']} / {section['heading']}: "
                     f"expected {expected_output!r}, got {execution.stdout!r}"
