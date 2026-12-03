@@ -4,8 +4,8 @@ from copy import deepcopy
 
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
-from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
+from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
