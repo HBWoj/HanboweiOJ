@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 import { apiRequest, getCsrfToken } from "../../../lib/api";
 
@@ -106,7 +107,7 @@ export default function ProblemDetailPage() {
     };
   }, [router, slug]);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!problem) return;
     setError("");
