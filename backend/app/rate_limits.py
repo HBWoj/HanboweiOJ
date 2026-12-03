@@ -95,11 +95,7 @@ def consume_login_rate_limit(
         or per_username_limit < 1
     ):
         raise ValueError("per_username_limit must be a positive integer.")
-    if (
-        isinstance(per_ip_limit, bool)
-        or not isinstance(per_ip_limit, int)
-        or per_ip_limit < 1
-    ):
+    if isinstance(per_ip_limit, bool) or not isinstance(per_ip_limit, int) or per_ip_limit < 1:
         raise ValueError("per_ip_limit must be a positive integer.")
     if isinstance(window_seconds, bool) or not isinstance(window_seconds, int):
         raise TypeError("window_seconds must be an integer.")
@@ -135,12 +131,8 @@ def consume_login_rate_limit(
     if not isinstance(result, (list, tuple)) or len(result) != 4:
         raise RuntimeError("Redis returned an invalid login rate-limit result.")
 
-    username_attempts, ip_attempts, username_ttl_ms, ip_ttl_ms = (
-        int(value) for value in result
-    )
-    allowed = (
-        username_attempts <= per_username_limit and ip_attempts <= per_ip_limit
-    )
+    username_attempts, ip_attempts, username_ttl_ms, ip_ttl_ms = (int(value) for value in result)
+    allowed = username_attempts <= per_username_limit and ip_attempts <= per_ip_limit
     retry_after_seconds = 0
     if not allowed:
         exceeded_ttls = []
