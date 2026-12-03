@@ -31,7 +31,10 @@ export default function Home() {
         <Link className="brand" href="/">
           Hanbowei<span>OJ</span>
         </Link>
-        <span className="version">内部开发预览 · v0.1</span>
+        <div className="homeActions">
+          <span className="version">内部开发预览 · v0.1</span>
+          <Link className="loginLink" href="/login">登录平台</Link>
+        </div>
       </header>
 
       <section className="hero">
