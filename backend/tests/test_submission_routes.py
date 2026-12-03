@@ -1,0 +1,282 @@
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.authorization import get_authenticated_user
+from app.db import Base, get_db
+from app.domain_models import (
+    Assignment,
+    Classroom,
+    ClassroomMembership,
+    Contest,
+    ContestParticipant,
+    ContestProblem,
+    JudgeJob,
+    Problem,
+    ProblemVersion,
+    Submission,
+    User,
+)
+from app.main import app
+
+
+def setup_client(username="submitstudent"):
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    db = Session(engine)
+    actor = User(
+        username=username,
+        display_name=username,
+        password_hash="test-hash",
+        role="student",
+    )
+    db.add(actor)
+    db.commit()
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_authenticated_user] = lambda: actor
+    return engine, db, actor, TestClient(app)
+
+
+def cleanup(engine, db):
+    app.dependency_overrides.clear()
+    db.close()
+    engine.dispose()
+
+
+def create_problem(db: Session, teacher: User | None = None, *, status="published"):
+    problem = Problem(
+        slug="submit-problem",
+        title="提交测试题",
+        owner_id=teacher.id if teacher else None,
+        status=status,
+    )
+    db.add(problem)
+    db.flush()
+    version = ProblemVersion(
+        problem_id=problem.id,
+        version=1,
+        statement_md="输出输入的整数。",
+        input_format="一个整数。",
+        output_format="一个整数。",
+        constraints_text="整数范围。",
+        status=status,
+    )
+    db.add(version)
+    db.commit()
+    return problem, version
+
+
+def test_student_submission_creates_source_snapshot_and_durable_judge_job(monkeypatch):
+    monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, student, client = setup_client()
+    try:
+        _problem, version = create_problem(db)
+        response = client.post(
+            "/api/v1/submissions",
+            json={
+                "problem_version_id": str(version.id),
+                "source_code": "#include <iostream>\nint main(){std::cout << 1;}",
+                "language": "cpp17",
+            },
+        )
+        assert response.status_code == 202
+        submission_id = UUID(response.json()["id"])
+
+        submission = db.get(Submission, submission_id)
+        assert submission is not None
+        assert submission.user_id == student.id
+        assert submission.status == "queued"
+        assert "std::cout" in submission.source_code
+
+        job = db.query(JudgeJob).one()
+        assert job.submission_id == submission.id
+        assert job.status == "pending"
+
+        detail = client.get(f"/api/v1/submissions/{submission_id}")
+        assert detail.status_code == 200
+        assert detail.json()["source_code"] == submission.source_code
+    finally:
+        cleanup(engine, db)
+
+
+def test_student_cannot_submit_unpublished_problem_or_blank_source(monkeypatch):
+    monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _student, client = setup_client("draftsubmitstudent")
+    try:
+        _problem, version = create_problem(db, status="draft")
+        hidden = client.post(
+            "/api/v1/submissions",
+            json={
+                "problem_version_id": str(version.id),
+                "source_code": "int main() {}",
+            },
+        )
+        assert hidden.status_code == 404
+
+        published_problem = Problem(slug="blank-source", title="Blank", status="published")
+        db.add(published_problem)
+        db.flush()
+        published_version = ProblemVersion(
+            problem_id=published_problem.id,
+            version=1,
+            statement_md="题目",
+            input_format="输入",
+            output_format="输出",
+            constraints_text="范围",
+            status="published",
+        )
+        db.add(published_version)
+        db.commit()
+
+        blank = client.post(
+            "/api/v1/submissions",
+            json={
+                "problem_version_id": str(published_version.id),
+                "source_code": "   ",
+            },
+        )
+        assert blank.status_code == 422
+    finally:
+        cleanup(engine, db)
+
+
+def test_assignment_submission_requires_active_class_membership(monkeypatch):
+    monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, student, client = setup_client("assignmentsubmitstudent")
+    try:
+        teacher = User(
+            username="assignmentowner",
+            display_name="Assignment Owner",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(teacher)
+        db.flush()
+        _problem, version = create_problem(db, teacher)
+        classroom = Classroom(teacher_id=teacher.id, name="Submit Class")
+        db.add(classroom)
+        db.flush()
+        assignment = Assignment(
+            classroom_id=classroom.id,
+            created_by=teacher.id,
+            problem_version_id=version.id,
+            title="练习作业",
+            status="published",
+        )
+        db.add(assignment)
+        db.commit()
+
+        denied = client.post(
+            "/api/v1/submissions",
+            json={
+                "problem_version_id": str(version.id),
+                "assignment_id": str(assignment.id),
+                "source_code": "int main() {}",
+            },
+        )
+        assert denied.status_code == 404
+
+        db.add(
+            ClassroomMembership(
+                classroom_id=classroom.id,
+                student_id=student.id,
+                status="active",
+            )
+        )
+        db.commit()
+        allowed = client.post(
+            "/api/v1/submissions",
+            json={
+                "problem_version_id": str(version.id),
+                "assignment_id": str(assignment.id),
+                "source_code": "int main() {}",
+            },
+        )
+        assert allowed.status_code == 202
+    finally:
+        cleanup(engine, db)
+
+
+def test_contest_submission_requires_registered_participant_and_selected_problem(monkeypatch):
+    monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, student, client = setup_client("contestsubmitstudent")
+    try:
+        _problem, version = create_problem(db)
+        now = datetime.now(UTC)
+        contest = Contest(
+            created_by=student.id,
+            title="比赛提交",
+            mode="oi",
+            status="running",
+            starts_at=now - timedelta(minutes=10),
+            ends_at=now + timedelta(hours=1),
+            penalty_minutes=20,
+            freeze_minutes=0,
+            is_public=True,
+        )
+        db.add(contest)
+        db.flush()
+        db.add(
+            ContestProblem(
+                contest_id=contest.id,
+                problem_version_id=version.id,
+                display_order=1,
+                label="A",
+                max_score=100,
+                partial_score_enabled=True,
+            )
+        )
+        db.add(ContestParticipant(contest_id=contest.id, user_id=student.id))
+        db.commit()
+
+        response = client.post(
+            "/api/v1/submissions",
+            json={
+                "problem_version_id": str(version.id),
+                "contest_id": str(contest.id),
+                "source_code": "int main() {}",
+            },
+        )
+        assert response.status_code == 202
+        saved = db.query(Submission).one()
+        assert saved.contest_id == contest.id
+    finally:
+        cleanup(engine, db)
+
+
+def test_submission_is_hidden_from_other_students():
+    engine, db, student, client = setup_client("ownersubmitter")
+    try:
+        _problem, version = create_problem(db)
+        submission = Submission(
+            user_id=student.id,
+            problem_version_id=version.id,
+            language="cpp17",
+            source_code="int main() {}",
+            status="queued",
+        )
+        db.add(submission)
+        db.commit()
+
+        other = User(
+            username="othersubmitter",
+            display_name="Other Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(other)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other
+
+        response = client.get(f"/api/v1/submissions/{submission.id}")
+        assert response.status_code == 404
+    finally:
+        cleanup(engine, db)
