@@ -93,7 +93,9 @@ class Problem(Base):
     owner_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default=ProblemStatus.DRAFT.value)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ProblemStatus.DRAFT.value
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -109,9 +111,16 @@ class ProblemVersion(Base):
     __table_args__ = (
         UniqueConstraint("problem_id", "version", name="uq_problem_versions_problem_version"),
         CheckConstraint("version >= 1", name="ck_problem_versions_version_positive"),
-        CheckConstraint("time_limit_ms BETWEEN 100 AND 60000", name="ck_problem_versions_time_limit"),
-        CheckConstraint("memory_limit_mb BETWEEN 16 AND 1048576", name="ck_problem_versions_memory_limit"),
-        CheckConstraint("status IN ('draft', 'review', 'published', 'archived')", name="ck_problem_versions_status"),
+        CheckConstraint(
+            "time_limit_ms BETWEEN 100 AND 60000", name="ck_problem_versions_time_limit"
+        ),
+        CheckConstraint(
+            "memory_limit_mb BETWEEN 16 AND 1048576", name="ck_problem_versions_memory_limit"
+        ),
+        CheckConstraint(
+            "status IN ('draft', 'review', 'published', 'archived')",
+            name="ck_problem_versions_status",
+        ),
         Index("ix_problem_versions_problem_id", "problem_id"),
     )
 
@@ -144,7 +153,9 @@ class TestPackage(Base):
     __table_args__ = (
         UniqueConstraint("problem_version_id", name="uq_test_packages_problem_version"),
         CheckConstraint("length(sha256) = 64", name="ck_test_packages_sha256_length"),
-        CheckConstraint("status IN ('pending', 'verified', 'disabled')", name="ck_test_packages_status"),
+        CheckConstraint(
+            "status IN ('pending', 'verified', 'disabled')", name="ck_test_packages_status"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -176,7 +187,9 @@ class Classroom(Base):
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     join_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default=ClassStatus.ACTIVE.value)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ClassStatus.ACTIVE.value
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -188,7 +201,9 @@ class ClassroomMembership(Base):
     __tablename__ = "classroom_memberships"
     __table_args__ = (
         UniqueConstraint("classroom_id", "student_id", name="uq_classroom_membership"),
-        CheckConstraint("status IN ('active', 'left', 'removed')", name="ck_classroom_membership_status"),
+        CheckConstraint(
+            "status IN ('active', 'left', 'removed')", name="ck_classroom_membership_status"
+        ),
         Index("ix_classroom_memberships_student_id", "student_id"),
     )
 
@@ -227,7 +242,9 @@ class Assignment(Base):
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     instructions: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default=AssignmentStatus.DRAFT.value)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=AssignmentStatus.DRAFT.value
+    )
     available_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -247,8 +264,13 @@ class Submission(Base):
             name="ck_submissions_status",
         ),
         CheckConstraint("score >= 0", name="ck_submissions_score_nonnegative"),
-        CheckConstraint("time_used_ms IS NULL OR time_used_ms >= 0", name="ck_submissions_time_nonnegative"),
-        CheckConstraint("memory_used_kb IS NULL OR memory_used_kb >= 0", name="ck_submissions_memory_nonnegative"),
+        CheckConstraint(
+            "time_used_ms IS NULL OR time_used_ms >= 0", name="ck_submissions_time_nonnegative"
+        ),
+        CheckConstraint(
+            "memory_used_kb IS NULL OR memory_used_kb >= 0",
+            name="ck_submissions_memory_nonnegative",
+        ),
         Index("ix_submissions_user_created", "user_id", "created_at"),
         Index("ix_submissions_problem_created", "problem_version_id", "created_at"),
         Index("ix_submissions_status_created", "status", "created_at"),
@@ -270,7 +292,9 @@ class Submission(Base):
     )
     language: Mapped[str] = mapped_column(String(32), nullable=False, default="cpp17")
     source_code: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default=SubmissionStatus.QUEUED.value)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default=SubmissionStatus.QUEUED.value
+    )
     score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     time_used_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     memory_used_kb: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -327,7 +351,9 @@ class Contest(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
     mode: Mapped[str] = mapped_column(String(16), nullable=False, default=ContestMode.OI.value)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default=ContestStatus.DRAFT.value)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ContestStatus.DRAFT.value
+    )
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     penalty_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
@@ -349,7 +375,9 @@ class ContestProblem(Base):
         UniqueConstraint("contest_id", "label", name="uq_contest_problem_label"),
         CheckConstraint("display_order >= 1", name="ck_contest_problem_order_positive"),
         CheckConstraint("max_score > 0", name="ck_contest_problem_max_score_positive"),
-        CheckConstraint("partial_score_enabled IN (TRUE, FALSE)", name="ck_contest_problem_partial_score"),
+        CheckConstraint(
+            "partial_score_enabled IN (TRUE, FALSE)", name="ck_contest_problem_partial_score"
+        ),
         Index("ix_contest_problems_contest_id", "contest_id"),
     )
 
@@ -372,7 +400,10 @@ class ContestParticipant(Base):
     __tablename__ = "contest_participants"
     __table_args__ = (
         UniqueConstraint("contest_id", "user_id", name="uq_contest_participant"),
-        CheckConstraint("status IN ('registered', 'withdrawn', 'disqualified')", name="ck_contest_participant_status"),
+        CheckConstraint(
+            "status IN ('registered', 'withdrawn', 'disqualified')",
+            name="ck_contest_participant_status",
+        ),
         Index("ix_contest_participants_user_id", "user_id"),
     )
 
@@ -394,7 +425,9 @@ class ContestProblemScore(Base):
 
     __tablename__ = "contest_problem_scores"
     __table_args__ = (
-        UniqueConstraint("contest_id", "user_id", "contest_problem_id", name="uq_contest_problem_score"),
+        UniqueConstraint(
+            "contest_id", "user_id", "contest_problem_id", name="uq_contest_problem_score"
+        ),
         CheckConstraint("score >= 0", name="ck_contest_problem_score_nonnegative"),
         CheckConstraint("attempts >= 0", name="ck_contest_problem_attempts_nonnegative"),
         CheckConstraint("penalty_seconds >= 0", name="ck_contest_problem_penalty_nonnegative"),
