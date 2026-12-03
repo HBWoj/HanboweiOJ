@@ -227,7 +227,6 @@ def test_operators_lesson_covers_arithmetic_relational_and_logical_operators():
     assert lesson["source"]["printed_pages"] == [10]
 
 
-
 def test_increment_lesson_explains_prefix_postfix_and_safe_usage():
     lesson = get_lesson("beginner.cpp.increment.lesson-01")
 
