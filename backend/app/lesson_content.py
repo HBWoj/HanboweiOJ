@@ -8,6 +8,7 @@ from app.lesson_content_binary_tree import BINARY_TREE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
 from app.lesson_content_char_arrays import CHAR_ARRAY_LESSONS
+from app.lesson_content_complexity import COMPLEXITY_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
 from app.lesson_content_dp_intro import DP_INTRO_LESSONS
@@ -232,6 +233,7 @@ LESSONS.extend(FLOOD_FILL_LESSONS)
 LESSONS.extend(DP_INTRO_LESSONS)
 LESSONS.extend(DP_ONE_DIMENSIONAL_LESSONS)
 LESSONS.extend(KNAPSACK_LESSONS)
+LESSONS.extend(COMPLEXITY_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
