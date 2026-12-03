@@ -20,8 +20,8 @@ from app.domain_models import (
     ProblemVersion,
     Submission,
 )
-from app.models import User
 from app.main import app
+from app.models import User
 
 
 def setup_client(username="submitstudent"):
