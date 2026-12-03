@@ -61,6 +61,7 @@ def test_lesson_routes_require_authentication_and_return_content():
     finally:
         app.dependency_overrides.clear()
 
+
 def test_constants_variables_lesson_covers_type_selection_and_scope():
     lesson = get_lesson("beginner.cpp.constants_variables.lesson-01")
 
