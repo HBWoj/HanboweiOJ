@@ -74,7 +74,7 @@ CONDITIONAL_LESSONS = [
                 ],
                 "code": "#include <iostream>\n\nint main() {\n    int n;\n    std::cin >> n;\n    int is_even = (n % 2 == 0) ? 1 : 0;\n    std::cout << is_even << '\\n';\n    return 0;\n}",
                 "input": "13",
-                "output": "Odd",
+                "output": "0",
             },
             {
                 "heading": "五、什么时候用条件运算符，什么时候用 if...else",
@@ -85,7 +85,7 @@ CONDITIONAL_LESSONS = [
                 ],
                 "code": "#include <iostream>\n\nint main() {\n    int temperature;\n    std::cin >> temperature;\n    int need_coat = (temperature < 10) ? 1 : 0;\n    std::cout << need_coat << '\\n';\n    return 0;\n}",
                 "input": "8",
-                "output": "Wear a coat",
+                "output": "1",
             },
         ],
         "common_mistakes": [
