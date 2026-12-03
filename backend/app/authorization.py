@@ -20,7 +20,9 @@ def get_authenticated_user(
 
 def require_roles(*allowed_roles: str):
     """Build a dependency that permits only the listed account roles."""
-    if not allowed_roles or any(role not in {"admin", "teacher", "student"} for role in allowed_roles):
+    if not allowed_roles or any(
+        role not in {"admin", "teacher", "student"} for role in allowed_roles
+    ):
         raise ValueError("At least one valid role is required.")
 
     def check_role(
