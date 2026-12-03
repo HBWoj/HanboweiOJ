@@ -152,6 +152,21 @@ export default function DashboardPage() {
         </article>
 
         <article className="dashboardCard">
+          <p className="eyebrow">PRACTICE & CONTESTS</p>
+          <h2>题库训练与在线竞赛</h2>
+          <p className="cardDescription">
+            在题库中练习 C++17，参加训练赛和模拟赛，并在赛后复盘自己的表现。
+          </p>
+          <div className="learningActions">
+            <Link className="secondaryButton" href="/problems">进入题库</Link>
+            <Link className="quietButton" href="/contests">比赛中心</Link>
+            {user.role !== "student" ? (
+              <Link className="quietButton" href="/classrooms">班级与作业</Link>
+            ) : null}
+          </div>
+        </article>
+
+        <article className="dashboardCard">
           <p className="eyebrow">ACCOUNT SECURITY</p>
           <h2>修改登录密码</h2>
           <form className="compactForm" onSubmit={handlePasswordChange}>
