@@ -46,6 +46,7 @@ from app.lesson_content_queue import QUEUE_LESSONS
 from app.lesson_content_recursion import RECURSION_LESSONS
 from app.lesson_content_references import REFERENCE_LESSONS
 from app.lesson_content_scope import SCOPE_LESSONS
+from app.lesson_content_simulation import SIMULATION_LESSONS
 from app.lesson_content_sorting import SORTING_LESSONS
 from app.lesson_content_special_trees import SPECIAL_TREE_LESSONS
 from app.lesson_content_stack import STACK_LESSONS
@@ -283,6 +284,7 @@ LESSONS.extend(DP_ONE_DIMENSIONAL_LESSONS)
 LESSONS.extend(KNAPSACK_LESSONS)
 LESSONS.extend(COMPLEXITY_LESSONS)
 LESSONS.extend(BRUTE_FORCE_LESSONS)
+LESSONS.extend(SIMULATION_LESSONS)
 LESSONS.extend(SORTING_LESSONS)
 
 
