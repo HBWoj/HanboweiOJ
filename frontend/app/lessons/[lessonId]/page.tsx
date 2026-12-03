@@ -120,10 +120,15 @@ export default function LessonDetailPage() {
               <div className="exerciseItem" key={exercise.id}>
                 <p className="eyebrow">练习 {index + 1} · {exercise.level}</p>
                 <h3>{exercise.prompt}</h3>
-                <div className="sampleIO">
-                  <div><strong>输入</strong><pre>{exercise.input}</pre></div>
-                  <div><strong>输出</strong><pre>{exercise.output}</pre></div>
-                </div>
+                {exercise.input ? (
+                  <div className="sampleIO">
+                    <div><strong>输入</strong><pre>{exercise.input}</pre></div>
+                  </div>
+                ) : null}
+                <details className="answerDisclosure">
+                  <summary>完成后查看参考输出</summary>
+                  <pre>{exercise.output}</pre>
+                </details>
                 <details><summary>查看提示</summary><p>{exercise.hint}</p></details>
               </div>
             ))}
