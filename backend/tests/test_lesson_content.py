@@ -14,7 +14,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 60
+    assert len(lessons) == 61
     assert lessons[0]["id"] == "beginner.computer.architecture.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.computer.architecture"
     assert lessons[1]["id"] == "beginner.computer.operating_systems.lesson-01"
@@ -135,6 +135,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[58]["knowledge_point_id"] == "beginner.algorithm.divide_conquer"
     assert lessons[59]["id"] == "beginner.algorithm.binary_search.lesson-01"
     assert lessons[59]["knowledge_point_id"] == "beginner.algorithm.binary_search"
+    assert lessons[60]["id"] == "beginner.algorithm.prefix_sum.lesson-01"
+    assert lessons[60]["knowledge_point_id"] == "beginner.algorithm.prefix_sum"
 
 
 def test_computer_architecture_lesson_covers_core_components():
@@ -356,6 +358,21 @@ def test_binary_search_lesson_covers_sorted_range_and_boundaries():
     assert lesson["next_lesson"].startswith("前缀和")
 
 
+def test_prefix_sum_lesson_covers_build_and_range_query():
+    lesson = get_lesson("beginner.algorithm.prefix_sum.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.algorithm.prefix_sum"
+    assert len(lesson["objectives"]) == 5
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert lesson["source"]["printed_pages"] == [14]
+    assert "prefix[r + 1] - prefix[l]" in lesson["sections"][2]["paragraphs"][0]
+    assert lesson["next_lesson"].startswith("差分")
+
+
 def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
     for summary in list_lessons("beginner"):
         lesson = get_lesson(summary["id"])
@@ -427,7 +444,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 60
+        assert len(list_response.json()["items"]) == 61
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
