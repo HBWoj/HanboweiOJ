@@ -59,7 +59,7 @@ BASIC_TYPE_LESSONS = [
                 "heading": "三、字符与字符串：单引号和双引号",
                 "paragraphs": [
                     "char 用来保存一个字符，例如英文字母 'A'、数字字符 '7'。字符字面量使用单引号。",
-                    "字符串表示一段文本，例如 \"Hello\"，使用双引号。初学阶段可以先用 string 保存字符串，需要包含头文件 <string>。",
+                    '字符串表示一段文本，例如 "Hello"，使用双引号。初学阶段可以先用 string 保存字符串，需要包含头文件 <string>。',
                     "字符 '7' 和整数 7 不相同：前者是字符，后者是数值。把字符当作整数参与计算时，程序会按照字符编码等规则处理，不能把它们混为一谈。",
                 ],
                 "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    char grade = 'A';          // 一个字符，使用单引号\n    string name = \"Lin\";     // 一段文字，使用双引号\n    int number = 7;             // 整数 7\n    char digit = '7';           // 字符 7\n    cout << grade << '\\n';\n    cout << name << '\\n';\n    cout << number << '\\n';\n    cout << digit << '\\n';\n    return 0;\n}",
