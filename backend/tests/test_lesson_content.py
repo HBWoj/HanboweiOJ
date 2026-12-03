@@ -551,7 +551,6 @@ def test_struct_lesson_covers_definition_members_arrays_and_functions():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_union_lesson_covers_shared_storage_and_struct_difference():
     lesson = get_lesson("beginner.cpp.union.lesson-01")
 
