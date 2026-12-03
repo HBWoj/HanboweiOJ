@@ -60,9 +60,9 @@ export default function LessonsPage() {
       {!loading && !error ? (
         lessons.length ? (
           <section className="lessonList">
-            {lessons.map((lesson) => (
+            {lessons.map((lesson, index) => (
               <Link className="lessonListCard" href={`/lessons/${encodeURIComponent(lesson.id)}`} key={lesson.id}>
-                <span className="lessonNumber">第 1 课 · 入门级</span>
+                <span className="lessonNumber">第 {index + 1} 课 · 入门级</span>
                 <h2>{lesson.title}</h2>
                 <p>难度系数 {lesson.difficulty} · 建议用时 {lesson.duration_minutes} 分钟</p>
                 <span className="lessonOpen">开始学习 →</span>
