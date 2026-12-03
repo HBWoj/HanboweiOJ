@@ -190,7 +190,6 @@ def test_invalid_retry_policy_is_rejected():
     engine.dispose()
 
 
-
 def test_heartbeat_extends_lease_and_rejects_old_claim_tokens():
     engine = setup_database()
     with Session(engine) as session:
