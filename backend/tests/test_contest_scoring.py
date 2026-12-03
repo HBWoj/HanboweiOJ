@@ -37,8 +37,8 @@ def test_oi_equal_scores_share_competition_rank_and_include_no_submission_partic
 
     assert [(row.user_id, row.rank, row.total_score) for row in standings] == [
         ("alice", 1, 50),
-        ("bob", 1, 0),
-        ("carol", 1, 0),
+        ("bob", 2, 0),
+        ("carol", 2, 0),
     ]
 
 
