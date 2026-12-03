@@ -159,7 +159,7 @@ def test_assignment_requires_published_problem_and_student_membership(monkeypatc
         db.add(classroom)
         db.flush()
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
-        problem = Problem(slug="assignment-problem", title="作业题", owner_id=teacher.id)
+        problem = Problem(slug="assignment-problem", title="作业题", owner_id=teacher.id, status="published")
         db.add(problem)
         db.flush()
         version = ProblemVersion(
@@ -203,7 +203,7 @@ def test_assignment_rejects_naive_or_reversed_dates(monkeypatch):
     engine, db, teacher, client = setup_client("teacher", "dateteacher")
     try:
         classroom = Classroom(teacher_id=teacher.id, name="Date Class")
-        problem = Problem(slug="date-problem", title="日期题")
+        problem = Problem(slug="date-problem", title="日期题", status="published")
         db.add_all([classroom, problem])
         db.flush()
         version = ProblemVersion(
