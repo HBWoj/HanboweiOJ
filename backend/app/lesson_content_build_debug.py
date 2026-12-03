@@ -10,7 +10,7 @@ BUILD_DEBUG_LESSONS = [
         "duration_minutes": 55,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [],
+            "printed_pages": [10],
             "knowledge": "理解编辑、编译、运行和调试的基本流程，认识常见错误类型。",
         },
         "status": "published",
