@@ -144,10 +144,11 @@ export default function DashboardPage() {
           <p className="cardDescription">
             我们正在按照 NOI 大纲建设知识课程、示例代码和循序渐进的练习。
           </p>
-          <Link className="secondaryButton curriculumButton" href="/curriculum">
-            查看知识体系
-          </Link>
-          <span className="status">课程讲解与练习持续建设中</span>
+          <div className="learningActions">
+            <Link className="secondaryButton" href="/lessons">开始课程学习</Link>
+            <Link className="quietButton" href="/curriculum">查看知识体系</Link>
+          </div>
+          <span className="status">课程内容逐步发布</span>
         </article>
 
         <article className="dashboardCard">
