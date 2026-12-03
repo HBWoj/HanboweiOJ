@@ -8,6 +8,7 @@ import { apiRequest, getCsrfToken, type CurrentUser } from "../../../lib/api";
 
 type Contest = {
   id: string;
+  created_by: string;
   title: string;
   description: string;
   mode: "oi" | "acm" | "custom";
@@ -68,6 +69,13 @@ export default function ContestDetailPage() {
   const [standings, setStandings] = useState<Standing[]>([]);
   const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
   const [registered, setRegistered] = useState(false);
+  const [problemVersionId, setProblemVersionId] = useState("");
+  const [problemLabel, setProblemLabel] = useState("");
+  const [problemOrder, setProblemOrder] = useState("1");
+  const [problemMaxScore, setProblemMaxScore] = useState("100");
+  const [partialScoreEnabled, setPartialScoreEnabled] = useState(true);
+  const [addingProblem, setAddingProblem] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
   const [loading, setLoading] = useState(true);
   const [registering, setRegistering] = useState(false);
   const [submittingProblem, setSubmittingProblem] = useState("");
@@ -167,6 +175,59 @@ export default function ContestDetailPage() {
     };
   }, [contestId, router]);
 
+
+  const isOwner = Boolean(
+    contest && user && (user.role === "admin" || user.id === contest.created_by),
+  );
+
+  async function addProblem(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    setAddingProblem(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest<ContestProblem>(`/api/v1/contests/${contestId}/problems`, {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({
+          problem_version_id: problemVersionId,
+          display_order: Number(problemOrder),
+          label: problemLabel,
+          max_score: Number(problemMaxScore),
+          partial_score_enabled: partialScoreEnabled,
+        }),
+      });
+      setProblemVersionId("");
+      setProblemLabel("");
+      setNotice("题目已加入比赛。");
+      await loadContestData();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "添加比赛题目失败。");
+    } finally {
+      setAddingProblem(false);
+    }
+  }
+
+  async function scheduleContest() {
+    setError("");
+    setNotice("");
+    setScheduling(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest<Contest>(`/api/v1/contests/${contestId}/schedule`, {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+      setNotice("比赛已安排。到达开始时间后将自动进入比赛状态。");
+      await loadContestData();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "安排比赛失败。");
+    } finally {
+      setScheduling(false);
+    }
+  }
+
   async function handleRegister() {
     setError("");
     setNotice("");
@@ -233,6 +294,53 @@ export default function ContestDetailPage() {
               {new Date(contest.ends_at).toLocaleString("zh-CN")}
             </p>
           </section>
+
+          {isOwner && contest.status === "draft" ? (
+            <section className="dashboardCard contestBuilder">
+              <p className="eyebrow">CONTEST SETUP</p>
+              <h2>比赛题目配置</h2>
+              <p className="cardDescription">添加已发布的题目版本。题目版本会固定在本场比赛中，之后的题目修订不会改变本场题面。</p>
+              <form className="compactForm" onSubmit={addProblem}>
+                <label htmlFor="contestProblemVersion">题目版本 ID</label>
+                <input id="contestProblemVersion" value={problemVersionId} onChange={(event) => setProblemVersionId(event.target.value)} required />
+                <div className="dateFields">
+                  <div>
+                    <label htmlFor="contestProblemLabel">题目编号</label>
+                    <input id="contestProblemLabel" value={problemLabel} onChange={(event) => setProblemLabel(event.target.value.toUpperCase())} maxLength={8} placeholder="A" required />
+                  </div>
+                  <div>
+                    <label htmlFor="contestProblemOrder">显示顺序</label>
+                    <input id="contestProblemOrder" type="number" min="1" value={problemOrder} onChange={(event) => setProblemOrder(event.target.value)} required />
+                  </div>
+                </div>
+                <div className="dateFields">
+                  <div>
+                    <label htmlFor="contestProblemScore">题目满分</label>
+                    <input id="contestProblemScore" type="number" min="1" value={problemMaxScore} onChange={(event) => setProblemMaxScore(event.target.value)} required />
+                  </div>
+                  {contest.mode === "oi" ? (
+                    <label className="checkboxLabel">
+                      <input type="checkbox" checked={partialScoreEnabled} onChange={(event) => setPartialScoreEnabled(event.target.checked)} />
+                      允许部分分
+                    </label>
+                  ) : null}
+                </div>
+                <button className="secondaryButton" type="submit" disabled={addingProblem}>
+                  {addingProblem ? "正在添加…" : "添加题目"}
+                </button>
+              </form>
+              {problems.length ? (
+                <ul className="contestSetupList">
+                  {problems.map((problem) => (
+                    <li key={problem.id}><strong>{problem.label}</strong><span>{problem.title}</span><small>{problem.max_score} 分</small></li>
+                  ))}
+                </ul>
+              ) : <p className="cardDescription">请至少添加一道题目后再安排比赛。</p>}
+              <button className="secondaryButton" type="button" onClick={scheduleContest} disabled={scheduling || problems.length === 0}>
+                {scheduling ? "正在安排…" : "安排比赛"}
+              </button>
+            </section>
+          ) : null}
 
           {!registered && contest.is_public && contest.status === "scheduled" ? (
             <section className="dashboardCard contestRegister">
