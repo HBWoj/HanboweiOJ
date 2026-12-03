@@ -208,7 +208,6 @@ def test_identifiers_expressions_lesson_covers_names_literals_and_precedence():
     assert "std::setprecision(2)" in lesson["sections"][5]["code"]
 
 
-
 def test_operators_lesson_covers_arithmetic_relational_and_logical_operators():
     lesson = get_lesson("beginner.cpp.operators.lesson-01")
 
