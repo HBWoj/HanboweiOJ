@@ -418,6 +418,7 @@ def contest_leaderboard(
                     else 0
                 ),
                 accepted=submission.status == "accepted",
+                penalty_eligible=submission.status not in {"compile_error", "system_error"},
             )
         )
 
