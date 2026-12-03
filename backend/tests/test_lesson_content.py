@@ -15,8 +15,10 @@ def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
     assert len(lessons) == 47
-    assert lessons[1]["id"] == "beginner.computer.architecture.lesson-01"
-    assert lessons[1]["knowledge_point_id"] == "beginner.computer.architecture"
+    assert lessons[0]["id"] == "beginner.computer.architecture.lesson-01"
+    assert lessons[0]["knowledge_point_id"] == "beginner.computer.architecture"
+    assert lessons[1]["id"] == "beginner.computer.operating_systems.lesson-01"
+    assert lessons[1]["knowledge_point_id"] == "beginner.computer.operating_systems"
     assert lessons[2]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[2]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[3]["id"] == "beginner.cpp.identifiers.lesson-01"
