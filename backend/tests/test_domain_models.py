@@ -10,6 +10,8 @@ from app.db import Base
 from app.domain_models import (
     Contest,
     ContestParticipant,
+    Assignment,
+    Classroom,
     ContestProblem,
     Problem,
     ProblemVersion,
@@ -191,6 +193,61 @@ def test_test_package_hash_must_be_sha256_length():
                 storage_key="restricted/hash-check/v1",
                 sha256="not-a-hash",
                 manifest={"test_count": 1},
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+    engine.dispose()
+
+
+def test_assignment_due_date_must_follow_availability():
+    engine = make_engine()
+    with Session(engine) as session:
+        teacher = make_user(session, "duedateteacher", UserRole.TEACHER.value)
+        classroom = Classroom(teacher_id=teacher.id, name="Date Constraint")
+        problem = Problem(slug="due-date-problem", title="Due Date Problem")
+        session.add_all([classroom, problem])
+        session.flush()
+        version = ProblemVersion(
+            problem_id=problem.id,
+            version=1,
+            statement_md="Statement",
+            input_format="Input",
+            output_format="Output",
+            constraints_text="Constraints",
+        )
+        session.add(version)
+        session.flush()
+        now = datetime.now(UTC)
+        session.add(
+            Assignment(
+                classroom_id=classroom.id,
+                created_by=teacher.id,
+                problem_version_id=version.id,
+                title="Invalid time window",
+                available_at=now + timedelta(hours=1),
+                due_at=now,
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+    engine.dispose()
+
+
+def test_contest_freeze_duration_must_be_nonnegative():
+    engine = make_engine()
+    with Session(engine) as session:
+        teacher = make_user(session, "freezeteacher", UserRole.TEACHER.value)
+        now = datetime.now(UTC)
+        session.add(
+            Contest(
+                created_by=teacher.id,
+                title="Invalid Freeze",
+                starts_at=now,
+                ends_at=now + timedelta(hours=1),
+                freeze_minutes=-1,
             )
         )
         with pytest.raises(IntegrityError):
