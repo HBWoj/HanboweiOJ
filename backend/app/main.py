@@ -3,6 +3,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.account_routes import router as account_router
 from app.auth_routes import router as auth_router
 
 # 从环境变量读取允许跨域访问的前端地址。
@@ -35,6 +36,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(account_router)
 
 
 @app.get("/health", tags=["health"])
