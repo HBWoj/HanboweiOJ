@@ -510,7 +510,6 @@ def test_scope_lesson_covers_local_global_and_block_scope():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_recursion_lesson_covers_base_case_and_recursive_relation():
     lesson = get_lesson("beginner.cpp.recursion.lesson-01")
 
