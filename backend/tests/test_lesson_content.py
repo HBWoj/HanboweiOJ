@@ -739,7 +739,6 @@ def test_queue_lesson_covers_fifo_and_array_implementation():
     assert lesson["source"]["printed_pages"] == [12]
 
 
-
 def test_binary_tree_lesson_covers_nodes_children_and_representations():
     lesson = get_lesson("beginner.ds.binary_tree.lesson-01")
 
