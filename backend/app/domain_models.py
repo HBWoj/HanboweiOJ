@@ -347,7 +347,7 @@ class ContestProblem(Base):
         UniqueConstraint("contest_id", "display_order", name="uq_contest_problem_order"),
         CheckConstraint("display_order >= 1", name="ck_contest_problem_order_positive"),
         CheckConstraint("max_score > 0", name="ck_contest_problem_max_score_positive"),
-        CheckConstraint("partial_score_enabled IN (0, 1)", name="ck_contest_problem_partial_score"),
+        CheckConstraint("partial_score_enabled IN (TRUE, FALSE)", name="ck_contest_problem_partial_score"),
         Index("ix_contest_problems_contest_id", "contest_id"),
     )
 
