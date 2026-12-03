@@ -43,6 +43,20 @@ class ProblemCreateRequest(BaseModel):
     source_license: str = Field(default="original", min_length=1, max_length=200)
 
 
+class ProblemVersionCreateRequest(BaseModel):
+    statement_md: str = Field(min_length=1, max_length=100_000)
+    input_format: str = Field(min_length=1, max_length=20_000)
+    output_format: str = Field(min_length=1, max_length=20_000)
+    constraints_text: str = Field(min_length=1, max_length=20_000)
+    samples: list[SamplePair] = Field(min_length=1, max_length=20)
+    time_limit_ms: int = Field(default=1000, ge=100, le=60_000)
+    memory_limit_mb: int = Field(default=256, ge=16, le=1_048_576)
+    knowledge_point_ids: list[str] = Field(default_factory=list, max_length=100)
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    difficulty: str | None = Field(default=None, max_length=32)
+    source_license: str = Field(default="original", min_length=1, max_length=200)
+
+
 class ProblemSummary(BaseModel):
     id: UUID
     slug: str
@@ -212,7 +226,7 @@ def read_problem(
 )
 def create_problem_version(
     slug: str,
-    payload: ProblemCreateRequest,
+    payload: ProblemVersionCreateRequest,
     request: Request,
     db: Annotated[Session, Depends(get_db)],
     actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
