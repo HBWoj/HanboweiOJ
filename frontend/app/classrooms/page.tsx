@@ -214,7 +214,7 @@ export default function ClassroomsPage() {
 
       {!loading && user ? (
         <>
-          <section className="dashboardCard classCreateCard">
+          {user.role !== "student" ? <section className="dashboardCard classCreateCard">
             <p className="eyebrow">CREATE CLASSROOM</p>
             <h2>创建班级</h2>
             <form className="compactForm" onSubmit={createClass}>
@@ -230,7 +230,7 @@ export default function ClassroomsPage() {
                 {busy === "class" ? "正在创建…" : "创建班级"}
               </button>
             </form>
-          </section>
+          </section> : null}
 
           <section className="classroomList">
             <h2>我的班级</h2>
@@ -253,21 +253,23 @@ export default function ClassroomsPage() {
                     <span className="status">{classroom.id.slice(0, 8)}</span>
                   </div>
 
-                  <form className="inlineActionForm" onSubmit={(event) => void addStudent(event, classroom.id)}>
-                    <label htmlFor={`student-${classroom.id}`}>添加学生（用户 ID）</label>
-                    <div className="inlineActionRow">
-                      <input
-                        id={`student-${classroom.id}`}
-                        value={studentIds[classroom.id] ?? ""}
-                        onChange={(event) => setStudentIds((current) => ({ ...current, [classroom.id]: event.target.value }))}
-                        placeholder="粘贴学生用户 ID"
-                        required
-                      />
-                      <button className="quietButton" type="submit" disabled={busy === `student-${classroom.id}`}>添加</button>
-                    </div>
-                  </form>
+                  {user.role !== "student" ? (
+                    <>
+                      <form className="inlineActionForm" onSubmit={(event) => void addStudent(event, classroom.id)}>
+                        <label htmlFor={`student-${classroom.id}`}>添加学生（用户 ID）</label>
+                        <div className="inlineActionRow">
+                          <input
+                            id={`student-${classroom.id}`}
+                            value={studentIds[classroom.id] ?? ""}
+                            onChange={(event) => setStudentIds((current) => ({ ...current, [classroom.id]: event.target.value }))}
+                            placeholder="粘贴学生用户 ID"
+                            required
+                          />
+                          <button className="quietButton" type="submit" disabled={busy === `student-${classroom.id}`}>添加</button>
+                        </div>
+                      </form>
 
-                  <form className="compactForm assignmentForm" onSubmit={(event) => void createAssignment(event, classroom.id)}>
+                      <form className="compactForm assignmentForm" onSubmit={(event) => void createAssignment(event, classroom.id)}>
                     <h4>发布作业</h4>
                     <label htmlFor={`version-${classroom.id}`}>已发布题目版本 ID</label>
                     <input id={`version-${classroom.id}`} value={fields.versionId} onChange={(event) => updateAssignmentField(classroom.id, "versionId", event.target.value)} required />
@@ -288,7 +290,9 @@ export default function ClassroomsPage() {
                     <button className="secondaryButton" type="submit" disabled={busy === `assignment-${classroom.id}`}>
                       {busy === `assignment-${classroom.id}` ? "正在发布…" : "发布作业"}
                     </button>
-                  </form>
+                      </form>
+                    </>
+                  ) : null}
 
                   <div className="classAssignmentList">
                     <h4>已发布作业</h4>
