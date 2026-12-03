@@ -54,7 +54,8 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
                     timeout=30,
                 )
                 assert compiled.returncode == 0, (
-                    f"GNU++17 compilation failed for {label}:\n{compiled.stdout}\n{compiled.stderr}"
+                    f"GNU++17 compilation failed for {label}:\n"
+                    f"{compiled.stdout}\n{compiled.stderr}"
                 )
 
                 if not section.get("runtime_check", True):
@@ -85,7 +86,9 @@ def test_published_cpp_examples_compile_and_match_documented_samples():
                 except subprocess.TimeoutExpired as exc:
                     pytest.fail(f"Sample execution timed out for {label}: {exc}")
 
-                assert executed.returncode == 0, f"Sample execution failed for {label}:\n{executed.stderr}"
+                assert executed.returncode == 0, (
+                    f"Sample execution failed for {label}:\n{executed.stderr}"
+                )
                 expected = section["output"].replace("\r\n", "\n").rstrip("\n")
                 actual = executed.stdout.replace("\r\n", "\n").rstrip("\n")
                 assert actual == expected, (
