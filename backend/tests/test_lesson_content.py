@@ -688,13 +688,19 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
             expected_output = section.get("output")
             sample_input = section.get("input", "")
             needs_input = any(token in code for token in ("cin", "scanf", "getchar", "getline"))
+            expected_files = section.get("expected_files", {})
+            check_stdout = section.get("stdout_check", True) and expected_output is not None
             if (
                 section.get("runtime_check", True)
-                and expected_output is not None
+                and (check_stdout or expected_files)
                 and (sample_input or not needs_input)
             ):
                 runtime_dir = tmp_path / f"runtime_{lesson['id'].replace('.', '_')}_{index}"
                 runtime_dir.mkdir()
+                for filename, contents in section.get("sample_files", {}).items():
+                    sample_path = runtime_dir / filename
+                    sample_path.parent.mkdir(parents=True, exist_ok=True)
+                    sample_path.write_text(contents, encoding="utf-8")
                 execution = subprocess.run(
                     [str(binary_path)],
                     input=sample_input,
@@ -705,18 +711,23 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
                     timeout=3,
                 )
                 assert execution.returncode == 0, f"{section['heading']}: {execution.stderr}"
-                actual_lines = [
-                    line.rstrip()
-                    for line in execution.stdout.replace("\r\n", "\n").rstrip("\n").split("\n")
-                ]
-                expected_lines = [
-                    line.rstrip()
-                    for line in expected_output.replace("\r\n", "\n").rstrip("\n").split("\n")
-                ]
-                assert actual_lines == expected_lines, (
-                    f"{lesson['title']} / {section['heading']}: "
-                    f"expected {expected_output!r}, got {execution.stdout!r}"
-                )
+                if check_stdout:
+                    actual_lines = [
+                        line.rstrip()
+                        for line in execution.stdout.replace("\r\n", "\n").rstrip("\n").split("\n")
+                    ]
+                    expected_lines = [
+                        line.rstrip()
+                        for line in expected_output.replace("\r\n", "\n").rstrip("\n").split("\n")
+                    ]
+                    assert actual_lines == expected_lines, (
+                        f"{lesson['title']} / {section['heading']}: "
+                        f"expected {expected_output!r}, got {execution.stdout!r}"
+                    )
+                for filename, expected_contents in expected_files.items():
+                    output_path = runtime_dir / filename
+                    assert output_path.is_file(), f"{section['heading']}: missing {filename}"
+                    assert output_path.read_text(encoding="utf-8") == expected_contents
 
 
 def test_headers_namespaces_lesson_covers_includes_and_std_scope():
