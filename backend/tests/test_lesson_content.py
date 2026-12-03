@@ -264,7 +264,7 @@ def test_gpp_lesson_covers_standard_compile_options_and_execution():
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
-    assert "g++ -std=c++17" in lesson["sections"][1]["code"]
+    assert "g++ -std=c++17" in lesson["sections"][1]["paragraphs"][0]
     assert lesson["next_lesson"].startswith("C++ 的输入与输出")
 
 
