@@ -66,6 +66,8 @@ def _get_owned_classroom(db: Session, classroom_id: UUID, actor: User) -> Classr
         raise HTTPException(status_code=404, detail="Classroom not found.")
     if actor.role != "admin" and classroom.teacher_id != actor.id:
         raise HTTPException(status_code=404, detail="Classroom not found.")
+    if classroom.status != "active":
+        raise HTTPException(status_code=409, detail="Archived classrooms cannot be changed.")
     return classroom
 
 
