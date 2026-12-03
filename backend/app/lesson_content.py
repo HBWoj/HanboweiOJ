@@ -32,6 +32,7 @@ from app.lesson_content_stl_basics import STL_BASICS_LESSONS
 from app.lesson_content_stl_containers import STL_CONTAINER_LESSONS
 from app.lesson_content_string import STRING_LESSONS
 from app.lesson_content_struct import STRUCT_LESSONS
+from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
@@ -216,6 +217,7 @@ LESSONS.extend(LINKED_LIST_LESSONS)
 LESSONS.extend(STACK_LESSONS)
 LESSONS.extend(QUEUE_LESSONS)
 LESSONS.extend(BINARY_TREE_LESSONS)
+LESSONS.extend(TREE_TRAVERSAL_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
