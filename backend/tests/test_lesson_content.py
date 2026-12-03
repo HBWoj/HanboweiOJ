@@ -283,7 +283,7 @@ def test_brute_force_lesson_covers_complete_candidate_enumeration():
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [14]
-    assert "j = i + 1" in lesson["sections"][2]["paragraphs"][1]
+    assert "j 从 i + 1 开始" in lesson["sections"][2]["paragraphs"][1]
     assert lesson["next_lesson"].startswith("模拟")
 
 
