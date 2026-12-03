@@ -1,8 +1,7 @@
 """HTTP endpoints for browser-based authentication.
 
-Secrets and infrastructure settings are read at request time so the API can
-start for non-authentication development tasks. Authentication endpoints fail
-closed when required configuration is missing or invalid.
+Authentication endpoints fail closed when required secrets or infrastructure are
+not configured. Session tokens are only issued in HttpOnly cookies.
 """
 
 import os
@@ -16,7 +15,12 @@ from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 
-from app.cookies import (\n    CookiePolicy,\n    csrf_cookie_options,\n    delete_cookie_options,\n    session_cookie_options,\n)
+from app.cookies import (
+    CookiePolicy,
+    csrf_cookie_options,
+    delete_cookie_options,
+    session_cookie_options,
+)
 from app.db import get_db
 from app.login import login_user
 from app.models import User
@@ -27,7 +31,11 @@ router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 
 
 class LoginRequest(BaseModel):
-    username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_-]{3,32}$")
+    username: str = Field(
+        min_length=3,
+        max_length=32,
+        pattern=r"^[A-Za-z0-9_-]{3,32}$",
+    )
     password: str = Field(min_length=1, max_length=1024)
 
 
@@ -49,9 +57,8 @@ def _required_secret(name: str) -> str:
 
 
 def _positive_int(name: str, default: int) -> int:
-    raw = os.getenv(name, str(default))
     try:
-        value = int(raw)
+        value = int(os.getenv(name, str(default)))
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -72,11 +79,10 @@ def _cookie_policy() -> CookiePolicy:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service is not configured.",
         )
-    same_site = os.getenv("SESSION_COOKIE_SAMESITE", "lax").lower()
     try:
         return CookiePolicy(
             secure=secure_value == "true",
-            same_site=same_site,
+            same_site=os.getenv("SESSION_COOKIE_SAMESITE", "lax").lower(),
             session_max_age_seconds=_positive_int("SESSION_MAX_AGE_SECONDS", 8 * 60 * 60),
         )
     except (TypeError, ValueError) as exc:
@@ -100,8 +106,9 @@ def _allowed_origins() -> list[str]:
 def _require_origin_and_csrf(request: Request) -> None:
     if not validate_request_origin(request.headers.get("origin"), _allowed_origins()):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Request rejected.")
+    csrf_cookie = request.cookies.get("hbw_csrf") or request.cookies.get("__Host-hbw_csrf")
     if not verify_csrf_token(
-        request.cookies.get("hbw_csrf") or request.cookies.get("__Host-hbw_csrf"),
+        csrf_cookie,
         request.headers.get("x-csrf-token"),
         _required_secret("CSRF_SECRET"),
     ):
@@ -124,19 +131,24 @@ def _redis_client() -> Generator[Redis, None, None]:
 
 def _current_user(request: Request, db: Session) -> User:
     policy = _cookie_policy()
-    token = request.cookies.get(session_cookie_options(policy)["key"])
+    cookie_name = session_cookie_options(policy)["key"]
+    token = request.cookies.get(cookie_name)
     user = resolve_session(db, token) if token else None
     if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
     return user
 
 
 def _user_response(user: User) -> UserResponse:
+    role = user.role.value if hasattr(user.role, "value") else str(user.role)
     return UserResponse(
         id=str(user.id),
         username=user.username,
         display_name=user.display_name,
-        role=user.role.value if hasattr(user.role, "value") else str(user.role),
+        role=role,
     )
 
 
@@ -145,7 +157,8 @@ def issue_csrf_token(response: Response) -> dict[str, str]:
     """Issue a signed double-submit token before login or other state changes."""
     policy = _cookie_policy()
     token = create_csrf_token(_required_secret("CSRF_SECRET"))
-    response.set_cookie(**csrf_cookie_options(policy, max_age_seconds=policy.session_max_age_seconds), value=token)
+    options = csrf_cookie_options(policy, max_age_seconds=policy.session_max_age_seconds)
+    response.set_cookie(value=token, **options)
     return {"csrf_token": token}
 
 
@@ -178,13 +191,22 @@ def login(
         )
         if result.rate_limited:
             db.rollback()
-            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Login temporarily unavailable.")
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Login temporarily unavailable.",
+            )
         if not result.authenticated or result.user is None or result.session_token is None:
             db.rollback()
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password.")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid username or password.",
+            )
 
         db.commit()
-        response.set_cookie(value=result.session_token, **session_cookie_options(policy))
+        response.set_cookie(
+            value=result.session_token,
+            **session_cookie_options(policy),
+        )
         return _user_response(result.user)
     except RedisError as exc:
         db.rollback()
@@ -203,7 +225,7 @@ def login(
 def logout(
     request: Request,
     response: Response,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ) -> Response:
     _require_origin_and_csrf(request)
     policy = _cookie_policy()
@@ -212,6 +234,7 @@ def logout(
     if token:
         revoke_session(db, token)
         db.commit()
+
     response.delete_cookie(**delete_cookie_options(policy))
     csrf_name = csrf_cookie_options(policy, max_age_seconds=1)["key"]
     response.delete_cookie(
@@ -226,5 +249,8 @@ def logout(
 
 
 @router.get("/me", response_model=UserResponse)
-def current_user(request: Request, db: Session = Depends(get_db)) -> UserResponse:
+def current_user(
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+) -> UserResponse:
     return _user_response(_current_user(request, db))
