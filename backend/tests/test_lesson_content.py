@@ -821,7 +821,6 @@ def test_graphs_lesson_covers_graph_types_and_representations():
     assert lesson["source"]["printed_pages"] == [12]
 
 
-
 def test_graph_traversal_lesson_covers_dfs_bfs_and_visited():
     lesson = get_lesson("beginner.algorithm.dfs_bfs.lesson-01")
 
