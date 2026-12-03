@@ -175,3 +175,23 @@ def requeue_expired_judge_jobs(
             job.last_error = "Worker lease expired; job requeued."
     session.flush()
     return len(expired)
+
+
+def renew_judge_job_lease(
+    session: Session,
+    job_id: uuid.UUID,
+    claim_token: uuid.UUID,
+    now: datetime | None = None,
+) -> bool:
+    """Extend a running worker lease only when its claim token is still current."""
+    result = session.execute(
+        update(JudgeJob)
+        .where(
+            JudgeJob.id == job_id,
+            JudgeJob.status == "claimed",
+            JudgeJob.claim_token == claim_token,
+        )
+        .values(locked_at=_now(now), updated_at=func.now())
+        .execution_options(synchronize_session=False)
+    )
+    return result.rowcount == 1
