@@ -14,7 +14,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 64
+    assert len(lessons) == 65
     assert lessons[0]["id"] == "beginner.computer.architecture.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.computer.architecture"
     assert lessons[1]["id"] == "beginner.computer.operating_systems.lesson-01"
@@ -143,6 +143,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[62]["knowledge_point_id"] == "beginner.algorithm.difference"
     assert lessons[63]["id"] == "beginner.algorithm.numeric.lesson-01"
     assert lessons[63]["knowledge_point_id"] == "beginner.algorithm.numeric"
+    assert lessons[64]["id"] == "beginner.math.number_theory.lesson-01"
+    assert lessons[64]["knowledge_point_id"] == "beginner.math.number_theory"
 
 
 def test_computer_architecture_lesson_covers_core_components():
@@ -412,6 +414,21 @@ def test_numeric_lesson_covers_digit_processing_and_integer_ranges():
     assert lesson["next_lesson"].startswith("数论基础")
 
 
+def test_number_theory_lesson_covers_factors_and_prime_testing():
+    lesson = get_lesson("beginner.math.number_theory.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.math.number_theory"
+    assert len(lesson["objectives"]) == 5
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert lesson["source"]["printed_pages"] == [16]
+    assert "d <= n / d" in lesson["sections"][2]["code"]
+    assert lesson["next_lesson"].startswith("取整与模运算")
+
+
 def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
     for summary in list_lessons("beginner"):
         lesson = get_lesson(summary["id"])
@@ -483,7 +500,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 64
+        assert len(list_response.json()["items"]) == 65
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
