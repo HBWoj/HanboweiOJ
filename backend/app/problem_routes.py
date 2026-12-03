@@ -23,8 +23,8 @@ router = APIRouter(prefix="/api/v1/problems", tags=["problems"])
 
 
 class SamplePair(BaseModel):
-    input: str
-    output: str
+    input: str = Field(max_length=20_000)
+    output: str = Field(max_length=20_000)
 
 
 class ProblemCreateRequest(BaseModel):
@@ -37,8 +37,8 @@ class ProblemCreateRequest(BaseModel):
     samples: list[SamplePair] = Field(min_length=1, max_length=20)
     time_limit_ms: int = Field(default=1000, ge=100, le=60_000)
     memory_limit_mb: int = Field(default=256, ge=16, le=1_048_576)
-    knowledge_point_ids: list[str] = Field(default_factory=list, max_length=100)
-    tags: list[str] = Field(default_factory=list, max_length=30)
+    knowledge_point_ids: list[Annotated[str, Field(max_length=100)]] = Field(default_factory=list, max_length=100)
+    tags: list[Annotated[str, Field(max_length=50)]] = Field(default_factory=list, max_length=30)
     difficulty: str | None = Field(default=None, max_length=32)
     source_license: str = Field(default="original", min_length=1, max_length=200)
 
