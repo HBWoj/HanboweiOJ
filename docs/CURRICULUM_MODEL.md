@@ -105,3 +105,20 @@
 - 指出具体进步，例如「你现在能正确处理循环终止条件」。
 - 对困难提供一个可完成的小目标。
 - 不用羞辱、恐吓、攀比或连续打卡压力驱动学习。
+
+## 7. 当前目录映射实现
+
+首版只发布可审核的知识点索引，不把目录条目冒充为完整课程。后端目录数据位于 `backend/app/curriculum_catalog.py`：
+
+- 大纲版本标识：`CCF-NOI-2025`
+- 阶段：`beginner`（入门级）、`intermediate`（提高级）、`noi`（NOI级）
+- 每个条目包含稳定 ID、站内标题、主题域、难度系数、PDF 页码、原创摘要和审核状态。
+- 条目状态暂为 `review`；教师完成逐条核对后，才可以进入课程内容发布流程。
+
+已提供需登录访问的只读接口：
+
+- `GET /api/v1/curriculum/stages`
+- `GET /api/v1/curriculum/knowledge-points?stage=beginner`
+- `GET /api/v1/curriculum/knowledge-points/{point_id}`
+
+前端 `/curriculum` 页面用于查看分级知识目录。它不代表相关讲义、例题、洛谷题目或自动评测已完成。每个知识点仍需补齐适龄讲解、可编译示例、常见错误、练习和掌握标准，并经过教师审核后发布。
