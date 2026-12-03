@@ -85,6 +85,7 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("ends_at > starts_at", name="ck_contests_time_window"),
         sa.CheckConstraint("penalty_minutes >= 0", name="ck_contests_penalty_nonnegative"),
+        sa.CheckConstraint("freeze_minutes >= 0", name="ck_contests_freeze_nonnegative"),
         sa.ForeignKeyConstraint(["created_by"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
     )
@@ -208,6 +209,10 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "status IN ('draft', 'published', 'closed')",
             name="ck_assignments_status",
+        ),
+        sa.CheckConstraint(
+            "available_at IS NULL OR due_at IS NULL OR due_at > available_at",
+            name="ck_assignments_due_after_available",
         ),
         sa.ForeignKeyConstraint(["classroom_id"], ["classrooms.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["created_by"], ["users.id"], ondelete="RESTRICT"),
