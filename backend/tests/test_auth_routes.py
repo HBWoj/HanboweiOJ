@@ -98,3 +98,35 @@ def test_current_user_requires_a_valid_session(client):
     response = client.get("/api/v1/auth/me")
 
     assert response.status_code == 401
+
+
+def test_password_change_rehashes_password_and_requires_reauthentication(client, monkeypatch):
+    user = SimpleNamespace(
+        id=uuid4(),
+        password_hash="old-hash",
+    )
+    monkeypatch.setattr("app.auth_routes._current_user", lambda request, db: user)
+    monkeypatch.setattr(
+        "app.auth_routes.verify_password", lambda password, stored: password == "old password"
+    )
+    monkeypatch.setattr("app.auth_routes.hash_password", lambda password: "new-argon2id-hash")
+    revoked = []
+    monkeypatch.setattr(
+        "app.auth_routes.revoke_all_sessions",
+        lambda db, user_id: revoked.append(user_id) or 2,
+    )
+    csrf_token = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+
+    response = client.post(
+        "/api/v1/auth/password",
+        json={
+            "current_password": "old password",
+            "new_password": "a new secure password",
+        },
+        headers={"Origin": "http://localhost:3000", "X-CSRF-Token": csrf_token},
+    )
+
+    assert response.status_code == 200
+    assert user.password_hash == "new-argon2id-hash"
+    assert revoked == [user.id]
+    assert response.json()["reauthentication_required"] is True
