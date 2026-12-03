@@ -23,6 +23,7 @@ from app.lesson_content_flood_fill import FLOOD_FILL_LESSONS
 from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_functions import FUNCTION_LESSONS
 from app.lesson_content_graphs import GRAPH_LESSONS
+from app.lesson_content_gpp import GPP_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
@@ -66,6 +67,7 @@ LESSONS = (
     + TOOLCHAIN_LESSONS
     + FILE_MANAGEMENT_LESSONS
     + IDE_LESSONS
+    + GPP_LESSONS
     + [
         {
             "id": "beginner.cpp.input_output.lesson-01",
