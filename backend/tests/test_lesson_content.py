@@ -613,7 +613,6 @@ def test_references_lesson_covers_alias_binding_and_const_reference():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_file_io_lesson_covers_stream_types_and_open_checks():
     lesson = get_lesson("beginner.cpp.files.lesson-01")
 
