@@ -9,8 +9,10 @@ domain tables. Existing account/session tables are deliberately excluded.
 
 from alembic import op
 
-from app import domain_models  # noqa: F401 - register domain metadata
-from app import models  # noqa: F401 - register user foreign-key target
+from app import (
+    domain_models,  # noqa: F401 - register domain metadata
+    models,  # noqa: F401 - register user foreign-key target
+)
 from app.db import Base
 
 revision = "0004_oj_domain"
