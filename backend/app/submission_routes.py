@@ -132,7 +132,9 @@ def create_submission(
 ) -> SubmissionReceipt:
     _require_origin_and_csrf(request)
     if payload.assignment_id is not None and payload.contest_id is not None:
-        raise HTTPException(status_code=422, detail="A submission cannot target both an assignment and a contest.")
+        raise HTTPException(
+            status_code=422, detail="A submission cannot target both an assignment and a contest."
+        )
     if not payload.source_code.strip():
         raise HTTPException(status_code=422, detail="Source code cannot be blank.")
 
