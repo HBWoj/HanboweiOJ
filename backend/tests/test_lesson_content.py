@@ -334,7 +334,7 @@ def test_simulation_lesson_covers_state_and_ordered_operations():
     assert lesson["source"]["printed_pages"] == [14]
     assert "for (char c : moves)" in lesson["sections"][2]["code"]
     assert lesson["sections"][2]["output"] == "1 1"
-    assert lesson["next_lesson"].startswith("贪心算法")
+    assert lesson["next_lesson"].startswith("基础排序")
 
 
 def test_greedy_lesson_covers_activity_selection_and_counterexample():
