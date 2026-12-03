@@ -342,6 +342,7 @@ class Contest(Base):
         ),
         CheckConstraint("ends_at > starts_at", name="ck_contests_time_window"),
         CheckConstraint("penalty_minutes >= 0", name="ck_contests_penalty_nonnegative"),
+        CheckConstraint("freeze_minutes >= 0", name="ck_contests_freeze_nonnegative"),
         Index("ix_contests_status_starts_at", "status", "starts_at"),
         Index("ix_contests_creator_id", "created_by"),
     )
@@ -466,6 +467,15 @@ class JudgeJob(Base):
             name="ck_judge_jobs_status",
         ),
         CheckConstraint("attempts >= 0", name="ck_judge_jobs_attempts_nonnegative"),
+        CheckConstraint(
+            "(status = 'claimed' AND locked_at IS NOT NULL AND claim_token IS NOT NULL) "
+            "OR (status != 'claimed' AND locked_at IS NULL AND claim_token IS NULL)",
+            name="ck_judge_jobs_lease_consistency",
+        ),
+        CheckConstraint(
+            "status != 'completed' OR completed_at IS NOT NULL",
+            name="ck_judge_jobs_completed_at",
+        ),
         Index("ix_judge_jobs_status_available", "status", "available_at"),
         Index("ix_judge_jobs_status_locked", "status", "locked_at"),
     )
