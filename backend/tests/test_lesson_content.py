@@ -330,7 +330,6 @@ def test_nested_loops_lesson_covers_execution_order_and_iteration_counts():
     assert lesson["source"]["printed_pages"] == [10]
 
 
-
 def test_program_design_lesson_covers_structured_control_and_decomposition():
     lesson = get_lesson("beginner.cpp.program_design.lesson-01")
 
@@ -347,7 +346,6 @@ def test_program_design_lesson_covers_structured_control_and_decomposition():
     assert "if (" in lesson["sections"][1]["code"]
     assert "for (" in lesson["sections"][1]["code"]
     assert lesson["source"]["printed_pages"] == [10]
-
 
 
 def test_flowcharts_lesson_covers_algorithm_steps_and_flow_symbols():
