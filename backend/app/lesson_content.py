@@ -6,6 +6,7 @@ from app.lesson_content_arrays import ARRAY_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
+from app.lesson_content_char_arrays import CHAR_ARRAY_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
@@ -182,6 +183,7 @@ LESSONS.extend(PROGRAM_DESIGN_LESSONS)
 LESSONS.extend(FLOWCHART_LESSONS)
 LESSONS.extend(ARRAY_LESSONS)
 LESSONS.extend(MULTIDIMENSIONAL_ARRAY_LESSONS)
+LESSONS.extend(CHAR_ARRAY_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
