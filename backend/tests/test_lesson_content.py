@@ -655,7 +655,6 @@ def test_stl_basics_lesson_covers_min_max_swap_and_sort():
     assert lesson["source"]["printed_pages"] == [12]
 
 
-
 def test_stl_containers_lesson_covers_vector_stack_queue_and_list():
     lesson = get_lesson("beginner.cpp.stl_containers.lesson-01")
 
