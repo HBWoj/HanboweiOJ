@@ -1,0 +1,59 @@
+from types import SimpleNamespace
+
+from fastapi.testclient import TestClient
+
+from app.authorization import get_authenticated_user
+from app.lesson_content import get_lesson, list_lessons
+from app.main import app
+
+
+def test_published_lesson_is_listed_by_stage():
+    lessons = list_lessons("beginner")
+
+    assert len(lessons) == 1
+    assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
+    assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
+
+
+def test_lesson_contains_complete_teaching_sections():
+    lesson = get_lesson("beginner.cpp.input_output.lesson-01")
+
+    assert lesson is not None
+    assert len(lesson["objectives"]) >= 4
+    assert len(lesson["sections"]) >= 5
+    assert len(lesson["common_mistakes"]) >= 4
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) >= 4
+    assert lesson["source"]["printed_pages"] == [10]
+
+
+def test_lesson_code_sample_uses_valid_newline_character_literal():
+    lesson = get_lesson("beginner.cpp.input_output.lesson-01")
+
+    assert lesson is not None
+    code = lesson["sections"][1]["code"]
+    assert "cout << age << '\\n';" in code
+    assert "<< \\n;" not in code
+
+
+def test_unknown_lesson_is_not_returned():
+    assert get_lesson("not-a-real-lesson") is None
+
+
+def test_lesson_routes_require_authentication_and_return_content():
+    app.dependency_overrides[get_authenticated_user] = lambda: SimpleNamespace(role="student")
+    try:
+        with TestClient(app) as client:
+            list_response = client.get("/api/v1/lessons?stage=beginner")
+            detail_response = client.get(
+                "/api/v1/lessons/beginner.cpp.input_output.lesson-01"
+            )
+            missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
+
+        assert list_response.status_code == 200
+        assert len(list_response.json()["items"]) == 1
+        assert detail_response.status_code == 200
+        assert detail_response.json()["title"] == "C++ 的输入与输出"
+        assert missing_response.status_code == 404
+    finally:
+        app.dependency_overrides.clear()
