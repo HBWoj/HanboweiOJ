@@ -1,12 +1,12 @@
 """Classroom and assignment APIs with explicit teacher ownership checks."""
 
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth_routes import _require_origin_and_csrf
@@ -36,8 +36,8 @@ class AssignmentCreateRequest(BaseModel):
     problem_version_id: UUID
     title: str = Field(min_length=1, max_length=200)
     instructions: str = Field(default="", max_length=10_000)
-    available_at: object | None = None
-    due_at: object | None = None
+    available_at: datetime | None = None
+    due_at: datetime | None = None
 
 
 class ClassroomSummary(BaseModel):
@@ -54,8 +54,8 @@ class AssignmentSummary(BaseModel):
     title: str
     problem_version_id: UUID
     status: str
-    available_at: object | None
-    due_at: object | None
+    available_at: datetime | None
+    due_at: datetime | None
 
 
 def _get_owned_classroom(db: Session, classroom_id: UUID, actor: User) -> Classroom:
@@ -201,6 +201,9 @@ def create_assignment(
     version = db.get(ProblemVersion, payload.problem_version_id)
     if version is None or version.status != "published":
         raise HTTPException(status_code=422, detail="Only published problem versions can be assigned.")
+    for value in (payload.available_at, payload.due_at):
+        if value is not None and value.utcoffset() is None:
+            raise HTTPException(status_code=422, detail="Assignment times must include a timezone.")
     if payload.available_at is not None and payload.due_at is not None:
         if payload.due_at <= payload.available_at:
             raise HTTPException(status_code=422, detail="due_at must be later than available_at.")
