@@ -403,7 +403,7 @@ def test_multidimensional_arrays_lesson_covers_rows_columns_and_traversal():
     assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 7
-    assert "a[i][j]" in lesson["sections"][1]["code"]
+    assert "a[0][0]" in lesson["sections"][1]["code"]
     assert "for (int j" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
