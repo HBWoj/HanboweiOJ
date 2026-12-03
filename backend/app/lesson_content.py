@@ -15,6 +15,7 @@ from app.lesson_content_complexity import COMPLEXITY_LESSONS
 from app.lesson_content_computer_architecture import COMPUTER_ARCHITECTURE_LESSONS
 from app.lesson_content_computer_history import COMPUTER_HISTORY_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
+from app.lesson_content_divide_conquer import DIVIDE_CONQUER_LESSONS
 from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
 from app.lesson_content_dp_intro import DP_INTRO_LESSONS
 from app.lesson_content_dp_one_dimensional import DP_ONE_DIMENSIONAL_LESSONS
@@ -288,6 +289,7 @@ LESSONS.extend(BRUTE_FORCE_LESSONS)
 LESSONS.extend(SIMULATION_LESSONS)
 LESSONS.extend(SORTING_LESSONS)
 LESSONS.extend(GREEDY_LESSONS)
+LESSONS.extend(DIVIDE_CONQUER_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
