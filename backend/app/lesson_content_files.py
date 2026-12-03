@@ -48,7 +48,7 @@ FILE_IO_LESSONS = [
             {
                 "heading": "二、使用 ifstream 读取文件",
                 "paragraphs": [
-                    "ifstream 是输入文件流类型，需要包含头文件 <fstream>。可以用 std::ifstream fin(\"input.txt\"); 打开文件，再像 cin 一样使用 >> 读取数据。",
+                    "ifstream 是输入文件流类型，需要包含头文件 <fstream>。可以通过文件名创建 std::ifstream 对象，再像 cin 一样使用 >> 读取数据。",
                     "文件可能不存在、路径错误或没有读取权限，因此打开后要检查 if (fin.is_open()) 或 if (fin)。",
                     "读取结束后可以关闭文件。局部文件流对象在离开作用域时也会自动关闭，但显式 close 有助于表达程序意图。",
                 ],
@@ -71,10 +71,10 @@ FILE_IO_LESSONS = [
                 "heading": "四、读取整行和追加写入",
                 "paragraphs": [
                     "文件流也可以配合 std::getline 读取整行文本。读取单词可以使用 >>，读取包含空格的整行可以使用 getline。",
-                    "如果希望保留原文件内容并在末尾添加新内容，可以使用 std::ofstream fout(\"log.txt\", std::ios::app);。",
+                    "如果希望保留原文件内容并在末尾添加新内容，可以使用 std::ofstream 并指定 std::ios::app 模式。",
                     "打开模式要符合任务要求。读写前检查文件是否成功打开，不能假设文件一定存在或一定可写。",
                 ],
-                "code": "#include <fstream>\n#include <string>\n\nint main() {\n    const char inputName[] = {'i','n','p','u','t','.','t','x','t','\\0'};\n    std::ifstream fin(inputName);\n    if (!fin) {\n        return 0;\n    }\n    std::string line;\n    while (std::getline(fin, line)) {\n        // 逐行读取，实际处理可写在这里\n    }\n    fin.close();\n\n    const char logName[] = {'l','o','g','.','t','x','t','\\0'};\n    std::ofstream fout(logName, std::ios::app);\n    if (fout) {\n        fout.put('R');\n        fout.put('\\n');\n    }\n    return 0;\n}",
+                    "如果希望保留原文件内容并在末尾添加新内容，可以使用 std::ofstream 并指定 std::ios::app 模式。",
                 "input": "input.txt 中包含若干行文字",
                 "output": "逐行读取 input.txt，并向 log.txt 追加一行记录",
             },
