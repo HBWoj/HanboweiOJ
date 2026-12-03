@@ -12,6 +12,7 @@ from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_files import FILE_IO_LESSONS
 from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_functions import FUNCTION_LESSONS
+from app.lesson_content_graphs import GRAPH_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
@@ -36,6 +37,7 @@ from app.lesson_content_struct import STRUCT_LESSONS
 from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
+
 
 
 
@@ -222,6 +224,7 @@ LESSONS.extend(QUEUE_LESSONS)
 LESSONS.extend(BINARY_TREE_LESSONS)
 LESSONS.extend(TREE_TRAVERSAL_LESSONS)
 LESSONS.extend(SPECIAL_TREE_LESSONS)
+LESSONS.extend(GRAPH_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
