@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { apiRequest, getCsrfToken } from "../../../lib/api";
+import { apiRequest, getCsrfToken, type CurrentUser } from "../../../lib/api";
 
 type Contest = {
   id: string;
@@ -63,6 +63,7 @@ export default function ContestDetailPage() {
   const router = useRouter();
   const contestId = params.contestId;
   const [contest, setContest] = useState<Contest | null>(null);
+  const [user, setUser] = useState<CurrentUser | null>(null);
   const [problems, setProblems] = useState<ContestProblem[]>([]);
   const [standings, setStandings] = useState<Standing[]>([]);
   const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
@@ -75,7 +76,11 @@ export default function ContestDetailPage() {
   const [notice, setNotice] = useState("");
 
   const loadContestData = useCallback(async () => {
-    const contests = await apiRequest<Contest[]>("/api/v1/contests");
+    const [contests, currentUser] = await Promise.all([
+      apiRequest<Contest[]>("/api/v1/contests"),
+      apiRequest<CurrentUser>("/api/v1/auth/me"),
+    ]);
+    setUser(currentUser);
     const current = contests.find((item) => item.id === contestId);
     if (!current) throw new Error("比赛不存在，或你没有查看权限。");
     setContest(current);
@@ -228,27 +233,29 @@ export default function ContestDetailPage() {
                       <div><strong>样例输出</strong><pre>{sample.output}</pre></div>
                     </div>
                   ))}
-                  <form className="compactForm" onSubmit={(event) => { event.preventDefault(); void handleSubmit(problem); }}>
-                    <label htmlFor={`code-${problem.id}`}>C++17 源代码</label>
-                    <textarea
-                      id={`code-${problem.id}`}
-                      className="codeInput"
-                      value={codeByProblem[problem.problem_version_id] ?? starterCode}
-                      onChange={(event) => setCodeByProblem((current) => ({
-                        ...current,
-                        [problem.problem_version_id]: event.target.value,
-                      }))}
-                      maxLength={65536}
-                      spellCheck={false}
-                    />
-                    <button
-                      className="secondaryButton"
-                      type="submit"
-                      disabled={submittingProblem === problem.problem_version_id}
-                    >
-                      {submittingProblem === problem.problem_version_id ? "正在提交…" : `提交题目 ${problem.label}`}
-                    </button>
-                  </form>
+                  {user?.role === "student" && registered && contest.status === "running" ? (
+                    <form className="compactForm" onSubmit={(event) => { event.preventDefault(); void handleSubmit(problem); }}>
+                      <label htmlFor={`code-${problem.id}`}>C++17 源代码</label>
+                      <textarea
+                        id={`code-${problem.id}`}
+                        className="codeInput"
+                        value={codeByProblem[problem.problem_version_id] ?? starterCode}
+                        onChange={(event) => setCodeByProblem((current) => ({
+                          ...current,
+                          [problem.problem_version_id]: event.target.value,
+                        }))}
+                        maxLength={65536}
+                        spellCheck={false}
+                      />
+                      <button
+                        className="secondaryButton"
+                        type="submit"
+                        disabled={submittingProblem === problem.problem_version_id}
+                      >
+                        {submittingProblem === problem.problem_version_id ? "正在提交…" : `提交题目 ${problem.label}`}
+                      </button>
+                    </form>
+                  ) : null}
                 </article>
               ))}
             </section>
