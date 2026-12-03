@@ -6,7 +6,6 @@ from typing import Any
 
 from sqlalchemy import func, update
 from sqlalchemy.orm import Session
-
 from app.domain_models import Submission, SubmissionStatus
 
 
