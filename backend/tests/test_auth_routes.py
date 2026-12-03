@@ -106,7 +106,9 @@ def test_password_change_rehashes_password_and_requires_reauthentication(client,
         password_hash="old-hash",
     )
     monkeypatch.setattr("app.auth_routes._current_user", lambda request, db: user)
-    monkeypatch.setattr("app.auth_routes.verify_password", lambda password, stored: password == "old password")
+    monkeypatch.setattr(
+        "app.auth_routes.verify_password", lambda password, stored: password == "old password"
+    )
     monkeypatch.setattr("app.auth_routes.hash_password", lambda password: "new-argon2id-hash")
     revoked = []
     monkeypatch.setattr(
