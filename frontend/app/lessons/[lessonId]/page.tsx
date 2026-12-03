@@ -20,6 +20,8 @@ type LessonSection = {
 type Lesson = {
   id: string;
   title: string;
+  previous_lesson_id: string | null;
+  next_lesson_id: string | null;
   duration_minutes: number;
   source: { syllabus: string; printed_pages: number[]; knowledge: string };
   prerequisites: string[];
@@ -163,6 +165,18 @@ export default function LessonDetailPage() {
           <section className="lessonPanel">
             <h2>下一讲预告</h2>
             <p>{lesson.next_lesson}</p>
+            <nav className="lessonNavigation" aria-label="课程导航">
+              {lesson.previous_lesson_id ? (
+                <Link className="quietButton" href={`/lessons/${encodeURIComponent(lesson.previous_lesson_id)}`}>
+                  ← 上一课
+                </Link>
+              ) : <span className="lessonNavigationHint">这是本阶段第一课</span>}
+              {lesson.next_lesson_id ? (
+                <Link className="primaryButton" href={`/lessons/${encodeURIComponent(lesson.next_lesson_id)}`}>
+                  学习下一课 →
+                </Link>
+              ) : <span className="lessonNavigationHint">已完成当前阶段全部课程</span>}
+            </nav>
           </section>
           <section className="lessonPanel">
             <h2>大纲知识点对应</h2>
