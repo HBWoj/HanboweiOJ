@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { apiRequest } from "../../../lib/api";
+
+type LessonSection = {
+  heading: string;
+  paragraphs: string[];
+  code?: string;
+  code_note?: string;
+  input?: string;
+  output?: string;
+};
+
+type Lesson = {
+  id: string;
+  title: string;
+  duration_minutes: number;
+  source: { syllabus: string; printed_pages: number[]; knowledge: string };
+  objectives: string[];
+  sections: LessonSection[];
+  common_mistakes: { mistake: string; why: string; fix: string }[];
+  exercises: { id: string; level: string; prompt: string; input: string; output: string; hint: string }[];
+  summary: string[];
+  mastery_check: string[];
+  teacher_note: string;
+};
+
+export default function LessonDetailPage() {
+  const params = useParams<{ lessonId: string }>();
+  const router = useRouter();
+  const lessonId = decodeURIComponent(params.lessonId);
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`)
+      .then((data) => {
+        if (active) setLesson(data);
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        if (caught instanceof Error && caught.message.includes("登录状态")) {
+          router.replace("/login");
+        } else {
+          setError(caught instanceof Error ? caught.message : "课程暂时无法打开。");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [lessonId, router]);
+
+  return (
+    <main className="dashboardShell">
+      <header className="dashboardTopbar">
+        <Link className="brand" href="/">Hanbowei<span>OJ</span></Link>
+        <Link className="quietButton" href="/lessons">返回课程列表</Link>
+      </header>
+      {loading ? <p className="loadingText">正在打开课程…</p> : null}
+      {error ? <p className="formError dashboardMessage" role="alert">{error}</p> : null}
+      {lesson ? (
+        <article className="lessonArticle">
+          <p className="eyebrow">入门级 · C++ 基础</p>
+          <h1>{lesson.title}</h1>
+          <p className="lessonLead">建议学习时间：{lesson.duration_minutes} 分钟。读懂示例、亲自敲一遍代码，再完成课后练习。</p>
+          <section className="lessonPanel">
+            <h2>本课学习目标</h2>
+            <ul>{lesson.objectives.map((item) => <li key={item}>{item}</li>)}</ul>
+          </section>
+          {lesson.sections.map((section) => (
+            <section className="lessonSection" key={section.heading}>
+              <h2>{section.heading}</h2>
+              {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              {section.input ? (
+                <div className="sampleIO">
+                  <div><strong>输入样例</strong><pre>{section.input}</pre></div>
+                  <div><strong>输出样例</strong><pre>{section.output}</pre></div>
+                </div>
+              ) : null}
+              {section.code ? <pre className="lessonCode"><code>{section.code}</code></pre> : null}
+              {section.code_note ? <p className="lessonNote">{section.code_note}</p> : null}
+            </section>
+          ))}
+          <section className="lessonPanel">
+            <h2>常见错误与改正方法</h2>
+            {lesson.common_mistakes.map((item) => (
+              <div className="mistakeItem" key={item.mistake}>
+                <h3>{item.mistake}</h3><p>{item.why}</p><p><strong>改正：</strong>{item.fix}</p>
+              </div>
+            ))}
+          </section>
+          <section className="lessonPanel">
+            <h2>课后练习</h2>
+            {lesson.exercises.map((exercise, index) => (
+              <div className="exerciseItem" key={exercise.id}>
+                <p className="eyebrow">练习 {index + 1} · {exercise.level}</p>
+                <h3>{exercise.prompt}</h3>
+                <div className="sampleIO">
+                  <div><strong>输入</strong><pre>{exercise.input}</pre></div>
+                  <div><strong>输出</strong><pre>{exercise.output}</pre></div>
+                </div>
+                <details><summary>查看提示</summary><p>{exercise.hint}</p></details>
+              </div>
+            ))}
+          </section>
+          <section className="lessonPanel">
+            <h2>本课小结</h2>
+            <ul>{lesson.summary.map((item) => <li key={item}>{item}</li>)}</ul>
+          </section>
+          <section className="lessonPanel">
+            <h2>学习自检</h2>
+            <ul>{lesson.mastery_check.map((item) => <li key={item}>{item}</li>)}</ul>
+          </section>
+          <p className="lessonSource">大纲依据：{lesson.source.syllabus} · 印刷页码 {lesson.source.printed_pages.join("、")}</p>
+        </article>
+      ) : null}
+      <footer className="dashboardFooter">理解原理，认真练习，稳步进步。</footer>
+    </main>
+  );
+}
