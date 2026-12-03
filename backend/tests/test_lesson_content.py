@@ -155,6 +155,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[68]["knowledge_point_id"] == "beginner.math.gcd"
     assert lessons[69]["id"] == "beginner.math.sieve.lesson-01"
     assert lessons[69]["knowledge_point_id"] == "beginner.math.sieve"
+    assert lessons[70]["id"] == "beginner.math.combinatorics.lesson-01"
+    assert lessons[70]["knowledge_point_id"] == "beginner.math.combinatorics"
     assert lessons[70]["id"] == "beginner.math.sieve.lesson-02"
     assert lessons[70]["knowledge_point_id"] == "beginner.math.sieve"
 
@@ -486,6 +488,21 @@ def test_sieve_lesson_covers_prime_marking_and_bounds():
     assert lesson["source"]["printed_pages"] == [16]
     assert "p * p" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("组合计数")
+
+
+def test_combinatorics_lesson_covers_counting_and_combinations():
+    lesson = get_lesson("beginner.math.combinatorics.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.math.combinatorics"
+    assert len(lesson["objectives"]) == 5
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert lesson["source"]["printed_pages"] == [16]
+    assert "C(n,k)" in lesson["sections"][3]["paragraphs"][0]
+    assert lesson["next_lesson"].startswith("杨辉三角")
 
 
 def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
@@ -1468,8 +1485,6 @@ def test_floor_mod_lesson_covers_negative_division_and_modulo():
     assert lesson["sections"][2]["output"] == "3"
     assert lesson["sections"][4]["output"] == "-3"
     assert lesson["next_lesson"].startswith("最大公约数")
-
-
 
 
 def test_linear_sieve_lesson_covers_unique_composite_marking():
