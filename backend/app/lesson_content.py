@@ -21,8 +21,8 @@ from app.lesson_content_nested_loops import NESTED_LOOP_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
 from app.lesson_content_parameters import PARAMETER_LESSONS
 from app.lesson_content_pointers import POINTER_LESSONS
-from app.lesson_content_queue import QUEUE_LESSONS
 from app.lesson_content_program_design import PROGRAM_DESIGN_LESSONS
+from app.lesson_content_queue import QUEUE_LESSONS
 from app.lesson_content_recursion import RECURSION_LESSONS
 from app.lesson_content_references import REFERENCE_LESSONS
 from app.lesson_content_scope import SCOPE_LESSONS
