@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -87,7 +87,6 @@ def _provision(
 def create_teacher(
     payload: AccountCreateRequest,
     request: Request,
-    response: Response,
     db: Annotated[Session, Depends(get_db)],
     _admin: Annotated[User, Depends(require_roles("admin"))],
 ) -> AccountResponse:
