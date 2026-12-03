@@ -10,9 +10,11 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 1
+    assert len(lessons) == 2
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
+    assert lessons[1]["id"] == "beginner.cpp.constants_variables.lesson-01"
+    assert lessons[1]["knowledge_point_id"] == "beginner.cpp.constants_variables"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -49,7 +51,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 1
+        assert len(list_response.json()["items"]) == 2
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
