@@ -40,6 +40,7 @@ from app.lesson_content_math_functions import MATH_FUNCTION_LESSONS
 from app.lesson_content_multidimensional_arrays import MULTIDIMENSIONAL_ARRAY_LESSONS
 from app.lesson_content_nested_loops import NESTED_LOOP_LESSONS
 from app.lesson_content_networks import NETWORK_LESSONS
+from app.lesson_content_numeric import NUMERIC_LESSONS
 from app.lesson_content_noi_history import NOI_HISTORY_LESSONS
 from app.lesson_content_operating_systems import OPERATING_SYSTEM_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
@@ -296,6 +297,7 @@ LESSONS.extend(DIVIDE_CONQUER_LESSONS)
 LESSONS.extend(BINARY_SEARCH_LESSONS)
 LESSONS.extend(PREFIX_SUM_LESSONS)
 LESSONS.extend(DIFFERENCE_LESSONS)
+LESSONS.extend(NUMERIC_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
