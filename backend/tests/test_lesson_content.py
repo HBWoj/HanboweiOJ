@@ -381,7 +381,7 @@ def test_binary_search_lesson_covers_sorted_range_and_boundaries():
     assert lesson["source"]["printed_pages"] == [14]
     assert "left = mid + 1" in lesson["sections"][2]["code"]
     assert "right = mid" in lesson["sections"][2]["code"]
-    assert lesson["next_lesson"].startswith("前缀和")
+    assert lesson["next_lesson"].startswith("倍增思想")
 
 
 def test_prefix_sum_lesson_covers_build_and_range_query():
@@ -413,7 +413,7 @@ def test_difference_lesson_covers_two_boundary_updates():
     assert "diff[l] 增加 x" in lesson["sections"][1]["paragraphs"][1]
     assert "diff[r+1] 减少 x" in lesson["sections"][1]["paragraphs"][1]
     assert lesson["sections"][2]["output"] == "2 3 3 -1 1"
-    assert lesson["next_lesson"].startswith("数值算法")
+    assert lesson["next_lesson"].startswith("整数数值处理")
 
 
 def test_numeric_lesson_covers_digit_processing_and_integer_ranges():
