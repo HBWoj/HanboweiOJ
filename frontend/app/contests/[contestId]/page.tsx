@@ -110,23 +110,62 @@ export default function ContestDetailPage() {
 
   useEffect(() => {
     let active = true;
-    loadContestData()
-      .catch((caught: unknown) => {
+    async function load() {
+      try {
+        const [contests, currentUser] = await Promise.all([
+          apiRequest<Contest[]>("/api/v1/contests"),
+          apiRequest<CurrentUser>("/api/v1/auth/me"),
+        ]);
+        const current = contests.find((item) => item.id === contestId);
+        if (!current) throw new Error("比赛不存在，或你没有查看权限。");
         if (active) {
-          if (caught instanceof Error && caught.message.includes("登录状态")) {
-            router.replace("/login");
-          } else {
-            setError(caught instanceof Error ? caught.message : "比赛暂时无法打开。");
-          }
+          setContest(current);
+          setUser(currentUser);
         }
-      })
-      .finally(() => {
+
+        let rows: Standing[] = [];
+        let hasRegistered = false;
+        try {
+          rows = await apiRequest<Standing[]>(`/api/v1/contests/${contestId}/leaderboard`);
+          hasRegistered = true;
+        } catch {
+          // An unregistered student cannot see the scoreboard.
+        }
+        if (active) {
+          setStandings(rows);
+          setRegistered(hasRegistered);
+        }
+
+        let items: ContestProblem[] = [];
+        let message = "";
+        try {
+          items = await apiRequest<ContestProblem[]>(`/api/v1/contests/${contestId}/problems`);
+        } catch (caught) {
+          message =
+            caught instanceof Error && caught.message.includes("not available")
+              ? "比赛开始后，题目和题面会自动开放。"
+              : "报名成功后，比赛开始时即可查看题目。";
+        }
+        if (active) {
+          setProblems(items);
+          setProblemNotice(message);
+        }
+      } catch (caught) {
+        if (!active) return;
+        if (caught instanceof Error && caught.message.includes("登录状态")) {
+          router.replace("/login");
+        } else {
+          setError(caught instanceof Error ? caught.message : "比赛暂时无法打开。");
+        }
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    }
+    void load();
     return () => {
       active = false;
     };
-  }, [loadContestData, router]);
+  }, [contestId, router]);
 
   async function handleRegister() {
     setError("");
