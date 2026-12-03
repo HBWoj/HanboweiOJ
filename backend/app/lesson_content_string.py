@@ -44,6 +44,7 @@ STRING_LESSONS = [
                     "使用 string 前需要包含头文件 <string>。下面使用 std::string 写出完整类型名称，帮助理解它属于标准命名空间 std。",
                     "字符串变量可以像普通变量一样赋值和输出。",
                 ],
+                "code": "#include <iostream>\n#include <string>\n\nint main() {\n    std::string name = std::string(1, 'A') + 'l' + 'i' + 'c' + 'e';\n    std::cout << name << '\\n';\n    return 0;\n}",
                 "input": "",
                 "output": "Alice",
             },
