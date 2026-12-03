@@ -33,7 +33,7 @@ MATH_FUNCTION_LESSONS = [
             "输入两个整数，使用 abs 计算它们差的绝对值。",
             "输入一个非负实数，分别输出它的 floor、ceil 和 round 结果，并比较差异。",
         ],
-        "next_lesson": "结构化程序设计：把顺序、选择和循环组合成清晰的程序步骤。",
+        "next_lesson": "分支结构：使用 if、else if 和 else 处理多种情况及多条执行语句。",
         "sections": [
             {
                 "heading": "一、数学函数和 cmath 头文件",
