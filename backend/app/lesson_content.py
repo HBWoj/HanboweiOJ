@@ -15,6 +15,7 @@ from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
 from app.lesson_content_char_arrays import CHAR_ARRAY_LESSONS
 from app.lesson_content_complexity import COMPLEXITY_LESSONS
 from app.lesson_content_computer_architecture import COMPUTER_ARCHITECTURE_LESSONS
+from app.lesson_content_combinatorics import COMBINATORICS_LESSONS
 from app.lesson_content_computer_history import COMPUTER_HISTORY_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
@@ -312,6 +313,7 @@ LESSONS.extend(NUMBER_THEORY_LESSONS)
 LESSONS.extend(FLOOR_MOD_LESSONS)
 LESSONS.extend(GCD_LESSONS)
 LESSONS.extend(SIEVE_LESSONS)
+LESSONS.extend(COMBINATORICS_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
