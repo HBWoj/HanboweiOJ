@@ -1,3 +1,6 @@
+import shutil
+import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -107,4 +110,42 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     assert len(lesson["mastery_check"]) == 7
     assert "static_cast<double>(a)" in lesson["sections"][4]["code"]
     assert "setprecision(2)" in lesson["sections"][5]["code"]
+
+def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
+    compiler = shutil.which("g++")
+    if compiler is None:
+        import pytest
+
+        pytest.skip("g++ is not installed in this environment")
+
+    for lesson_summary in list_lessons("beginner"):
+        lesson = get_lesson(lesson_summary["id"])
+        assert lesson is not None
+        for index, section in enumerate(lesson["sections"]):
+            code = section.get("code")
+            if not code:
+                continue
+
+            source_path = tmp_path / f"{lesson['id'].replace('.', '_')}_{index}.cpp"
+            binary_path = source_path.with_suffix("")
+            source_path.write_text(code, encoding="utf-8")
+            result = subprocess.run(
+                [
+                    compiler,
+                    "-std=c++17",
+                    "-Wall",
+                    "-Wextra",
+                    "-pedantic",
+                    str(source_path),
+                    "-o",
+                    str(binary_path),
+                ],
+                capture_output=True,
+                check=False,
+                text=True,
+            )
+            assert result.returncode == 0, (
+                f"{lesson['title']} / {section['heading']} failed to compile:\\n"
+                f"{result.stderr}"
+            )
 
