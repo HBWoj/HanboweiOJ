@@ -42,6 +42,7 @@ class ContestStanding:
 def calculate_oi_standings(
     submissions: Iterable[ScoringSubmission],
     problem_max_scores: dict[str, int],
+    participant_ids: set[str] | None = None,
 ) -> list[ContestStanding]:
     """Sum each contestant's best score per problem; equal scores share a rank."""
     for problem_id, maximum in problem_max_scores.items():
@@ -49,7 +50,7 @@ def calculate_oi_standings(
             raise ValueError("every problem needs a positive maximum score")
 
     best: dict[tuple[str, str], int] = {}
-    contestants: set[str] = set()
+    contestants: set[str] = set(participant_ids or ())
     for attempt in submissions:
         if attempt.problem_id not in problem_max_scores:
             continue
@@ -92,13 +93,14 @@ def calculate_acm_standings(
     submissions: Iterable[ScoringSubmission],
     problem_ids: set[str],
     penalty_minutes: int = 20,
+    participant_ids: set[str] | None = None,
 ) -> list[ContestStanding]:
     """Rank by solved count, then accepted-time plus pre-AC wrong-attempt penalties."""
     if penalty_minutes < 0:
         raise ValueError("penalty_minutes cannot be negative")
 
     attempts_by_user_problem: dict[tuple[str, str], list[ScoringSubmission]] = defaultdict(list)
-    contestants: set[str] = set()
+    contestants: set[str] = set(participant_ids or ())
     for attempt in submissions:
         if attempt.problem_id not in problem_ids:
             continue
