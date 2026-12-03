@@ -107,7 +107,6 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[44]["knowledge_point_id"] == "beginner.algorithm.sorting"
 
 
-
 def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
     for summary in list_lessons("beginner"):
         lesson = get_lesson(summary["id"])
@@ -128,6 +127,7 @@ def test_input_output_lesson_points_to_identifiers_lesson():
 
     assert lesson is not None
     assert lesson["next_lesson"].startswith("标识符与表达式")
+
 
 def test_lesson_contains_complete_teaching_sections():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
