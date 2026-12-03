@@ -13,9 +13,9 @@ from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_brute_force import BRUTE_FORCE_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
 from app.lesson_content_char_arrays import CHAR_ARRAY_LESSONS
+from app.lesson_content_combinatorics import COMBINATORICS_LESSONS
 from app.lesson_content_complexity import COMPLEXITY_LESSONS
 from app.lesson_content_computer_architecture import COMPUTER_ARCHITECTURE_LESSONS
-from app.lesson_content_combinatorics import COMBINATORICS_LESSONS
 from app.lesson_content_computer_history import COMPUTER_HISTORY_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
