@@ -14,7 +14,7 @@ from app.domain_models import (
     Problem,
     ProblemVersion,
     Submission,
-    TestPackage,
+    TestPackage as ProblemTestPackage,
 )
 from app.models import User, UserRole
 
@@ -57,7 +57,7 @@ def test_problem_version_and_test_package_keep_only_restricted_storage_reference
         )
         session.add(version)
         session.flush()
-        package = TestPackage(
+        package = ProblemTestPackage(
             problem_version_id=version.id,
             storage_key="restricted/problems/array-sum/v1",
             sha256="a" * 64,
@@ -186,7 +186,7 @@ def test_test_package_hash_must_be_sha256_length():
         session.add(version)
         session.flush()
         session.add(
-            TestPackage(
+            ProblemTestPackage(
                 problem_version_id=version.id,
                 storage_key="restricted/hash-check/v1",
                 sha256="not-a-hash",
