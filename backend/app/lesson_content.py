@@ -50,151 +50,155 @@ from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
-LESSONS = COMPUTER_ARCHITECTURE_LESSONS + OPERATING_SYSTEM_LESSONS + NETWORK_LESSONS + [
-    {
-        "id": "beginner.cpp.input_output.lesson-01",
-        "knowledge_point_id": "beginner.cpp.input_output",
-        "title": "C++ 的输入与输出",
-        "stage": "beginner",
-        "difficulty": 1,
-        "duration_minutes": 45,
-        "source": {
-            "syllabus": "CCF-NOI-2025",
-            "printed_pages": [10],
-            "knowledge": "C++程序设计：程序基本语句中的 cin、scanf、cout、printf 等输入输出语句。",
-        },
-        "status": "published",
-        "version": 1,
-        "audience": "小学高年级及零基础初学者",
-        "prerequisites": [
-            "认识 C++ 程序由代码组成。",
-            "知道程序需要编译后才能运行。",
-        ],
-        "objectives": [
-            "知道输入是把数据交给程序，输出是让程序显示结果。",
-            "能使用 cin 读取整数，使用 cout 输出文字和变量。",
-            "能根据题目给出的输入格式读取数据，并按要求输出结果。",
-            "养成不随意增加提示语、空格和多余文字的习惯。",
-        ],
-        "core_idea": "输入把数据交给程序，输出把处理结果交给评测系统或使用者；竞赛程序必须按题目规定读取和输出。",
-        "classroom_exercises": [
-            "不看示例，写出读取两个整数并输出它们乘积的程序。",
-            "把两个输入数分别放在同一行和不同行，验证 cin 都能正确读取。",
-        ],
-        "next_lesson": "标识符与表达式：学习变量名、关键字、常量、表达式及运算优先级。",
-        "sections": [
-            {
-                "heading": "一、先理解输入和输出",
-                "paragraphs": [
-                    "把程序想象成一台会按照步骤工作的机器。输入是把原材料交给机器，处理是机器内部的计算，输出是机器交出的结果。",
-                    "例如，题目给出两个整数 3 和 5，要求计算它们的和。程序先读入 3 和 5，再计算 3+5，最后输出 8。",
-                    "在信息学竞赛中，输入和输出通常通过标准输入、标准输出完成。题目会明确告诉我们输入几项数据、每项数据是什么，以及结果应该怎样输出。",
-                ],
+LESSONS = (
+    COMPUTER_ARCHITECTURE_LESSONS
+    + OPERATING_SYSTEM_LESSONS
+    + NETWORK_LESSONS
+    + [
+        {
+            "id": "beginner.cpp.input_output.lesson-01",
+            "knowledge_point_id": "beginner.cpp.input_output",
+            "title": "C++ 的输入与输出",
+            "stage": "beginner",
+            "difficulty": 1,
+            "duration_minutes": 45,
+            "source": {
+                "syllabus": "CCF-NOI-2025",
+                "printed_pages": [10],
+                "knowledge": "C++程序设计：程序基本语句中的 cin、scanf、cout、printf 等输入输出语句。",
             },
-            {
-                "heading": "二、使用 cin 读取数据",
-                "paragraphs": [
-                    "cin 是 C++ 提供的标准输入流对象。使用它读取数据时，通常写成 cin >> 变量名;。",
-                    "符号 >> 表示把输入的数据放进右边的变量。输入数据之间通常用空格或换行分隔，读取整数时这两种分隔方式都可以。",
-                    "变量必须先定义，才能接收输入。变量类型要与题目数据范围相匹配。",
-                ],
-                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int age;              // 定义一个整数变量\n    cin >> age;           // 读取一个整数，保存到 age\n    cout << age << '\\n';    // 输出 age 的值并换行\n    return 0;\n}",
-                "code_note": "示例中的换行写法在实际 C++ 代码中是 cout << age << '\\n';。代码区展示时请保留字符常量中的反斜杠。",
-            },
-            {
-                "heading": "三、使用 cout 输出结果",
-                "paragraphs": [
-                    "cout 是 C++ 的标准输出流对象。使用 << 把要显示的内容送到输出位置。",
-                    '输出文字时要用英文双引号括起来；输出变量时直接写变量名，不要加引号。比如 cout << "age" 输出的是单词 age，而 cout << age 输出的是变量里保存的数值。',
-                    "endl 可以换行；\\n 也可以表示换行。竞赛程序通常使用 \\n，写法简洁。",
-                ],
-                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a = 3;\n    int b = 5;\n    cout << a + b << '\\n';  // 输出计算结果 8\n    cout << \"Hello C++\" << '\\n';  // 输出一行文字\n    return 0;\n}",
-            },
-            {
-                "heading": "四、完整例题：计算两个整数的和",
-                "paragraphs": [
-                    "题目：输入两个整数 a 和 b，输出它们的和。",
-                    "分析：需要两个整数变量保存输入；使用 cin 读取两个数；用 a+b 计算；最后用 cout 输出结果。",
-                    "注意：输入语句 cin >> a >> b; 可以连续读取两个数据。即使两个数分别写在两行，程序也能正确读取。",
-                ],
-                "input": "3 5",
-                "output": "8",
-                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;                 // 定义两个整数变量\n    cin >> a >> b;            // 依次读取两个整数\n    cout << a + b << '\\n';  // 输出它们的和\n    return 0;                 // 程序正常结束\n}",
-            },
-            {
-                "heading": "五、竞赛输出格式要特别认真",
-                "paragraphs": [
-                    "在线评测会比较程序输出与标准答案。题目要求输出一个数字，就只输出这个数字，不要额外输出“请输入两个数”或“答案是”等提示语。",
-                    "题目要求每个结果占一行，就要正确换行。不要多输出无关空格、解释文字或调试信息。",
-                    "读题时用笔标出输入项、输出项、数据范围和格式要求，写完后用样例亲自检查。",
-                ],
-            },
-        ],
-        "common_mistakes": [
-            {
-                "mistake": "把变量名放进双引号里输出。",
-                "why": "双引号表示普通文字，不表示变量。",
-                "fix": '输出变量写 cout << age;；输出单词 age 才写 cout << "age";。',
-            },
-            {
-                "mistake": "忘记在输入输出语句末尾写分号。",
-                "why": "分号表示一条 C++ 语句结束。",
-                "fix": "检查每条语句结尾，尤其是 cin 和 cout 语句。",
-            },
-            {
-                "mistake": "在竞赛答案前面添加提示文字。",
-                "why": "评测要求输出内容与题目格式一致，多余文字会导致答案错误。",
-                "fix": "严格按照题目输出要求作答。",
-            },
-            {
-                "mistake": "把两个输入数据当成必须分两行输入。",
-                "why": "cin 会自动跳过常见空白字符，空格和换行都可以分隔整数。",
-                "fix": "按题目读取顺序写 cin >> a >> b;。",
-            },
-        ],
-        "exercises": [
-            {
-                "id": "lesson01-ex1",
-                "level": "基础",
-                "prompt": "输入一个整数 n，原样输出 n。",
-                "input": "2026",
-                "output": "2026",
-                "hint": "定义一个 int 变量，用 cin 读入，再用 cout 输出。",
-            },
-            {
-                "id": "lesson01-ex2",
-                "level": "基础",
-                "prompt": "输入两个整数，输出它们的和。",
-                "input": "12 30",
-                "output": "42",
-                "hint": "先读取两个变量，再输出两个变量相加的结果。",
-            },
-            {
-                "id": "lesson01-ex3",
-                "level": "提高一点",
-                "prompt": "输入长方形的长和宽（均为整数），输出长方形的面积。",
-                "input": "7 4",
-                "output": "28",
-                "hint": "面积等于长乘宽；先确认题目给出的数据范围，再选择合适的整数类型。",
-            },
-        ],
-        "summary": [
-            "cin 用来读取输入，常见写法是 cin >> 变量;",
-            "cout 用来输出内容，常见写法是 cout << 内容;",
-            "多个数据可以连续读取，空格和换行都能分隔数据。",
-            "竞赛输出必须严格符合题目要求，不添加多余提示语。",
-        ],
-        "mastery_check": [
-            "我能说清楚输入、处理、输出分别是什么意思。",
-            "我能独立写出 cin >> a >> b;。",
-            "我能区分输出变量和输出带引号的文字。",
-            "我能根据题目要求输出正确结果，不添加多余文字。",
-        ],
-        "luogu_problems": [],
-        "teacher_note": "首发内容未绑定洛谷题号，避免在题目未核验前提供错误题号。教师可在题库中审核匹配题后再补充。",
-    }
-]
-
+            "status": "published",
+            "version": 1,
+            "audience": "小学高年级及零基础初学者",
+            "prerequisites": [
+                "认识 C++ 程序由代码组成。",
+                "知道程序需要编译后才能运行。",
+            ],
+            "objectives": [
+                "知道输入是把数据交给程序，输出是让程序显示结果。",
+                "能使用 cin 读取整数，使用 cout 输出文字和变量。",
+                "能根据题目给出的输入格式读取数据，并按要求输出结果。",
+                "养成不随意增加提示语、空格和多余文字的习惯。",
+            ],
+            "core_idea": "输入把数据交给程序，输出把处理结果交给评测系统或使用者；竞赛程序必须按题目规定读取和输出。",
+            "classroom_exercises": [
+                "不看示例，写出读取两个整数并输出它们乘积的程序。",
+                "把两个输入数分别放在同一行和不同行，验证 cin 都能正确读取。",
+            ],
+            "next_lesson": "标识符与表达式：学习变量名、关键字、常量、表达式及运算优先级。",
+            "sections": [
+                {
+                    "heading": "一、先理解输入和输出",
+                    "paragraphs": [
+                        "把程序想象成一台会按照步骤工作的机器。输入是把原材料交给机器，处理是机器内部的计算，输出是机器交出的结果。",
+                        "例如，题目给出两个整数 3 和 5，要求计算它们的和。程序先读入 3 和 5，再计算 3+5，最后输出 8。",
+                        "在信息学竞赛中，输入和输出通常通过标准输入、标准输出完成。题目会明确告诉我们输入几项数据、每项数据是什么，以及结果应该怎样输出。",
+                    ],
+                },
+                {
+                    "heading": "二、使用 cin 读取数据",
+                    "paragraphs": [
+                        "cin 是 C++ 提供的标准输入流对象。使用它读取数据时，通常写成 cin >> 变量名;。",
+                        "符号 >> 表示把输入的数据放进右边的变量。输入数据之间通常用空格或换行分隔，读取整数时这两种分隔方式都可以。",
+                        "变量必须先定义，才能接收输入。变量类型要与题目数据范围相匹配。",
+                    ],
+                    "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int age;              // 定义一个整数变量\n    cin >> age;           // 读取一个整数，保存到 age\n    cout << age << '\\n';    // 输出 age 的值并换行\n    return 0;\n}",
+                    "code_note": "示例中的换行写法在实际 C++ 代码中是 cout << age << '\\n';。代码区展示时请保留字符常量中的反斜杠。",
+                },
+                {
+                    "heading": "三、使用 cout 输出结果",
+                    "paragraphs": [
+                        "cout 是 C++ 的标准输出流对象。使用 << 把要显示的内容送到输出位置。",
+                        '输出文字时要用英文双引号括起来；输出变量时直接写变量名，不要加引号。比如 cout << "age" 输出的是单词 age，而 cout << age 输出的是变量里保存的数值。',
+                        "endl 可以换行；\\n 也可以表示换行。竞赛程序通常使用 \\n，写法简洁。",
+                    ],
+                    "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a = 3;\n    int b = 5;\n    cout << a + b << '\\n';  // 输出计算结果 8\n    cout << \"Hello C++\" << '\\n';  // 输出一行文字\n    return 0;\n}",
+                },
+                {
+                    "heading": "四、完整例题：计算两个整数的和",
+                    "paragraphs": [
+                        "题目：输入两个整数 a 和 b，输出它们的和。",
+                        "分析：需要两个整数变量保存输入；使用 cin 读取两个数；用 a+b 计算；最后用 cout 输出结果。",
+                        "注意：输入语句 cin >> a >> b; 可以连续读取两个数据。即使两个数分别写在两行，程序也能正确读取。",
+                    ],
+                    "input": "3 5",
+                    "output": "8",
+                    "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;                 // 定义两个整数变量\n    cin >> a >> b;            // 依次读取两个整数\n    cout << a + b << '\\n';  // 输出它们的和\n    return 0;                 // 程序正常结束\n}",
+                },
+                {
+                    "heading": "五、竞赛输出格式要特别认真",
+                    "paragraphs": [
+                        "在线评测会比较程序输出与标准答案。题目要求输出一个数字，就只输出这个数字，不要额外输出“请输入两个数”或“答案是”等提示语。",
+                        "题目要求每个结果占一行，就要正确换行。不要多输出无关空格、解释文字或调试信息。",
+                        "读题时用笔标出输入项、输出项、数据范围和格式要求，写完后用样例亲自检查。",
+                    ],
+                },
+            ],
+            "common_mistakes": [
+                {
+                    "mistake": "把变量名放进双引号里输出。",
+                    "why": "双引号表示普通文字，不表示变量。",
+                    "fix": '输出变量写 cout << age;；输出单词 age 才写 cout << "age";。',
+                },
+                {
+                    "mistake": "忘记在输入输出语句末尾写分号。",
+                    "why": "分号表示一条 C++ 语句结束。",
+                    "fix": "检查每条语句结尾，尤其是 cin 和 cout 语句。",
+                },
+                {
+                    "mistake": "在竞赛答案前面添加提示文字。",
+                    "why": "评测要求输出内容与题目格式一致，多余文字会导致答案错误。",
+                    "fix": "严格按照题目输出要求作答。",
+                },
+                {
+                    "mistake": "把两个输入数据当成必须分两行输入。",
+                    "why": "cin 会自动跳过常见空白字符，空格和换行都可以分隔整数。",
+                    "fix": "按题目读取顺序写 cin >> a >> b;。",
+                },
+            ],
+            "exercises": [
+                {
+                    "id": "lesson01-ex1",
+                    "level": "基础",
+                    "prompt": "输入一个整数 n，原样输出 n。",
+                    "input": "2026",
+                    "output": "2026",
+                    "hint": "定义一个 int 变量，用 cin 读入，再用 cout 输出。",
+                },
+                {
+                    "id": "lesson01-ex2",
+                    "level": "基础",
+                    "prompt": "输入两个整数，输出它们的和。",
+                    "input": "12 30",
+                    "output": "42",
+                    "hint": "先读取两个变量，再输出两个变量相加的结果。",
+                },
+                {
+                    "id": "lesson01-ex3",
+                    "level": "提高一点",
+                    "prompt": "输入长方形的长和宽（均为整数），输出长方形的面积。",
+                    "input": "7 4",
+                    "output": "28",
+                    "hint": "面积等于长乘宽；先确认题目给出的数据范围，再选择合适的整数类型。",
+                },
+            ],
+            "summary": [
+                "cin 用来读取输入，常见写法是 cin >> 变量;",
+                "cout 用来输出内容，常见写法是 cout << 内容;",
+                "多个数据可以连续读取，空格和换行都能分隔数据。",
+                "竞赛输出必须严格符合题目要求，不添加多余提示语。",
+            ],
+            "mastery_check": [
+                "我能说清楚输入、处理、输出分别是什么意思。",
+                "我能独立写出 cin >> a >> b;。",
+                "我能区分输出变量和输出带引号的文字。",
+                "我能根据题目要求输出正确结果，不添加多余文字。",
+            ],
+            "luogu_problems": [],
+            "teacher_note": "首发内容未绑定洛谷题号，避免在题目未核验前提供错误题号。教师可在题库中审核匹配题后再补充。",
+        }
+    ]
+)
 
 
 # Keep the learner-facing sequence aligned with prerequisite progression:
