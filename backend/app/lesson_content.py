@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from app.lesson_content_arrays import ARRAY_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
+from app.lesson_content_bitwise import BITWISE_LESSONS
 from app.lesson_content_binary_tree import BINARY_TREE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
@@ -202,6 +203,7 @@ LESSONS.extend(BUILD_DEBUG_LESSONS)
 LESSONS.extend(OPERATOR_LESSONS)
 LESSONS.extend(INCREMENT_LESSONS)
 LESSONS.extend(CONDITIONAL_LESSONS)
+LESSONS.extend(BITWISE_LESSONS)
 LESSONS.extend(BRANCH_LESSONS)
 LESSONS.extend(LOOP_LESSONS)
 LESSONS.extend(NESTED_LOOP_LESSONS)
