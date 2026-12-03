@@ -7,6 +7,7 @@ from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
+from app.lesson_content_increment import INCREMENT_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
 LESSONS = [
@@ -164,6 +165,7 @@ LESSONS.extend(BASIC_TYPE_LESSONS)
 LESSONS.extend(HEADER_NAMESPACE_LESSONS)
 LESSONS.extend(BUILD_DEBUG_LESSONS)
 LESSONS.extend(OPERATOR_LESSONS)
+LESSONS.extend(INCREMENT_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
