@@ -24,6 +24,7 @@ from app.lesson_content_doubling import DOUBLING_LESSONS
 from app.lesson_content_dp_intro import DP_INTRO_LESSONS
 from app.lesson_content_dp_one_dimensional import DP_ONE_DIMENSIONAL_LESSONS
 from app.lesson_content_file_management import FILE_MANAGEMENT_LESSONS
+from app.lesson_content_floor_mod import FLOOR_MOD_LESSONS
 from app.lesson_content_files import FILE_IO_LESSONS
 from app.lesson_content_flood_fill import FLOOD_FILL_LESSONS
 from app.lesson_content_flowcharts import FLOWCHART_LESSONS
@@ -307,6 +308,7 @@ LESSONS.extend(NUMERIC_LESSONS)
 LESSONS.extend(NUMBER_SYSTEM_LESSONS)
 LESSONS.extend(ALGEBRA_GEOMETRY_LESSONS)
 LESSONS.extend(NUMBER_THEORY_LESSONS)
+LESSONS.extend(FLOOR_MOD_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
