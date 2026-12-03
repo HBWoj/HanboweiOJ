@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { useState } from "react";\nimport type { FormEvent } from "react";
 
 import { apiRequest, getCsrfToken, type CurrentUser } from "../../lib/api";
 
