@@ -10,7 +10,7 @@ IDENTIFIER_LESSONS = [
         "duration_minutes": 50,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [],
+            "printed_pages": [10],
             "knowledge": "C++基础：关键字、标识符、常量、变量、字符串和表达式。",
         },
         "status": "published",
