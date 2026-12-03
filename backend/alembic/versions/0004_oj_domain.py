@@ -8,7 +8,6 @@ domain tables. Existing account/session tables are deliberately excluded.
 """
 
 from alembic import op
-
 from app import (
     domain_models,  # noqa: F401 - register domain metadata
     models,  # noqa: F401 - register user foreign-key target
