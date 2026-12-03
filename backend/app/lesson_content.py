@@ -11,6 +11,7 @@ from app.lesson_content_char_arrays import CHAR_ARRAY_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
 from app.lesson_content_files import FILE_IO_LESSONS
+from app.lesson_content_flood_fill import FLOOD_FILL_LESSONS
 from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_functions import FUNCTION_LESSONS
 from app.lesson_content_graphs import GRAPH_LESSONS
@@ -227,6 +228,7 @@ LESSONS.extend(TREE_TRAVERSAL_LESSONS)
 LESSONS.extend(SPECIAL_TREE_LESSONS)
 LESSONS.extend(GRAPH_LESSONS)
 LESSONS.extend(GRAPH_TRAVERSAL_LESSONS)
+LESSONS.extend(FLOOD_FILL_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
