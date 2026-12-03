@@ -10,7 +10,7 @@ VARIABLE_LESSONS = [
         "duration_minutes": 50,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [],
+            "printed_pages": [10],
             "knowledge": "认识关键字、标识符、常量和变量；掌握变量与常量的基本定义和使用。",
         },
         "status": "published",
