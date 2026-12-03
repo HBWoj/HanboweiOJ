@@ -1,4 +1,3 @@
-import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -16,9 +15,8 @@ from app.domain_models import (
     ProblemVersion,
     Submission,
     TestPackage,
-    UserRole,
 )
-from app.models import User
+from app.models import User, UserRole
 
 
 def make_engine():
