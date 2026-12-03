@@ -55,6 +55,18 @@ class ContestCreateRequest(BaseModel):
     scoring_config: dict = Field(default_factory=dict)
 
 
+class ContestParticipantCreateRequest(BaseModel):
+    student_id: UUID
+
+
+class ContestParticipantSummary(BaseModel):
+    user_id: UUID
+    display_name: str
+    username: str
+    status: str
+    registered_at: datetime
+
+
 class ContestProblemCreateRequest(BaseModel):
     problem_version_id: UUID
     display_order: int = Field(ge=1, le=500)
@@ -288,15 +300,23 @@ def list_contests(
     elif actor.role == "teacher":
         query = query.where((Contest.is_public.is_(True)) | (Contest.created_by == actor.id))
     else:
+        visible_statuses = [
+            ContestStatus.SCHEDULED.value,
+            ContestStatus.RUNNING.value,
+            ContestStatus.ENDED.value,
+        ]
+        invited_contests = select(ContestParticipant.contest_id).where(
+            ContestParticipant.user_id == actor.id,
+            ContestParticipant.status == "registered",
+        )
         query = query.where(
-            Contest.is_public.is_(True),
-            Contest.status.in_(
-                [
-                    ContestStatus.SCHEDULED.value,
-                    ContestStatus.RUNNING.value,
-                    ContestStatus.ENDED.value,
-                ]
-            ),
+            or_(
+                and_(
+                    Contest.is_public.is_(True),
+                    Contest.status.in_(visible_statuses),
+                ),
+                Contest.id.in_(invited_contests),
+            )
         )
     now = _now()
     return [
@@ -522,4 +542,79 @@ def list_contest_problems(
             memory_limit_mb=version.memory_limit_mb,
         )
         for item, version, problem in rows
+    ]
+
+
+@router.post(
+    "/{contest_id}/participants",
+    response_model=ContestParticipantSummary,
+    status_code=status.HTTP_201_CREATED,
+)
+def invite_contest_participant(
+    contest_id: UUID,
+    payload: ContestParticipantCreateRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> ContestParticipantSummary:
+    _require_origin_and_csrf(request)
+    contest = _owned_contest(db, contest_id, actor)
+    if contest.status not in {ContestStatus.DRAFT.value, ContestStatus.SCHEDULED.value}:
+        raise HTTPException(status_code=409, detail="Participants are locked after contest start.")
+    student = db.get(User, payload.student_id)
+    if student is None or student.role != "student" or not student.is_active:
+        raise HTTPException(status_code=404, detail="Student not found.")
+
+    participant = db.scalar(
+        select(ContestParticipant).where(
+            ContestParticipant.contest_id == contest.id,
+            ContestParticipant.user_id == student.id,
+        )
+    )
+    if participant is None:
+        participant = ContestParticipant(
+            contest_id=contest.id,
+            user_id=student.id,
+            status="registered",
+        )
+        db.add(participant)
+    else:
+        participant.status = "registered"
+        participant.registered_at = _now()
+    db.commit()
+    db.refresh(participant)
+    return ContestParticipantSummary(
+        user_id=student.id,
+        display_name=student.display_name,
+        username=student.username,
+        status=participant.status,
+        registered_at=participant.registered_at,
+    )
+
+
+@router.get(
+    "/{contest_id}/participants",
+    response_model=list[ContestParticipantSummary],
+)
+def list_contest_participants(
+    contest_id: UUID,
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[ContestParticipantSummary]:
+    contest = _owned_contest(db, contest_id, actor)
+    rows = db.execute(
+        select(ContestParticipant, User)
+        .join(User, ContestParticipant.user_id == User.id)
+        .where(ContestParticipant.contest_id == contest.id)
+        .order_by(ContestParticipant.registered_at, User.username)
+    ).all()
+    return [
+        ContestParticipantSummary(
+            user_id=user.id,
+            display_name=user.display_name,
+            username=user.username,
+            status=participant.status,
+            registered_at=participant.registered_at,
+        )
+        for participant, user in rows
     ]
