@@ -180,7 +180,7 @@ def test_build_debug_lesson_covers_error_types_and_workflow():
     assert len(lesson["objectives"]) == 5
     assert lesson["core_idea"]
     assert len(lesson["classroom_exercises"]) == 2
-    assert lesson["next_lesson"]
+    assert lesson["next_lesson"].startswith("基本运算符")
     assert len(lesson["sections"]) == 6
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
