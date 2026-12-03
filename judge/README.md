@@ -7,6 +7,7 @@
 - 数据库持久化评测任务 outbox，避免提交记录写入成功但队列消息丢失。
 - Worker 使用 `SELECT ... FOR UPDATE SKIP LOCKED` 领取待处理任务。
 - 每次领取生成独立 claim token；过期 worker 不能完成已被重新领取的任务。
+- 长任务可通过 token 校验的 heartbeat 延长租约，避免仍在运行的任务被误回收。
 - 任务支持有限重试、租约超时恢复和最终 system_error 状态。
 - 提交状态通过条件更新避免多个 worker 重复推进。
 
