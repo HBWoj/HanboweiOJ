@@ -408,7 +408,6 @@ def test_multidimensional_arrays_lesson_covers_rows_columns_and_traversal():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_char_arrays_lesson_covers_terminator_and_bounded_input():
     lesson = get_lesson("beginner.cpp.char_arrays.lesson-01")
 
