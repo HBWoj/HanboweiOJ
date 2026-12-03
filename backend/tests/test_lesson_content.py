@@ -14,7 +14,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 73
+    assert len(lessons) == 74
     assert lessons[0]["id"] == "beginner.computer.architecture.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.computer.architecture"
     assert lessons[1]["id"] == "beginner.computer.operating_systems.lesson-01"
@@ -161,6 +161,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[71]["knowledge_point_id"] == "beginner.math.combinatorics"
     assert lessons[72]["id"] == "beginner.math.pascal.lesson-01"
     assert lessons[72]["knowledge_point_id"] == "beginner.math.pascal"
+    assert lessons[73]["id"] == "beginner.math.ascii.lesson-01"
+    assert lessons[73]["knowledge_point_id"] == "beginner.math.ascii"
 
 
 def test_computer_architecture_lesson_covers_core_components():
@@ -593,7 +595,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 73
+        assert len(list_response.json()["items"]) == 74
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -1519,3 +1521,20 @@ def test_linear_sieve_lesson_covers_unique_composite_marking():
     assert "p > n / i" in lesson["sections"][2]["code"]
     assert lesson["sections"][2]["output"] == "2 3 5 7 11 13 17 19"
     assert lesson["next_lesson"].startswith("组合计数基础")
+
+
+def test_ascii_lesson_covers_character_codes_and_digit_conversion():
+    lesson = get_lesson("beginner.math.ascii.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.math.ascii"
+    assert len(lesson["objectives"]) == 5
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert lesson["source"]["printed_pages"] == [17]
+    assert lesson["sections"][1]["output"] == "65\\n97\\n48"
+    assert lesson["sections"][2]["output"] == "7\\n5"
+    assert lesson["sections"][3]["output"] == "G"
+    assert lesson["next_lesson"].startswith("字符与字符串综合练习")
