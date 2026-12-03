@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+from app.lesson_content_variables import VARIABLE_LESSONS
+
 LESSONS = [
     {
         "id": "beginner.cpp.input_output.lesson-01",
@@ -140,6 +142,9 @@ LESSONS = [
         "teacher_note": "首发内容未绑定洛谷题号，避免在题目未核验前提供错误题号。教师可在题库中审核匹配题后再补充。",
     }
 ]
+
+
+LESSONS.extend(VARIABLE_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
