@@ -24,6 +24,7 @@ from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_functions import FUNCTION_LESSONS
 from app.lesson_content_graphs import GRAPH_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
+from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
@@ -64,6 +65,7 @@ LESSONS = (
     + BITS_BYTES_LESSONS
     + TOOLCHAIN_LESSONS
     + FILE_MANAGEMENT_LESSONS
+    + IDE_LESSONS
     + [
         {
             "id": "beginner.cpp.input_output.lesson-01",
