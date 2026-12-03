@@ -693,7 +693,7 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
             if (
                 section.get("runtime_check", True)
                 and (check_stdout or expected_files)
-                and (sample_input or not needs_input)
+                and (sample_input or not needs_input or section.get("sample_files"))
             ):
                 runtime_dir = tmp_path / f"runtime_{lesson['id'].replace('.', '_')}_{index}"
                 runtime_dir.mkdir()
