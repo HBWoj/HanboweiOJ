@@ -3,6 +3,7 @@
 from copy import deepcopy
 
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
+from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
 LESSONS = [
@@ -153,6 +154,7 @@ LESSONS = [
 
 LESSONS.extend(VARIABLE_LESSONS)
 LESSONS.extend(BASIC_TYPE_LESSONS)
+LESSONS.extend(HEADER_NAMESPACE_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
