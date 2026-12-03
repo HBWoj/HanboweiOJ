@@ -137,6 +137,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[59]["knowledge_point_id"] == "beginner.algorithm.binary_search"
     assert lessons[60]["id"] == "beginner.algorithm.prefix_sum.lesson-01"
     assert lessons[60]["knowledge_point_id"] == "beginner.algorithm.prefix_sum"
+    assert lessons[60]["id"] == "beginner.algorithm.prefix_sum.lesson-01"
+    assert lessons[60]["knowledge_point_id"] == "beginner.algorithm.prefix_sum"
 
 
 def test_computer_architecture_lesson_covers_core_components():
