@@ -521,7 +521,25 @@ def test_pascal_lesson_covers_binomial_recurrence():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [17]
     assert "c[i - 1][j - 1] + c[i - 1][j]" in lesson["sections"][3]["code"]
-    assert lesson["next_lesson"].startswith("算法与数学综合练习")
+    assert lesson["next_lesson"].startswith("ASCII编码")
+
+
+def test_next_lesson_descriptions_match_published_sequence():
+    summaries = list_lessons("beginner")
+
+    for index, summary in enumerate(summaries[:-1]):
+        current = get_lesson(summary["id"])
+        following = get_lesson(summaries[index + 1]["id"])
+
+        assert current is not None
+        assert following is not None
+        expected_title = following["title"].split("：", maxsplit=1)[0]
+        assert current["next_lesson"].startswith(expected_title), (
+            current["id"],
+            current["next_lesson"],
+            following["id"],
+            following["title"],
+        )
 
 
 def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
