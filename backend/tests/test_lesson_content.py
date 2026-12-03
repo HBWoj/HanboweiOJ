@@ -780,7 +780,6 @@ def test_tree_traversal_lesson_covers_pre_in_post_order():
     assert lesson["source"]["printed_pages"] == [12]
 
 
-
 def test_special_trees_lesson_distinguishes_complete_bst_heap_and_huffman():
     lesson = get_lesson("beginner.ds.special_trees.lesson-01")
 
