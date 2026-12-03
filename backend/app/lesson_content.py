@@ -18,6 +18,7 @@ from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
 from app.lesson_content_dp_intro import DP_INTRO_LESSONS
 from app.lesson_content_dp_one_dimensional import DP_ONE_DIMENSIONAL_LESSONS
 from app.lesson_content_files import FILE_IO_LESSONS
+from app.lesson_content_file_management import FILE_MANAGEMENT_LESSONS
 from app.lesson_content_flood_fill import FLOOD_FILL_LESSONS
 from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_functions import FUNCTION_LESSONS
@@ -62,6 +63,7 @@ LESSONS = (
     + NOI_HISTORY_LESSONS
     + BITS_BYTES_LESSONS
     + TOOLCHAIN_LESSONS
+    + FILE_MANAGEMENT_LESSONS
     + [
         {
             "id": "beginner.cpp.input_output.lesson-01",
