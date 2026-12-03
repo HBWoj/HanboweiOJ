@@ -22,6 +22,9 @@ def test_lesson_contains_complete_teaching_sections():
 
     assert lesson is not None
     assert len(lesson["objectives"]) >= 4
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) >= 2
+    assert lesson["next_lesson"]
     assert len(lesson["sections"]) >= 5
     assert len(lesson["common_mistakes"]) >= 4
     assert len(lesson["exercises"]) == 3
@@ -64,6 +67,9 @@ def test_constants_variables_lesson_covers_type_selection_and_scope():
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.cpp.constants_variables"
     assert len(lesson["objectives"]) == 5
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"]
     assert len(lesson["sections"]) == 6
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
