@@ -368,7 +368,6 @@ def test_flowcharts_lesson_covers_algorithm_steps_and_flow_symbols():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_arrays_lesson_covers_indexing_traversal_and_bounds():
     lesson = get_lesson("beginner.cpp.arrays.lesson-01")
 
