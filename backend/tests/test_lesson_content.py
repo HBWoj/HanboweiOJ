@@ -449,7 +449,6 @@ def test_string_lesson_covers_input_length_indexing_and_concatenation():
     assert lesson["source"]["printed_pages"] == [11]
 
 
-
 def test_functions_lesson_covers_definition_call_parameters_and_return():
     lesson = get_lesson("beginner.cpp.functions.lesson-01")
 
