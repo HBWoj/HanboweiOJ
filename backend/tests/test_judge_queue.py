@@ -13,6 +13,7 @@ from app.judge_queue import (
     complete_judge_job,
     fail_judge_job,
     requeue_expired_judge_jobs,
+    renew_judge_job_lease,
 )
 
 
@@ -186,4 +187,40 @@ def test_invalid_retry_policy_is_rejected():
                 error="x",
                 max_attempts=0,
             )
+    engine.dispose()
+
+
+
+def test_heartbeat_extends_lease_and_rejects_old_claim_tokens():
+    engine = setup_database()
+    with Session(engine) as session:
+        _submission, job = create_job(session)
+        session.commit()
+
+        start = datetime.now(UTC)
+        claim = claim_next_judge_job(session, now=start)
+        assert claim is not None
+        session.commit()
+
+        assert renew_judge_job_lease(
+            session,
+            claim.job_id,
+            claim.claim_token,
+            now=start + timedelta(seconds=25),
+        )
+        session.commit()
+
+        recovered = requeue_expired_judge_jobs(
+            session,
+            lease_seconds=30,
+            max_attempts=3,
+            now=start + timedelta(seconds=31),
+        )
+        assert recovered == 0
+        assert not renew_judge_job_lease(
+            session,
+            claim.job_id,
+            uuid.uuid4(),
+            now=start + timedelta(seconds=32),
+        )
     engine.dispose()
