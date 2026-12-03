@@ -489,7 +489,7 @@ def test_sieve_lesson_covers_prime_marking_and_bounds():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [16]
     assert "p * p" in lesson["sections"][2]["code"]
-    assert lesson["next_lesson"].startswith("组合计数")
+    assert lesson["next_lesson"].startswith("线性筛")
 
 
 def test_combinatorics_lesson_covers_counting_and_combinations():
