@@ -29,7 +29,11 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[6]["id"] == "beginner.cpp.operators.lesson-01"
     assert lessons[6]["knowledge_point_id"] == "beginner.cpp.operators"
     assert lessons[7]["id"] == "beginner.cpp.increment.lesson-01"
-    assert lessons[7]["knowledge_point_id"] == "beginner.cpp.increment"\n    assert lessons[8]["id"] == "beginner.cpp.conditional.lesson-01"\n    assert lessons[8]["knowledge_point_id"] == "beginner.cpp.conditional"\n    assert lessons[9]["id"] == "beginner.cpp.branches.lesson-01"\n    assert lessons[9]["knowledge_point_id"] == "beginner.cpp.branches"
+    assert lessons[7]["knowledge_point_id"] == "beginner.cpp.increment"
+    assert lessons[8]["id"] == "beginner.cpp.conditional.lesson-01"
+    assert lessons[8]["knowledge_point_id"] == "beginner.cpp.conditional"
+    assert lessons[9]["id"] == "beginner.cpp.branches.lesson-01"
+    assert lessons[9]["knowledge_point_id"] == "beginner.cpp.branches"
 
 
 def test_lesson_contains_complete_teaching_sections():
