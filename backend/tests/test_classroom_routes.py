@@ -96,7 +96,7 @@ def test_student_cannot_create_class_or_manage_members(monkeypatch):
 
 def test_teacher_cannot_add_non_student_to_class(monkeypatch):
     monkeypatch.setattr("app.classroom_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, teacher, client = setup_client("teacher", "teacherrolecheck")
+    engine, db, _teacher, client = setup_client("teacher", "teacherrolecheck")
     try:
         other_teacher = User(
             username="otherteacher",
