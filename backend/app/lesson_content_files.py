@@ -74,7 +74,6 @@ FILE_IO_LESSONS = [
                     "如果希望保留原文件内容并在末尾添加新内容，可以使用 std::ofstream 并指定 std::ios::app 模式。",
                     "打开模式要符合任务要求。读写前检查文件是否成功打开，不能假设文件一定存在或一定可写。",
                 ],
-                    "如果希望保留原文件内容并在末尾添加新内容，可以使用 std::ofstream 并指定 std::ios::app 模式。",
                 "input": "input.txt 中包含若干行文字",
                 "output": "逐行读取 input.txt，并向 log.txt 追加一行记录",
             },
