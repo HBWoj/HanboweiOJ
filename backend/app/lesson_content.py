@@ -50,7 +50,11 @@ from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
-LESSONS = COMPUTER_ARCHITECTURE_LESSONS + OPERATING_SYSTEM_LESSONS + NETWORK_LESSONS + [
+LESSONS = (
+    COMPUTER_ARCHITECTURE_LESSONS
+    + OPERATING_SYSTEM_LESSONS
+    + NETWORK_LESSONS
+    + [
     {
         "id": "beginner.cpp.input_output.lesson-01",
         "knowledge_point_id": "beginner.cpp.input_output",
