@@ -54,7 +54,8 @@ FILE_IO_LESSONS = [
                 ],
                 "code": "#include <fstream>\n#include <iostream>\n\nint main() {\n    const char filename[] = {'i','n','p','u','t','.','t','x','t','\\0'};\n    std::ifstream fin(filename);\n    if (!fin.is_open()) {\n        return 0;\n    }\n    int a, b;\n    fin >> a >> b;\n    fin.close();\n    std::cout << a + b << '\\n';\n    return 0;\n}",
                 "runtime_check": False,
-                "input": "input.txt 内容：3 5",
+                "input": "",
+                "sample_files": {"input.txt": "3 5\\n"},
                 "output": "8",
             },
             {
@@ -68,6 +69,8 @@ FILE_IO_LESSONS = [
                 "runtime_check": False,
                 "input": "",
                 "output": "output.txt 中写入一行：Hi",
+                "stdout_check": False,
+                "expected_files": {"output.txt": "Hi\\n"},
             },
             {
                 "heading": "四、读取整行和追加写入",
@@ -78,8 +81,11 @@ FILE_IO_LESSONS = [
                 ],
                 "code": "#include <fstream>\n#include <string>\n\nint main() {\n    const char inputName[] = {'i','n','p','u','t','.','t','x','t','\\0'};\n    std::ifstream fin(inputName);\n    if (!fin) {\n        return 0;\n    }\n    std::string line;\n    while (std::getline(fin, line)) {\n        // 逐行读取，实际处理可写在这里\n    }\n    fin.close();\n\n    const char logName[] = {'l','o','g','.','t','x','t','\\0'};\n    std::ofstream fout(logName, std::ios::app);\n    if (fout) {\n        fout.put('R');\n        fout.put('\\n');\n    }\n    return 0;\n}",
                 "runtime_check": False,
-                "input": "input.txt 中包含若干行文字",
+                "input": "",
+                "sample_files": {"input.txt": "Hello\\nWorld\\n"},
                 "output": "逐行读取 input.txt，并向 log.txt 追加一行记录",
+                "stdout_check": False,
+                "expected_files": {"log.txt": "R\\n"},
             },
             {
                 "heading": "五、文本文件与二进制文件",
