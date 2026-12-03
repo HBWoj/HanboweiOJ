@@ -346,6 +346,7 @@ class ContestProblem(Base):
     __table_args__ = (
         UniqueConstraint("contest_id", "problem_version_id", name="uq_contest_problem_version"),
         UniqueConstraint("contest_id", "display_order", name="uq_contest_problem_order"),
+        UniqueConstraint("contest_id", "label", name="uq_contest_problem_label"),
         CheckConstraint("display_order >= 1", name="ck_contest_problem_order_positive"),
         CheckConstraint("max_score > 0", name="ck_contest_problem_max_score_positive"),
         CheckConstraint("partial_score_enabled IN (TRUE, FALSE)", name="ck_contest_problem_partial_score"),
