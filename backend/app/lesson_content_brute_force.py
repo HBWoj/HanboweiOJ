@@ -75,7 +75,7 @@ BRUTE_FORCE_LESSONS = [
                     "例如，枚举数组中的两个不同位置时，i 和 j 都必须在合法下标范围内，并且 i < j。这样每一对不同位置只检查一次。",
                     "循环边界要与题意一致。若题目要求从 1 到 n，通常写 i <= n；若数组下标是 0 到 n-1，通常写 i < n。两种范围不能混淆。",
                 ],
-                "code": "#include <iostream>\n\nint main() {\n    int n;\n    std::cin >> n;\n    int count = 0;\n    for (int i = 1; i <= n; ++i) {\n        for (int j = i + 1; j <= n; ++j) {\n            ++count; // 统计满足 1 <= i < j <= n 的数对数量\n        }\n    }\n    std::cout << count << '\\n';\n    return 0;\n}",
+                "code": "#include <iostream>\n\nint main() {\n    int n;\n    std::cin >> n;\n    long long count = 0;\n    for (int i = 1; i <= n; ++i) {\n        for (int j = i + 1; j <= n; ++j) {\n            ++count; // 统计满足 1 <= i < j <= n 的数对数量\n        }\n    }\n    std::cout << count << '\\n';\n    return 0;\n}",
                 "input": "4",
                 "output": "6",
             },
