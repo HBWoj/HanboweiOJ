@@ -7,6 +7,7 @@ from app.account_routes import router as account_router
 from app.auth_routes import router as auth_router
 from app.curriculum_routes import router as curriculum_router
 from app.lesson_routes import router as lesson_router
+from app.problem_routes import router as problem_router
 
 # 从环境变量读取允许跨域访问的前端地址。
 # 如果没有设置环境变量，则使用三套本地开发环境的默认地址。
@@ -40,6 +41,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(curriculum_router)
 app.include_router(lesson_router)
+app.include_router(problem_router)
 app.include_router(account_router)
 
 
