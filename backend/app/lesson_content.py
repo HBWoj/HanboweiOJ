@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 
+from app.lesson_content_arrays import ARRAY_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
@@ -178,6 +179,7 @@ LESSONS.extend(LOOP_LESSONS)
 LESSONS.extend(NESTED_LOOP_LESSONS)
 LESSONS.extend(PROGRAM_DESIGN_LESSONS)
 LESSONS.extend(FLOWCHART_LESSONS)
+LESSONS.extend(ARRAY_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
