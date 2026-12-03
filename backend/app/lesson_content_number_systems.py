@@ -64,7 +64,7 @@ NUMBER_SYSTEM_LESSONS = [
                     "例如十进制 26 转换为二进制：26 除以 2 余 0，13 除以 2 余 1，6 除以 2 余 0，3 除以 2 余 1，1 除以 2 余 1。把余数倒序得到 11010。",
                     "下面程序支持把非负十进制整数转换为 2 到 16 进制。十六进制中 10 到 15 使用 A 到 F 表示。",
                 ],
-                "code": "#include <iostream>\n\nint main() {\n    long long n;\n    int base;\n    const char digits[] = \"0123456789ABCDEF\";\n    char result[65];\n    int len = 0;\n    std::cin >> n >> base;\n    if (n == 0) {\n        result[len++] = '0';\n    }\n    while (n > 0) {\n        result[len++] = digits[n % base]; // 保存当前最低位\n        n /= base;                       // 去掉已经转换的最低位\n    }\n    for (int i = len - 1; i >= 0; --i) {\n        std::cout << result[i]; // 余数需要倒序输出\n    }\n    std::cout << '\\n';\n    return 0;\n}",
+                "code": "#include <iostream>\n\nint main() {\n    long long n;\n    int base;\n    const char digits[] = \"0123456789ABCDEF\";\n    char result[65];\n    int len = 0;\n    std::cin >> n >> base;\n    if (n < 0 || base < 2 || base > 16) {\n        return 0;\n    }\n    if (n == 0) {\n        result[len++] = '0';\n    }\n    while (n > 0) {\n        result[len++] = digits[n % base]; // 保存当前最低位\n        n /= base;                       // 去掉已经转换的最低位\n    }\n    for (int i = len - 1; i >= 0; --i) {\n        std::cout << result[i]; // 余数需要倒序输出\n    }\n    std::cout << '\\n';\n    return 0;\n}",
                 "input": "26 2",
                 "output": "11010",
             },
