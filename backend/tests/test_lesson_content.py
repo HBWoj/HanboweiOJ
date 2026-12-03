@@ -189,7 +189,6 @@ def test_build_debug_lesson_covers_error_types_and_workflow():
     assert "static_cast<double>" in lesson["sections"][4]["code"]
 
 
-
 def test_identifiers_expressions_lesson_covers_names_literals_and_precedence():
     lesson = get_lesson("beginner.cpp.identifiers.lesson-01")
 
