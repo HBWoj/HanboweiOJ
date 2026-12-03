@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth_routes import _require_origin_and_csrf
@@ -16,6 +17,7 @@ from app.domain_models import (
     Assignment,
     Classroom,
     ClassroomMembership,
+    Problem,
     ProblemVersion,
 )
 from app.models import User
@@ -180,7 +182,11 @@ def add_student_to_classroom(
             status="active",
         )
         db.add(membership)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Student is already in this class.") from exc
     return {"classroom_id": classroom.id, "student_id": student.id, "status": "active"}
 
 
@@ -201,6 +207,9 @@ def create_assignment(
     version = db.get(ProblemVersion, payload.problem_version_id)
     if version is None or version.status != "published":
         raise HTTPException(status_code=422, detail="Only published problem versions can be assigned.")
+    problem = db.get(Problem, version.problem_id)
+    if problem is None or problem.status != "published":
+        raise HTTPException(status_code=422, detail="Only published problems can be assigned.")
     for value in (payload.available_at, payload.due_at):
         if value is not None and value.utcoffset() is None:
             raise HTTPException(status_code=422, detail="Assignment times must include a timezone.")
