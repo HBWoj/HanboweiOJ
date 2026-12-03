@@ -841,7 +841,6 @@ def test_graph_traversal_lesson_covers_dfs_bfs_and_visited():
     assert lesson["source"]["printed_pages"] == [15]
 
 
-
 def test_flood_fill_lesson_covers_grid_bounds_and_visited_marking():
     lesson = get_lesson("beginner.algorithm.flood_fill.lesson-01")
 
