@@ -32,9 +32,7 @@ _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     ),
 }
 
-_RESULT_FIELDS = frozenset(
-    {"score", "time_used_ms", "memory_used_kb", "public_message"}
-)
+_RESULT_FIELDS = frozenset({"score", "time_used_ms", "memory_used_kb", "public_message"})
 
 
 def transition_submission(
