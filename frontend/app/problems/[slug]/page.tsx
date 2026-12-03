@@ -151,6 +151,7 @@ function ProblemDetailContent() {
             <p className="eyebrow">C++17 · {problem.slug}</p>
             <h1>{problem.title}</h1>
             <p>版本 v{problem.latest_version} · 时间限制 {problem.time_limit_ms} ms · 内存限制 {problem.memory_limit_mb} MB</p>
+            <p className="problemVersionId">版本标识：{problem.version_id}</p>
           </section>
 
           <div className="problemLayout">
