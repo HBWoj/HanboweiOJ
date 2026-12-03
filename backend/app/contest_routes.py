@@ -150,11 +150,15 @@ def create_contest(
     if payload.ends_at <= payload.starts_at:
         raise HTTPException(status_code=422, detail="ends_at must be later than starts_at.")
     if payload.freeze_minutes > int((payload.ends_at - payload.starts_at).total_seconds() // 60):
-        raise HTTPException(status_code=422, detail="Freeze duration cannot exceed contest duration.")
+        raise HTTPException(
+            status_code=422, detail="Freeze duration cannot exceed contest duration."
+        )
     if payload.mode == "custom":
         rank_by = payload.scoring_config.get("rank_by")
         if not isinstance(rank_by, list) or set(payload.scoring_config) != {"rank_by"}:
-            raise HTTPException(status_code=422, detail="Custom scoring requires only a rank_by list.")
+            raise HTTPException(
+                status_code=422, detail="Custom scoring requires only a rank_by list."
+            )
         try:
             calculate_custom_standings([], {}, rank_by)
         except ValueError as exc:
@@ -250,7 +254,9 @@ def schedule_contest(
     contest = _owned_contest(db, contest_id, actor)
     if contest.status != ContestStatus.DRAFT.value:
         raise HTTPException(status_code=409, detail="Only draft contests can be scheduled.")
-    if not db.scalar(select(ContestProblem.id).where(ContestProblem.contest_id == contest.id).limit(1)):
+    if not db.scalar(
+        select(ContestProblem.id).where(ContestProblem.contest_id == contest.id).limit(1)
+    ):
         raise HTTPException(status_code=422, detail="Add at least one problem before scheduling.")
     if _aware(contest.starts_at) <= _now():
         raise HTTPException(status_code=422, detail="Contest start time must be in the future.")
@@ -283,7 +289,11 @@ def list_contests(
         query = query.where(
             Contest.is_public.is_(True),
             Contest.status.in_(
-                [ContestStatus.SCHEDULED.value, ContestStatus.RUNNING.value, ContestStatus.ENDED.value]
+                [
+                    ContestStatus.SCHEDULED.value,
+                    ContestStatus.RUNNING.value,
+                    ContestStatus.ENDED.value,
+                ]
             ),
         )
     now = _now()
@@ -391,7 +401,9 @@ def contest_leaderboard(
             continue
         created_at = _aware(submission.created_at)
         elapsed = int((created_at - _aware(contest.starts_at)).total_seconds())
-        if elapsed < 0 or elapsed > int((_aware(contest.ends_at) - _aware(contest.starts_at)).total_seconds()):
+        if elapsed < 0 or elapsed > int(
+            (_aware(contest.ends_at) - _aware(contest.starts_at)).total_seconds()
+        ):
             continue
         attempts.append(
             ScoringSubmission(
@@ -401,7 +413,9 @@ def contest_leaderboard(
                 score=(
                     submission.score
                     if partial_scoring[contest_problem_id]
-                    else max_scores[contest_problem_id] if submission.status == "accepted" else 0
+                    else max_scores[contest_problem_id]
+                    if submission.status == "accepted"
+                    else 0
                 ),
                 accepted=submission.status == "accepted",
             )
@@ -429,10 +443,14 @@ def contest_leaderboard(
         )
 
     user_ids = [UUID(row.user_id) for row in standings]
-    users = {
-        user.id: user.display_name
-        for user in db.scalars(select(User).where(User.id.in_(user_ids)))
-    } if user_ids else {}
+    users = (
+        {
+            user.id: user.display_name
+            for user in db.scalars(select(User).where(User.id.in_(user_ids)))
+        }
+        if user_ids
+        else {}
+    )
     return [
         StandingResponse(
             rank=row.rank,
@@ -456,13 +474,16 @@ def list_contest_problems(
     if contest is None:
         raise HTTPException(status_code=404, detail="Contest not found.")
     is_owner = actor.role == "admin" or contest.created_by == actor.id
-    is_participant = db.scalar(
-        select(ContestParticipant.id).where(
-            ContestParticipant.contest_id == contest.id,
-            ContestParticipant.user_id == actor.id,
-            ContestParticipant.status == "registered",
+    is_participant = (
+        db.scalar(
+            select(ContestParticipant.id).where(
+                ContestParticipant.contest_id == contest.id,
+                ContestParticipant.user_id == actor.id,
+                ContestParticipant.status == "registered",
+            )
         )
-    ) is not None
+        is not None
+    )
     if not is_owner and not is_participant:
         raise HTTPException(status_code=404, detail="Contest not found.")
     if not is_owner and _effective_status(contest, _now()) not in {
