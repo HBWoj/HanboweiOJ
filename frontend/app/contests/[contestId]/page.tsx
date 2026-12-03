@@ -10,6 +10,7 @@ import { apiRequest, getCsrfToken, type CurrentUser } from "../../../lib/api";
 type Contest = {
   id: string;
   created_by: string;
+  created_by: string;
   title: string;
   description: string;
   mode: "oi" | "acm" | "custom";
