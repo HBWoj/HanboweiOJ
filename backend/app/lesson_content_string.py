@@ -65,7 +65,7 @@ STRING_LESSONS = [
                     "字符串下标从 0 开始。若长度为 n，有效下标是 0 到 n-1；空字符串长度为 0，不能访问 word[0]。",
                     "遍历字符串时，常见写法是 for (std::size_t i = 0; i < word.size(); ++i)。为了让初学者更容易理解，也可以先学习用 int，但要确保下标范围正确。",
                 ],
-                "code": "#include <iostream>\n#include <string>\n\nint main() {\n    std::string word = \"code\";\n    std::cout << word.size() << '\\n';\n    for (std::size_t i = 0; i < word.size(); ++i) {\n        std::cout << word[i] << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}",
+                "code": "#include <iostream>\n#include <string>\n\nint main() {\n    std::string word(4, 'c');\n    word[1] = 'o';\n    word[2] = 'd';\n    word[3] = 'e';\n    std::cout << word.size() << '\\n';\n    for (std::size_t i = 0; i < word.size(); ++i) {\n        std::cout << word[i] << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}",
                 "input": "",
                 "output": "4\nc o d e",
             },
