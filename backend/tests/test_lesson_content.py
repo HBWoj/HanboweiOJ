@@ -127,7 +127,6 @@ def test_computer_architecture_lesson_covers_core_components():
     assert lesson["next_lesson"].startswith("操作系统基础")
 
 
-
 def test_operating_systems_lesson_covers_resources_files_and_processes():
     lesson = get_lesson("beginner.computer.operating_systems.lesson-01")
 
@@ -140,7 +139,6 @@ def test_operating_systems_lesson_covers_resources_files_and_processes():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("网络与互联网")
-
 
 
 def test_networks_lesson_covers_network_roles_and_basic_safety():
