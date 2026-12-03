@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 16
+    assert len(lessons) == 17
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -46,6 +46,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[14]["knowledge_point_id"] == "beginner.cpp.arrays"
     assert lessons[15]["id"] == "beginner.cpp.multidimensional_arrays.lesson-01"
     assert lessons[15]["knowledge_point_id"] == "beginner.cpp.multidimensional_arrays"
+    assert lessons[16]["id"] == "beginner.cpp.char_arrays.lesson-01"
+    assert lessons[16]["knowledge_point_id"] == "beginner.cpp.char_arrays"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -85,7 +87,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 16
+        assert len(list_response.json()["items"]) == 17
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -403,4 +405,23 @@ def test_multidimensional_arrays_lesson_covers_rows_columns_and_traversal():
     assert len(lesson["mastery_check"]) == 7
     assert "a[i][j]" in lesson["sections"][1]["code"]
     assert "for (int j" in lesson["sections"][2]["code"]
+    assert lesson["source"]["printed_pages"] == [11]
+
+
+
+def test_char_arrays_lesson_covers_terminator_and_bounded_input():
+    lesson = get_lesson("beginner.cpp.char_arrays.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.char_arrays"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("string 字符串")
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "\\0" in lesson["sections"][1]["code"]
+    assert "std::setw(21)" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
