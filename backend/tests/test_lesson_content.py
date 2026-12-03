@@ -95,6 +95,7 @@ def test_constants_variables_lesson_returns_detached_content():
     assert fresh_lesson is not None
     assert fresh_lesson["title"] == "认识常量与变量"
 
+
 def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     lesson = get_lesson("beginner.cpp.basic_types.lesson-01")
 
@@ -110,6 +111,7 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     assert len(lesson["mastery_check"]) == 7
     assert "static_cast<double>(a)" in lesson["sections"][4]["code"]
     assert "setprecision(2)" in lesson["sections"][5]["code"]
+
 
 def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
     compiler = shutil.which("g++")
