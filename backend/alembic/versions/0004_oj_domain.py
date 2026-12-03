@@ -25,8 +25,12 @@ def upgrade() -> None:
         sa.Column("title", sa.String(length=200), nullable=False),
         sa.Column("owner_id", sa.Uuid(), nullable=True),
         sa.Column("status", sa.String(length=16), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint("length(slug) BETWEEN 2 AND 100", name="ck_problems_slug_length"),
         sa.CheckConstraint(
             "status IN ('draft', 'review', 'published', 'archived')",
@@ -45,7 +49,9 @@ def upgrade() -> None:
         sa.Column("name", sa.String(length=120), nullable=False),
         sa.Column("join_code_hash", sa.String(length=64), nullable=True),
         sa.Column("status", sa.String(length=16), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint(
             "status IN ('active', 'archived')",
             name="ck_classrooms_status",
@@ -69,7 +75,9 @@ def upgrade() -> None:
         sa.Column("penalty_minutes", sa.Integer(), nullable=False),
         sa.Column("freeze_minutes", sa.Integer(), nullable=False),
         sa.Column("is_public", sa.Boolean(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint("mode IN ('oi', 'acm', 'custom')", name="ck_contests_mode"),
         sa.CheckConstraint(
             "status IN ('draft', 'scheduled', 'running', 'ended', 'cancelled')",
@@ -105,7 +113,9 @@ def upgrade() -> None:
         sa.Column("difficulty", sa.String(length=32), nullable=True),
         sa.Column("source_license", sa.String(length=200), nullable=False),
         sa.Column("status", sa.String(length=16), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint("version >= 1", name="ck_problem_versions_version_positive"),
         sa.CheckConstraint(
             "time_limit_ms BETWEEN 100 AND 60000",
@@ -136,7 +146,9 @@ def upgrade() -> None:
         sa.Column("classroom_id", sa.Uuid(), nullable=False),
         sa.Column("student_id", sa.Uuid(), nullable=False),
         sa.Column("status", sa.String(length=16), nullable=False),
-        sa.Column("joined_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "joined_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint(
             "status IN ('active', 'left', 'removed')",
             name="ck_classroom_membership_status",
@@ -162,7 +174,9 @@ def upgrade() -> None:
         sa.Column("manifest", sa.JSON(), nullable=False),
         sa.Column("status", sa.String(length=16), nullable=False),
         sa.Column("verified_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint("length(sha256) = 64", name="ck_test_packages_sha256_length"),
         sa.CheckConstraint(
             "status IN ('pending', 'verified', 'disabled')",
@@ -188,7 +202,9 @@ def upgrade() -> None:
         sa.Column("status", sa.String(length=16), nullable=False),
         sa.Column("available_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("due_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint(
             "status IN ('draft', 'published', 'closed')",
             name="ck_assignments_status",
@@ -252,7 +268,9 @@ def upgrade() -> None:
         sa.Column("time_used_ms", sa.Integer(), nullable=True),
         sa.Column("memory_used_kb", sa.Integer(), nullable=True),
         sa.Column("public_message", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("judged_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
             "status IN ('queued', 'compiling', 'judging', 'accepted', 'wrong_answer', "
@@ -333,7 +351,12 @@ def upgrade() -> None:
         sa.Column("contest_id", sa.Uuid(), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column("status", sa.String(length=16), nullable=False),
-        sa.Column("registered_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "registered_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
         sa.CheckConstraint(
             "status IN ('registered', 'withdrawn', 'disqualified')",
             name="ck_contest_participant_status",
@@ -360,7 +383,9 @@ def upgrade() -> None:
         sa.Column("attempts", sa.Integer(), nullable=False),
         sa.Column("penalty_seconds", sa.Integer(), nullable=False),
         sa.Column("accepted_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.CheckConstraint("score >= 0", name="ck_contest_problem_score_nonnegative"),
         sa.CheckConstraint("attempts >= 0", name="ck_contest_problem_attempts_nonnegative"),
         sa.CheckConstraint("penalty_seconds >= 0", name="ck_contest_problem_penalty_nonnegative"),
