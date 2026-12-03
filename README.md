@@ -7,13 +7,14 @@
 - [技术架构](docs/ARCHITECTURE.md)
 - [课程模型](docs/CURRICULUM_MODEL.md)
 - [题目数据规范](docs/PROBLEM_FORMAT.md)
-- [安全与隐私](docs/SAFETY_AND_PRIVACY.md)\n- [账号与认证配置](docs/AUTHENTICATION.md)
+- [安全与隐私](docs/SAFETY_AND_PRIVACY.md)
+- [账号与认证配置](docs/AUTHENTICATION.md)
 - [开发路线图](docs/ROADMAP.md)
 
 ## 本地开发
 1. 安装 Docker Desktop。
-2. 复制 `.env.example` 为 `.env`，并修改本地数据库密码。
-3. 在项目根目录运行 `docker compose up --build`。
+2. 复制 `.env.example` 为 `.env`，修改数据库密码，并按[账号与认证配置](docs/AUTHENTICATION.md)生成两个独立认证密钥。
+3. 在项目根目录运行 `docker compose up --build -d`，再执行数据库迁移和首次管理员初始化（详见认证配置文档）。
 4. 前端：http://localhost:3000；API 健康检查：http://localhost:8000/health；API 文档：http://localhost:8000/docs。
 
 也可分别启动：前端目录执行 `npm install`、`npm run dev`；后端目录执行 `pip install -e '.[dev]'`、`uvicorn app.main:app --reload`。
