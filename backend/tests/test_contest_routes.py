@@ -1,0 +1,243 @@
+from datetime import UTC, datetime, timedelta
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.authorization import get_authenticated_user
+from app.db import Base, get_db
+from app.domain_models import Contest, ContestParticipant, ContestProblem, Problem, ProblemVersion
+from app.main import app
+from app.models import User
+
+
+def setup_client(role: str, username: str):
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    db = Session(engine)
+    actor = User(
+        username=username,
+        display_name=username,
+        password_hash="test-hash",
+        role=role,
+    )
+    db.add(actor)
+    db.commit()
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_authenticated_user] = lambda: actor
+    return engine, db, actor, TestClient(app)
+
+
+def cleanup(engine, db):
+    app.dependency_overrides.clear()
+    db.close()
+    engine.dispose()
+
+
+def contest_payload(mode="oi", scoring_config=None):
+    now = datetime.now(UTC)
+    return {
+        "title": "周末训练赛",
+        "description": "基础算法练习",
+        "mode": mode,
+        "starts_at": (now + timedelta(hours=1)).isoformat(),
+        "ends_at": (now + timedelta(hours=3)).isoformat(),
+        "penalty_minutes": 20,
+        "freeze_minutes": 10,
+        "is_public": True,
+        "scoring_config": scoring_config or {},
+    }
+
+
+def create_published_problem(db: Session, teacher: User) -> ProblemVersion:
+    problem = Problem(
+        slug="contest-problem",
+        title="竞赛题目",
+        owner_id=teacher.id,
+        status="published",
+    )
+    db.add(problem)
+    db.flush()
+    version = ProblemVersion(
+        problem_id=problem.id,
+        version=1,
+        statement_md="题目内容",
+        input_format="输入",
+        output_format="输出",
+        constraints_text="数据范围",
+        status="published",
+    )
+    db.add(version)
+    db.commit()
+    return version
+
+
+def test_teacher_can_create_contest_add_problem_and_schedule(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "contestteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        created = client.post("/api/v1/contests", json=contest_payload())
+        assert created.status_code == 201
+        contest_id = created.json()["id"]
+        assert created.json()["status"] == "draft"
+
+        added = client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+                "partial_score_enabled": True,
+            },
+        )
+        assert added.status_code == 201
+
+        scheduled = client.post(f"/api/v1/contests/{contest_id}/schedule")
+        assert scheduled.status_code == 200
+        assert scheduled.json()["status"] == "scheduled"
+        contest = db.get(Contest, contest_id)
+        assert contest is not None
+        assert contest.status == "scheduled"
+    finally:
+        cleanup(engine, db)
+
+
+def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "registerteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+            },
+        )
+        client.post(f"/api/v1/contests/{contest_id}/schedule")
+
+        student = User(
+            username="registerstudent",
+            display_name="参赛学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+
+        registered = client.post(f"/api/v1/contests/{contest_id}/register")
+        assert registered.status_code == 201
+        assert registered.json()["status"] == "registered"
+
+        leaderboard = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
+        assert leaderboard.status_code == 200
+        assert leaderboard.json()[0]["display_name"] == "参赛学生"
+        assert leaderboard.json()[0]["rank"] == 1
+        assert leaderboard.json()[0]["total_score"] == 0
+        assert db.query(ContestParticipant).count() == 1
+    finally:
+        cleanup(engine, db)
+
+
+def test_student_cannot_view_private_or_unregistered_contest(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "privatecontestteacher")
+    try:
+        private_payload = contest_payload()
+        private_payload["is_public"] = False
+        created = client.post("/api/v1/contests", json=private_payload)
+        contest_id = created.json()["id"]
+        contest = db.get(Contest, contest_id)
+        contest.status = "scheduled"
+        db.commit()
+
+        student = User(
+            username="privateconteststudent",
+            display_name="Private Contest Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+
+        assert client.post(f"/api/v1/contests/{contest_id}/register").status_code == 404
+        assert client.get(f"/api/v1/contests/{contest_id}/leaderboard").status_code == 404
+    finally:
+        cleanup(engine, db)
+
+
+def test_custom_contest_requires_valid_ranking_configuration(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "customcontestteacher")
+    try:
+        invalid = client.post(
+            "/api/v1/contests",
+            json=contest_payload(mode="custom", scoring_config={"rank_by": ["unknown"]}),
+        )
+        assert invalid.status_code == 422
+
+        valid = client.post(
+            "/api/v1/contests",
+            json=contest_payload(
+                mode="custom",
+                scoring_config={"rank_by": ["total_score", "penalty_seconds"]},
+            ),
+        )
+        assert valid.status_code == 201
+        assert valid.json()["mode"] == "custom"
+    finally:
+        cleanup(engine, db)
+
+
+def test_acm_contest_rejects_partial_scoring_problem(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "acmcontestteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        created = client.post("/api/v1/contests", json=contest_payload(mode="acm"))
+        contest_id = created.json()["id"]
+        response = client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+                "partial_score_enabled": True,
+            },
+        )
+        assert response.status_code == 422
+    finally:
+        cleanup(engine, db)
+
+
+def test_contest_rejects_naive_or_reversed_time_window(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "contesttimeteacher")
+    try:
+        payload = contest_payload()
+        payload["starts_at"] = "2026-12-03T10:00:00"
+        response = client.post("/api/v1/contests", json=payload)
+        assert response.status_code == 422
+
+        now = datetime.now(UTC)
+        payload = contest_payload()
+        payload["starts_at"] = (now + timedelta(hours=3)).isoformat()
+        payload["ends_at"] = (now + timedelta(hours=1)).isoformat()
+        response = client.post("/api/v1/contests", json=payload)
+        assert response.status_code == 422
+    finally:
+        cleanup(engine, db)
