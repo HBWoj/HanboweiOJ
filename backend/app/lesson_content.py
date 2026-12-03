@@ -27,6 +27,7 @@ from app.lesson_content_queue import QUEUE_LESSONS
 from app.lesson_content_recursion import RECURSION_LESSONS
 from app.lesson_content_references import REFERENCE_LESSONS
 from app.lesson_content_scope import SCOPE_LESSONS
+from app.lesson_content_special_trees import SPECIAL_TREE_LESSONS
 from app.lesson_content_stack import STACK_LESSONS
 from app.lesson_content_stl_basics import STL_BASICS_LESSONS
 from app.lesson_content_stl_containers import STL_CONTAINER_LESSONS
@@ -219,6 +220,7 @@ LESSONS.extend(STACK_LESSONS)
 LESSONS.extend(QUEUE_LESSONS)
 LESSONS.extend(BINARY_TREE_LESSONS)
 LESSONS.extend(TREE_TRAVERSAL_LESSONS)
+LESSONS.extend(SPECIAL_TREE_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
