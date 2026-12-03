@@ -880,7 +880,6 @@ def test_dp_intro_lesson_covers_state_transition_and_boundaries():
     assert lesson["source"]["printed_pages"] == [15]
 
 
-
 def test_one_dimensional_dp_lesson_covers_state_order_and_rolling_variables():
     lesson = get_lesson("beginner.algorithm.dp_one_dimensional.lesson-01")
 
