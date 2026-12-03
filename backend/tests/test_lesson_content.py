@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 30
+    assert len(lessons) == 31
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -74,6 +74,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[28]["knowledge_point_id"] == "beginner.cpp.stl_containers"
     assert lessons[29]["id"] == "beginner.ds.linked_list.lesson-01"
     assert lessons[29]["knowledge_point_id"] == "beginner.ds.linked_list"
+    assert lessons[30]["id"] == "beginner.ds.stack.lesson-01"
+    assert lessons[30]["knowledge_point_id"] == "beginner.ds.stack"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -113,7 +115,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 30
+        assert len(list_response.json()["items"]) == 31
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -693,4 +695,23 @@ def test_linked_list_lesson_covers_nodes_traversal_and_head_insertion():
     assert "struct Node" in lesson["sections"][1]["code"]
     assert "p = p->next" in lesson["sections"][2]["code"]
     assert "newNode->next = head" in lesson["sections"][3]["code"]
+    assert lesson["source"]["printed_pages"] == [12]
+
+
+
+def test_stack_lesson_covers_lifo_and_array_implementation():
+    lesson = get_lesson("beginner.ds.stack.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.ds.stack"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("队列")
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "top = -1" in lesson["sections"][2]["code"]
+    assert "a[++top] = 10" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [12]
