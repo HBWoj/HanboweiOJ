@@ -51,7 +51,7 @@ docker compose exec api python -m app.bootstrap_admin
 |---|---|---|
 | GET | `/api/v1/auth/csrf` | 获取 CSRF 令牌并设置可读 CSRF Cookie |
 | POST | `/api/v1/auth/login` | 验证账号并设置 HttpOnly 会话 Cookie |
-| POST | `/api/v1/auth/logout` | 校验 Origin/CSRF，撤销当前会话并清除 Cookie |
+| POST | `/api/v1/auth/logout` | 校验 Origin/CSRF，撤销当前会话并清除 Cookie |\n| POST | `/api/v1/auth/password` | 修改当前密码并撤销全部现有会话，要求重新登录 |
 | GET | `/api/v1/auth/me` | 获取当前登录用户 |
 
 登录、退出和账号创建等状态变更请求必须同时发送允许列表中的 `Origin`，以及与 CSRF Cookie 完全匹配的 `X-CSRF-Token` 请求头。前端应先请求 `/csrf`，读取返回值并在状态变更请求中携带该请求头。
