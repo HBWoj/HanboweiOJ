@@ -5,8 +5,8 @@ consume finalized judge outcomes and can be called by a transactional score upda
 """
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,8 +113,7 @@ def calculate_acm_standings(
 
     for (user_id, _problem_id), attempts in attempts_by_user_problem.items():
         attempts.sort(key=lambda item: item.elapsed_seconds)
-        wrong_before_acceptance = 0
-        for attempt in attempts:
+        for wrong_before_acceptance, attempt in enumerate(attempts):
             if attempt.accepted:
                 solved_by_user[user_id] += 1
                 penalty_by_user[user_id] += (
@@ -122,7 +121,6 @@ def calculate_acm_standings(
                     + wrong_before_acceptance * penalty_seconds_per_wrong
                 )
                 break
-            wrong_before_acceptance += 1
 
     ordered = sorted(
         contestants,
