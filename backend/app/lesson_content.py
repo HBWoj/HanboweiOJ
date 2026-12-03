@@ -346,7 +346,7 @@ def get_lesson(lesson_id: str) -> dict | None:
         for lesson in LESSONS
         if lesson["status"] == "published"
     ]
-    for index, lesson in enumerate(published):
+    for lesson in published:
         if lesson["id"] != lesson_id:
             continue
 
