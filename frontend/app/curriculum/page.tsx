@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { apiRequest, type CurrentUser } from "../../lib/api";
+import { apiRequest } from "../../lib/api";
 
 type Stage = {
   id: "beginner" | "intermediate" | "noi";
