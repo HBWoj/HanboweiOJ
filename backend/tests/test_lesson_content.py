@@ -57,3 +57,29 @@ def test_lesson_routes_require_authentication_and_return_content():
         assert missing_response.status_code == 404
     finally:
         app.dependency_overrides.clear()
+
+def test_constants_variables_lesson_covers_type_selection_and_scope():
+    lesson = get_lesson("beginner.cpp.constants_variables.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.constants_variables"
+    assert len(lesson["objectives"]) == 5
+    assert len(lesson["sections"]) == 6
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert "long long" in lesson["sections"][2]["code"]
+    assert "const double PI" in lesson["sections"][3]["code"]
+    assert "total / 3.0" in lesson["sections"][4]["code"]
+
+
+def test_constants_variables_lesson_returns_detached_content():
+    lesson = get_lesson("beginner.cpp.constants_variables.lesson-01")
+
+    assert lesson is not None
+    lesson["title"] = "被修改的标题"
+
+    fresh_lesson = get_lesson("beginner.cpp.constants_variables.lesson-01")
+    assert fresh_lesson is not None
+    assert fresh_lesson["title"] == "认识常量与变量"
+
