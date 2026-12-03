@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 5
+    assert len(lessons) == 6
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.constants_variables.lesson-01"
@@ -24,6 +24,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[3]["knowledge_point_id"] == "beginner.cpp.headers_namespaces"
     assert lessons[4]["id"] == "beginner.cpp.build_debug.lesson-01"
     assert lessons[4]["knowledge_point_id"] == "beginner.cpp.build_debug"
+    assert lessons[5]["id"] == "beginner.cpp.identifiers.lesson-01"
+    assert lessons[5]["knowledge_point_id"] == "beginner.cpp.identifiers"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -63,7 +65,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 5
+        assert len(list_response.json()["items"]) == 6
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -185,3 +187,21 @@ def test_build_debug_lesson_covers_error_types_and_workflow():
     assert len(lesson["mastery_check"]) == 6
     assert "g++ -std=c++17" in lesson["sections"][1]["paragraphs"][1]
     assert "static_cast<double>" in lesson["sections"][4]["code"]
+
+
+
+def test_identifiers_expressions_lesson_covers_names_literals_and_precedence():
+    lesson = get_lesson("beginner.cpp.identifiers.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.identifiers"
+    assert len(lesson["objectives"]) == 5
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"]
+    assert len(lesson["sections"]) == 6
+    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 6
+    assert "static_cast<double>(a)" in lesson["sections"][3]["code"]
+    assert "std::setprecision(2)" in lesson["sections"][5]["code"]
