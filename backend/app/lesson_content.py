@@ -4,13 +4,13 @@ from copy import deepcopy
 
 from app.lesson_content_arrays import ARRAY_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
-from app.lesson_content_computer_architecture import COMPUTER_ARCHITECTURE_LESSONS
 from app.lesson_content_binary_tree import BINARY_TREE_LESSONS
 from app.lesson_content_bitwise import BITWISE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
 from app.lesson_content_char_arrays import CHAR_ARRAY_LESSONS
 from app.lesson_content_complexity import COMPLEXITY_LESSONS
+from app.lesson_content_computer_architecture import COMPUTER_ARCHITECTURE_LESSONS
 from app.lesson_content_conditional import CONDITIONAL_LESSONS
 from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
 from app.lesson_content_dp_intro import DP_INTRO_LESSONS
