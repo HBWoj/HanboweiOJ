@@ -218,7 +218,6 @@ def read_problem(
     )
 
 
-
 @router.post(
     "/{slug}/versions",
     response_model=ProblemSummary,
@@ -234,9 +233,7 @@ def create_problem_version(
     """Create a new draft revision without changing the currently published version."""
     _require_origin_and_csrf(request)
     problem = db.scalar(select(Problem).where(Problem.slug == slug))
-    if problem is None or (
-        actor.role != "admin" and problem.owner_id != actor.id
-    ):
+    if problem is None or (actor.role != "admin" and problem.owner_id != actor.id):
         raise HTTPException(status_code=404, detail="Problem not found.")
     if problem.status == "archived":
         raise HTTPException(status_code=409, detail="Archived problems cannot be revised.")
