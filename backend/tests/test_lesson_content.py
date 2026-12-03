@@ -147,8 +147,6 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[64]["knowledge_point_id"] == "beginner.math.number_systems"
     assert lessons[65]["id"] == "beginner.math.number_theory.lesson-01"
     assert lessons[65]["knowledge_point_id"] == "beginner.math.number_theory"
-    assert lessons[64]["id"] == "beginner.math.number_theory.lesson-01"
-    assert lessons[64]["knowledge_point_id"] == "beginner.math.number_theory"
 
 
 def test_computer_architecture_lesson_covers_core_components():
