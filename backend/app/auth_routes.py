@@ -8,6 +8,7 @@ closed when required configuration is missing or invalid.
 import os
 from collections.abc import Generator
 from datetime import timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
@@ -15,7 +16,7 @@ from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 
-from app.cookies import CookiePolicy, csrf_cookie_options, delete_cookie_options, session_cookie_options
+from app.cookies import (\n    CookiePolicy,\n    csrf_cookie_options,\n    delete_cookie_options,\n    session_cookie_options,\n)
 from app.db import get_db
 from app.login import login_user
 from app.models import User
@@ -153,8 +154,8 @@ def login(
     payload: LoginRequest,
     request: Request,
     response: Response,
-    db: Session = Depends(get_db),
-    redis_client: Redis = Depends(_redis_client),
+    db: Annotated[Session, Depends(get_db)],
+    redis_client: Annotated[Redis, Depends(_redis_client)],
 ) -> UserResponse:
     _require_origin_and_csrf(request)
     client_ip = request.client.host if request.client is not None else ""
