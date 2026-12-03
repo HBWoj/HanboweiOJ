@@ -47,6 +47,7 @@ POINTER_LESSONS = [
                 "code": "#include <iostream>\n\nint main() {\n    int x = 25;\n    std::cout << x << '\\n'; // 输出变量保存的值\n    std::cout << &x << '\\n'; // 输出变量地址，具体结果不固定\n    return 0;\n}",
                 "input": "",
                 "output": "25\n地址由运行环境决定",
+                "runtime_check": false,
             },
             {
                 "heading": "二、定义指针变量并保存地址",
