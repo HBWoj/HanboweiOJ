@@ -58,6 +58,7 @@ from app.lesson_content_queue import QUEUE_LESSONS
 from app.lesson_content_recursion import RECURSION_LESSONS
 from app.lesson_content_references import REFERENCE_LESSONS
 from app.lesson_content_scope import SCOPE_LESSONS
+from app.lesson_content_sieve import SIEVE_LESSONS
 from app.lesson_content_simulation import SIMULATION_LESSONS
 from app.lesson_content_sorting import SORTING_LESSONS
 from app.lesson_content_special_trees import SPECIAL_TREE_LESSONS
@@ -310,6 +311,7 @@ LESSONS.extend(ALGEBRA_GEOMETRY_LESSONS)
 LESSONS.extend(NUMBER_THEORY_LESSONS)
 LESSONS.extend(FLOOR_MOD_LESSONS)
 LESSONS.extend(GCD_LESSONS)
+LESSONS.extend(SIEVE_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
