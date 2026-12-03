@@ -25,6 +25,7 @@ from app.lesson_content_increment import INCREMENT_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
 from app.lesson_content_linked_list import LINKED_LIST_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
+from app.lesson_content_math_functions import MATH_FUNCTION_LESSONS
 from app.lesson_content_multidimensional_arrays import MULTIDIMENSIONAL_ARRAY_LESSONS
 from app.lesson_content_nested_loops import NESTED_LOOP_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
@@ -204,6 +205,7 @@ LESSONS.extend(OPERATOR_LESSONS)
 LESSONS.extend(INCREMENT_LESSONS)
 LESSONS.extend(CONDITIONAL_LESSONS)
 LESSONS.extend(BITWISE_LESSONS)
+LESSONS.extend(MATH_FUNCTION_LESSONS)
 LESSONS.extend(BRANCH_LESSONS)
 LESSONS.extend(LOOP_LESSONS)
 LESSONS.extend(NESTED_LOOP_LESSONS)
