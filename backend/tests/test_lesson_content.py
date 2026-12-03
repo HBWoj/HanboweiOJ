@@ -150,6 +150,7 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
             )
             assert result.returncode == 0, f"{section['heading']}: {result.stderr}"
 
+
 def test_headers_namespaces_lesson_covers_includes_and_std_scope():
     lesson = get_lesson("beginner.cpp.headers_namespaces.lesson-01")
 
