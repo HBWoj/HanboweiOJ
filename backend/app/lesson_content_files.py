@@ -65,7 +65,7 @@ FILE_IO_LESSONS = [
                 ],
                 "code": "#include <fstream>\n\nint main() {\n    const char filename[] = {'o','u','t','p','u','t','.','t','x','t','\\0'};\n    std::ofstream fout(filename);\n    if (!fout.is_open()) {\n        return 0;\n    }\n    fout.put('H');\n    fout.put('i');\n    fout.put('\\n');\n    fout.close();\n    return 0;\n}",
                 "input": "",
-                "output": "output.txt 中写入一行：Hello file",
+                "output": "output.txt 中写入一行：Hi",
             },
             {
                 "heading": "四、读取整行和追加写入",
