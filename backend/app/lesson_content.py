@@ -10,6 +10,7 @@ from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
+from app.lesson_content_nested_loops import NESTED_LOOP_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
@@ -172,6 +173,7 @@ LESSONS.extend(INCREMENT_LESSONS)
 LESSONS.extend(CONDITIONAL_LESSONS)
 LESSONS.extend(BRANCH_LESSONS)
 LESSONS.extend(LOOP_LESSONS)
+LESSONS.extend(NESTED_LOOP_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
