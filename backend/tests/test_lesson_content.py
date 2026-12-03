@@ -45,9 +45,7 @@ def test_lesson_routes_require_authentication_and_return_content():
     try:
         with TestClient(app) as client:
             list_response = client.get("/api/v1/lessons?stage=beginner")
-            detail_response = client.get(
-                "/api/v1/lessons/beginner.cpp.input_output.lesson-01"
-            )
+            detail_response = client.get("/api/v1/lessons/beginner.cpp.input_output.lesson-01")
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
