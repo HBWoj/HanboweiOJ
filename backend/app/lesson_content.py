@@ -44,6 +44,7 @@ from app.lesson_content_operating_systems import OPERATING_SYSTEM_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
 from app.lesson_content_parameters import PARAMETER_LESSONS
 from app.lesson_content_pointers import POINTER_LESSONS
+from app.lesson_content_prefix_sum import PREFIX_SUM_LESSONS
 from app.lesson_content_program_design import PROGRAM_DESIGN_LESSONS
 from app.lesson_content_queue import QUEUE_LESSONS
 from app.lesson_content_recursion import RECURSION_LESSONS
@@ -292,6 +293,7 @@ LESSONS.extend(SORTING_LESSONS)
 LESSONS.extend(GREEDY_LESSONS)
 LESSONS.extend(DIVIDE_CONQUER_LESSONS)
 LESSONS.extend(BINARY_SEARCH_LESSONS)
+LESSONS.extend(PREFIX_SUM_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
