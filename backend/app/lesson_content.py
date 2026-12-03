@@ -29,6 +29,7 @@ from app.lesson_content_files import FILE_IO_LESSONS
 from app.lesson_content_flood_fill import FLOOD_FILL_LESSONS
 from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_functions import FUNCTION_LESSONS
+from app.lesson_content_gcd import GCD_LESSONS
 from app.lesson_content_gpp import GPP_LESSONS
 from app.lesson_content_graphs import GRAPH_LESSONS
 from app.lesson_content_greedy import GREEDY_LESSONS
@@ -308,6 +309,7 @@ LESSONS.extend(NUMBER_SYSTEM_LESSONS)
 LESSONS.extend(ALGEBRA_GEOMETRY_LESSONS)
 LESSONS.extend(NUMBER_THEORY_LESSONS)
 LESSONS.extend(FLOOR_MOD_LESSONS)
+LESSONS.extend(GCD_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
