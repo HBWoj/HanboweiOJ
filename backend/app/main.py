@@ -7,6 +7,7 @@ from app.account_routes import router as account_router
 from app.auth_routes import router as auth_router
 from app.classroom_routes import router as classroom_router
 from app.curriculum_routes import router as curriculum_router
+from app.contest_routes import router as contest_router
 from app.lesson_routes import router as lesson_router
 from app.problem_routes import router as problem_router
 
@@ -41,6 +42,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(classroom_router)
+app.include_router(contest_router)
 app.include_router(curriculum_router)
 app.include_router(lesson_router)
 app.include_router(problem_router)
