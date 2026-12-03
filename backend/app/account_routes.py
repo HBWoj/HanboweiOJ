@@ -102,7 +102,6 @@ def create_teacher(
 def create_student(
     payload: AccountCreateRequest,
     request: Request,
-    response: Response,
     db: Annotated[Session, Depends(get_db)],
     _teacher: Annotated[User, Depends(require_roles("admin", "teacher"))],
 ) -> AccountResponse:
