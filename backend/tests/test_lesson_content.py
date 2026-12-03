@@ -920,7 +920,7 @@ def test_nested_loops_lesson_covers_execution_order_and_iteration_counts():
     assert len(lesson["objectives"]) == 7
     assert lesson["core_idea"]
     assert len(lesson["classroom_exercises"]) == 2
-    assert lesson["next_lesson"].startswith("程序设计与流程图")
+    assert lesson["next_lesson"].startswith("结构化程序设计")
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
