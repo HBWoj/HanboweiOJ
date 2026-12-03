@@ -154,11 +154,14 @@ LESSONS = [
 ]
 
 
+# Keep the learner-facing sequence aligned with prerequisite progression:
+# input/output -> identifiers/expressions -> variables/constants -> types
+# -> headers/namespaces -> build/run/debug.
+LESSONS.extend(IDENTIFIER_LESSONS)
 LESSONS.extend(VARIABLE_LESSONS)
 LESSONS.extend(BASIC_TYPE_LESSONS)
 LESSONS.extend(HEADER_NAMESPACE_LESSONS)
 LESSONS.extend(BUILD_DEBUG_LESSONS)
-LESSONS.extend(IDENTIFIER_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
