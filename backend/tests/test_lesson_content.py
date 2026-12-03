@@ -147,4 +147,3 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
                 text=True,
             )
             assert result.returncode == 0, f"{section['heading']}: {result.stderr}"
-
