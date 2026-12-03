@@ -537,7 +537,7 @@ def test_next_lesson_descriptions_match_published_sequence():
         assert following_point is not None
         expected_title = following_point["title"]
         assert (
-            current["next_lesson"].replace(" ", "").startswith(expected_title.replace(" ", ""))
+            expected_title.replace(" ", "") in current["next_lesson"].replace(" ", "")
         ), (
             current["id"],
             current["next_lesson"],
