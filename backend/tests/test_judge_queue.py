@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -180,7 +181,7 @@ def test_invalid_retry_policy_is_rejected():
         with pytest.raises(ValueError):
             fail_judge_job(
                 session,
-                job_id=__import__("uuid").uuid4(),
+                job_id=uuid.uuid4(),
                 claim_token=__import__("uuid").uuid4(),
                 error="x",
                 max_attempts=0,
