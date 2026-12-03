@@ -10,7 +10,7 @@ PASCAL_LESSONS = [
         "duration_minutes": 55,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [17],
             "knowledge": "数学基础：认识杨辉三角和组合数递推关系。",
         },
         "status": "published",
