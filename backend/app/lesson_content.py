@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from app.lesson_content_arrays import ARRAY_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
+from app.lesson_content_computer_architecture import COMPUTER_ARCHITECTURE_LESSONS
 from app.lesson_content_binary_tree import BINARY_TREE_LESSONS
 from app.lesson_content_bitwise import BITWISE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
@@ -47,7 +48,7 @@ from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
-LESSONS = [
+LESSONS = COMPUTER_ARCHITECTURE_LESSONS + [
     {
         "id": "beginner.cpp.input_output.lesson-01",
         "knowledge_point_id": "beginner.cpp.input_output",
