@@ -82,7 +82,7 @@ def test_teacher_can_create_class_and_add_student(monkeypatch):
 
 def test_student_cannot_create_class_or_manage_members(monkeypatch):
     monkeypatch.setattr("app.classroom_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, student, client = setup_client("student", "ordinarystudent")
+    engine, db, _student, client = setup_client("student", "ordinarystudent")
     try:
         response = client.post(
             "/api/v1/teacher/classrooms",
