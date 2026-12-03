@@ -10,7 +10,7 @@ BASIC_TYPE_LESSONS = [
         "duration_minutes": 60,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [],
+            "printed_pages": [10],
             "knowledge": "C++基本数据类型：整数、实数、字符和布尔类型；理解基本类型的使用。",
         },
         "status": "published",
