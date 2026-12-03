@@ -29,6 +29,7 @@ from app.lesson_content_loops import LOOP_LESSONS
 from app.lesson_content_math_functions import MATH_FUNCTION_LESSONS
 from app.lesson_content_multidimensional_arrays import MULTIDIMENSIONAL_ARRAY_LESSONS
 from app.lesson_content_nested_loops import NESTED_LOOP_LESSONS
+from app.lesson_content_operating_systems import OPERATING_SYSTEM_LESSONS
 from app.lesson_content_operators import OPERATOR_LESSONS
 from app.lesson_content_parameters import PARAMETER_LESSONS
 from app.lesson_content_pointers import POINTER_LESSONS
@@ -48,7 +49,7 @@ from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
-LESSONS = COMPUTER_ARCHITECTURE_LESSONS + [
+LESSONS = COMPUTER_ARCHITECTURE_LESSONS + OPERATING_SYSTEM_LESSONS + [
     {
         "id": "beginner.cpp.input_output.lesson-01",
         "knowledge_point_id": "beginner.cpp.input_output",
