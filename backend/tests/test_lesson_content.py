@@ -801,7 +801,6 @@ def test_special_trees_lesson_distinguishes_complete_bst_heap_and_huffman():
     assert lesson["source"]["printed_pages"] == [12]
 
 
-
 def test_graphs_lesson_covers_graph_types_and_representations():
     lesson = get_lesson("beginner.ds.graphs.lesson-01")
 
