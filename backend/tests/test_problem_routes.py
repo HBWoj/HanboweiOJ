@@ -69,9 +69,7 @@ def test_teacher_can_create_a_draft_problem(monkeypatch):
         assert response.json()["status"] == "draft"
         saved = db.scalar(select(Problem).where(Problem.slug == "two-sum"))
         assert saved is not None
-        version = db.scalar(
-            select(ProblemVersion).where(ProblemVersion.problem_id == saved.id)
-        )
+        version = db.scalar(select(ProblemVersion).where(ProblemVersion.problem_id == saved.id))
         assert version is not None
         assert version.status == "draft"
         assert saved.owner_id == teacher.id
@@ -110,7 +108,9 @@ def test_student_cannot_create_or_read_unpublished_problem(monkeypatch):
 def test_students_only_receive_published_problem_versions():
     engine, db, teacher, client = setup_client("teacher", "publishedteacher")
     try:
-        problem = Problem(slug="published-one", title="已发布题目", owner_id=teacher.id, status="published")
+        problem = Problem(
+            slug="published-one", title="已发布题目", owner_id=teacher.id, status="published"
+        )
         db.add(problem)
         db.flush()
         db.add(
