@@ -335,6 +335,8 @@ def test_conditional_operator_lesson_covers_ternary_expression_and_usage():
     assert len(lesson["mastery_check"]) == 6
     assert " ? " in lesson["sections"][1]["code"]
     assert " : " in lesson["sections"][1]["code"]
+    assert lesson["sections"][3]["output"] == "0"
+    assert lesson["sections"][4]["output"] == "1"
     assert lesson["source"]["printed_pages"] == [10]
 
 
