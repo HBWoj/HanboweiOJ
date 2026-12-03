@@ -127,7 +127,13 @@ export default function ClassroomsPage() {
     setError("");
     setNotice("");
     setBusy(`assignment-${classroomId}`);
-    const fields = assignmentFields[classroomId];
+    const fields = assignmentFields[classroomId] ?? {
+      versionId: "",
+      title: "",
+      instructions: "",
+      availableAt: "",
+      dueAt: "",
+    };
     try {
       const csrfToken = await getCsrfToken();
       await apiRequest<Assignment>(`/api/v1/teacher/classrooms/${classroomId}/assignments`, {
