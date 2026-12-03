@@ -21,6 +21,9 @@ type Lesson = {
   duration_minutes: number;
   source: { syllabus: string; printed_pages: number[]; knowledge: string };
   objectives: string[];
+  core_idea: string;
+  classroom_exercises: string[];
+  next_lesson: string;
   sections: LessonSection[];
   common_mistakes: { mistake: string; why: string; fix: string }[];
   exercises: { id: string; level: string; prompt: string; input: string; output: string; hint: string }[];
@@ -76,6 +79,14 @@ export default function LessonDetailPage() {
             <h2>本课学习目标</h2>
             <ul>{lesson.objectives.map((item) => <li key={item}>{item}</li>)}</ul>
           </section>
+          <section className="lessonPanel">
+            <h2>核心思想</h2>
+            <p>{lesson.core_idea}</p>
+          </section>
+          <section className="lessonPanel">
+            <h2>课堂练习</h2>
+            <ol>{lesson.classroom_exercises.map((item) => <li key={item}>{item}</li>)}</ol>
+          </section>
           {lesson.sections.map((section) => (
             <section className="lessonSection" key={section.heading}>
               <h2>{section.heading}</h2>
@@ -120,7 +131,11 @@ export default function LessonDetailPage() {
             <h2>学习自检</h2>
             <ul>{lesson.mastery_check.map((item) => <li key={item}>{item}</li>)}</ul>
           </section>
-          <p className="lessonSource">大纲依据：{lesson.source.syllabus} · 印刷页码 {lesson.source.printed_pages.join("、")}</p>
+          <section className="lessonPanel">
+            <h2>下一讲预告</h2>
+            <p>{lesson.next_lesson}</p>
+          </section>
+          <p className="lessonSource">大纲依据：{lesson.source.syllabus}{lesson.source.printed_pages.length ? ` · 印刷页码 ${lesson.source.printed_pages.join("、")}` : ""}</p>
         </article>
       ) : null}
       <footer className="dashboardFooter">理解原理，认真练习，稳步进步。</footer>
