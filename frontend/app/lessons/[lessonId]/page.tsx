@@ -96,7 +96,7 @@ export default function LessonDetailPage() {
             <section className="lessonSection" key={section.heading}>
               <h2>{section.heading}</h2>
               {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-              {section.input ? (
+              {section.input !== undefined || section.output !== undefined ? (
                 <div className="sampleIO">
                   <div><strong>输入样例</strong><pre>{section.input}</pre></div>
                   <div><strong>输出样例</strong><pre>{section.output}</pre></div>
