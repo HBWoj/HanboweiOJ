@@ -13,7 +13,7 @@ from app.main import app
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
-    assert len(lessons) == 28
+    assert len(lessons) == 29
     assert lessons[0]["id"] == "beginner.cpp.input_output.lesson-01"
     assert lessons[0]["knowledge_point_id"] == "beginner.cpp.input_output"
     assert lessons[1]["id"] == "beginner.cpp.identifiers.lesson-01"
@@ -70,6 +70,8 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[26]["knowledge_point_id"] == "beginner.cpp.files"
     assert lessons[27]["id"] == "beginner.cpp.stl_basics.lesson-01"
     assert lessons[27]["knowledge_point_id"] == "beginner.cpp.stl_basics"
+    assert lessons[28]["id"] == "beginner.cpp.stl_containers.lesson-01"
+    assert lessons[28]["knowledge_point_id"] == "beginner.cpp.stl_containers"
 
 
 def test_lesson_contains_complete_teaching_sections():
@@ -109,7 +111,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 28
+        assert len(list_response.json()["items"]) == 29
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert missing_response.status_code == 404
@@ -650,4 +652,25 @@ def test_stl_basics_lesson_covers_min_max_swap_and_sort():
     assert "std::min" in lesson["sections"][1]["code"]
     assert "std::swap" in lesson["sections"][2]["code"]
     assert "std::sort(a, a + 5)" in lesson["sections"][3]["code"]
+    assert lesson["source"]["printed_pages"] == [12]
+
+
+
+def test_stl_containers_lesson_covers_vector_stack_queue_and_list():
+    lesson = get_lesson("beginner.cpp.stl_containers.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.cpp.stl_containers"
+    assert len(lesson["objectives"]) == 7
+    assert lesson["core_idea"]
+    assert len(lesson["classroom_exercises"]) == 2
+    assert lesson["next_lesson"].startswith("链表")
+    assert len(lesson["sections"]) == 6
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "std::vector<int>" in lesson["sections"][1]["code"]
+    assert "std::stack<int>" in lesson["sections"][2]["code"]
+    assert "std::queue<int>" in lesson["sections"][3]["code"]
+    assert "std::list<int>" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [12]
