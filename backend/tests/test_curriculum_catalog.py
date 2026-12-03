@@ -68,9 +68,7 @@ def test_curriculum_route_returns_404_for_unknown_knowledge_point():
     app.dependency_overrides[get_authenticated_user] = lambda: SimpleNamespace(role="student")
     try:
         with TestClient(app) as client:
-            response = client.get(
-                "/api/v1/curriculum/knowledge-points/beginner.not.real"
-            )
+            response = client.get("/api/v1/curriculum/knowledge-points/beginner.not.real")
         assert response.status_code == 404
     finally:
         app.dependency_overrides.clear()
