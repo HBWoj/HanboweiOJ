@@ -20,6 +20,7 @@ type Lesson = {
   title: string;
   duration_minutes: number;
   source: { syllabus: string; printed_pages: number[]; knowledge: string };
+  prerequisites: string[];
   objectives: string[];
   core_idea: string;
   classroom_exercises: string[];
@@ -75,6 +76,10 @@ export default function LessonDetailPage() {
           <p className="eyebrow">入门级 · C++ 基础</p>
           <h1>{lesson.title}</h1>
           <p className="lessonLead">建议学习时间：{lesson.duration_minutes} 分钟。读懂示例、亲自敲一遍代码，再完成课后练习。</p>
+          <section className="lessonPanel">
+            <h2>学习前先确认</h2>
+            <ul>{lesson.prerequisites.map((item) => <li key={item}>{item}</li>)}</ul>
+          </section>
           <section className="lessonPanel">
             <h2>本课学习目标</h2>
             <ul>{lesson.objectives.map((item) => <li key={item}>{item}</li>)}</ul>
@@ -134,6 +139,10 @@ export default function LessonDetailPage() {
           <section className="lessonPanel">
             <h2>下一讲预告</h2>
             <p>{lesson.next_lesson}</p>
+          </section>
+          <section className="lessonPanel">
+            <h2>大纲知识点对应</h2>
+            <p>{lesson.source.knowledge}</p>
           </section>
           <p className="lessonSource">大纲依据：{lesson.source.syllabus}{lesson.source.printed_pages.length ? ` · 印刷页码 ${lesson.source.printed_pages.join("、")}` : ""}</p>
         </article>
