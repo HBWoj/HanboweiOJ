@@ -1472,7 +1472,7 @@ def test_complexity_lesson_covers_time_space_and_loop_growth():
     assert len(lesson["objectives"]) == 7
     assert lesson["core_idea"]
     assert len(lesson["classroom_exercises"]) == 2
-    assert lesson["next_lesson"].startswith("基础排序")
+    assert lesson["next_lesson"].startswith("枚举与暴力")
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
