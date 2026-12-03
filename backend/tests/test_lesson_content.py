@@ -681,6 +681,7 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
                 capture_output=True,
                 check=False,
                 text=True,
+                timeout=30,
             )
             assert result.returncode == 0, f"{section['heading']}: {result.stderr}"
 
@@ -692,9 +693,12 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
                 and expected_output is not None
                 and (sample_input or not needs_input)
             ):
+                runtime_dir = tmp_path / f"runtime_{lesson['id'].replace('.', '_')}_{index}"
+                runtime_dir.mkdir()
                 execution = subprocess.run(
                     [str(binary_path)],
                     input=sample_input,
+                    cwd=runtime_dir,
                     capture_output=True,
                     check=False,
                     text=True,
