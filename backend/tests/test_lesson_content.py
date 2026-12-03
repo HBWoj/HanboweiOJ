@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from app.authorization import get_authenticated_user
+from app.curriculum_catalog import get_knowledge_point
 from app.lesson_content import get_lesson, list_lessons
 from app.main import app
 
@@ -105,6 +106,28 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[44]["id"] == "beginner.algorithm.sorting.lesson-01"
     assert lessons[44]["knowledge_point_id"] == "beginner.algorithm.sorting"
 
+
+
+def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
+    for summary in list_lessons("beginner"):
+        lesson = get_lesson(summary["id"])
+
+        assert lesson is not None
+        point = get_knowledge_point(lesson["knowledge_point_id"])
+        assert point is not None, lesson["knowledge_point_id"]
+        assert lesson["source"]["syllabus"] == "CCF-NOI-2025"
+        assert lesson["source"]["printed_pages"] == [point["source_page"]], (
+            lesson["knowledge_point_id"],
+            lesson["source"]["printed_pages"],
+            point["source_page"],
+        )
+
+
+def test_input_output_lesson_points_to_identifiers_lesson():
+    lesson = get_lesson("beginner.cpp.input_output.lesson-01")
+
+    assert lesson is not None
+    assert lesson["next_lesson"].startswith("标识符与表达式")
 
 def test_lesson_contains_complete_teaching_sections():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
