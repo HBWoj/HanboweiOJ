@@ -104,11 +104,13 @@ def fail_judge_job(
         raise ValueError("invalid retry policy")
     current_time = _now(now)
     job = session.scalar(
-        select(JudgeJob).where(
+        select(JudgeJob)
+        .where(
             JudgeJob.id == job_id,
             JudgeJob.status == "claimed",
             JudgeJob.claim_token == claim_token,
         )
+        .with_for_update()
     )
     if job is None:
         return False
