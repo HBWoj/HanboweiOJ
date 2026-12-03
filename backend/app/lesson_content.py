@@ -340,8 +340,32 @@ def list_lessons(stage: str | None = None) -> list[dict]:
 
 
 def get_lesson(lesson_id: str) -> dict | None:
-    """Return a detached published lesson."""
-    for lesson in LESSONS:
-        if lesson["id"] == lesson_id and lesson["status"] == "published":
-            return deepcopy(lesson)
+    """Return a detached published lesson with same-stage navigation."""
+    published = [
+        lesson
+        for lesson in LESSONS
+        if lesson["status"] == "published"
+    ]
+    for index, lesson in enumerate(published):
+        if lesson["id"] != lesson_id:
+            continue
+
+        result = deepcopy(lesson)
+        stage_lessons = [
+            item for item in published if item["stage"] == lesson["stage"]
+        ]
+        stage_index = next(
+            position
+            for position, item in enumerate(stage_lessons)
+            if item["id"] == lesson_id
+        )
+        result["previous_lesson_id"] = (
+            stage_lessons[stage_index - 1]["id"] if stage_index > 0 else None
+        )
+        result["next_lesson_id"] = (
+            stage_lessons[stage_index + 1]["id"]
+            if stage_index + 1 < len(stage_lessons)
+            else None
+        )
+        return result
     return None
