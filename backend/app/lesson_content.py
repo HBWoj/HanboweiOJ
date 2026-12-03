@@ -133,11 +133,11 @@ LESSONS = (
                     "heading": "四、使用 scanf 和 printf",
                     "paragraphs": [
                         "C++ 程序也可以使用 scanf 和 printf 进行格式化输入输出。它们来自 C 标准输入输出库，使用前需要包含 <cstdio> 头文件。",
-                        "scanf 读取普通变量时，通常需要在变量名前写 &，表示把变量的地址交给函数，让函数把读到的数据保存进去。例如 scanf(\"%d\", &n) 读取一个 int。",
-                        "格式说明符要与变量类型匹配：int 常用 %d；long long 常用 %lld；scanf 读取 double 使用 %lf。printf 输出 double 时使用 %f，例如 printf(\"%.2f\", x) 表示保留两位小数。",
+                        'scanf 读取普通变量时，通常需要在变量名前写 &，表示把变量的地址交给函数，让函数把读到的数据保存进去。例如 scanf("%d", &n) 读取一个 int。',
+                        '格式说明符要与变量类型匹配：int 常用 %d；long long 常用 %lld；scanf 读取 double 使用 %lf。printf 输出 double 时使用 %f，例如 printf("%.2f", x) 表示保留两位小数。',
                         "scanf 和 printf 是另一种输入输出风格。初学时建议一个程序统一使用 cin/cout 或 scanf/printf；如果关闭了 C 与 C++ 标准流同步，不要再混合使用两套输入输出方式。",
                     ],
-                    "code": "#include <cstdio>\n\nint main() {\n    int n;\n    double x;\n    if (std::scanf(\"%d %lf\", &n, &x) != 2) {\n        return 0;\n    }\n    std::printf(\"%d %.2f\\n\", n, x);\n    return 0;\n}",
+                    "code": '#include <cstdio>\n\nint main() {\n    int n;\n    double x;\n    if (std::scanf("%d %lf", &n, &x) != 2) {\n        return 0;\n    }\n    std::printf("%d %.2f\\n", n, x);\n    return 0;\n}',
                     "input": "7 3.14159",
                     "output": "7 3.14",
                 },
@@ -180,7 +180,7 @@ LESSONS = (
                 {
                     "mistake": "使用 scanf 时忘记在普通变量名前写 &，或格式说明符与类型不匹配。",
                     "why": "scanf 需要通过变量地址保存输入；格式说明符决定函数按什么类型读取数据。",
-                    "fix": "对 int 使用 scanf(\"%d\", &n)，对 double 使用 scanf(\"%lf\", &x)，并检查返回的成功读取项数。",
+                    "fix": '对 int 使用 scanf("%d", &n)，对 double 使用 scanf("%lf", &x)，并检查返回的成功读取项数。',
                 },
                 {
                     "mistake": "把两个输入数据当成必须分两行输入。",
