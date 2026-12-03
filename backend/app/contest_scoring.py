@@ -112,13 +112,12 @@ def calculate_acm_standings(
     penalty_seconds_per_wrong = penalty_minutes * 60
 
     for (user_id, _problem_id), attempts in attempts_by_user_problem.items():
-        attempts.sort(key=lambda item: item.elapsed_seconds)
+        attempts.sort(key=lambda item: (item.elapsed_seconds, not item.accepted))
         for wrong_before_acceptance, attempt in enumerate(attempts):
             if attempt.accepted:
                 solved_by_user[user_id] += 1
                 penalty_by_user[user_id] += (
-                    attempt.elapsed_seconds
-                    + wrong_before_acceptance * penalty_seconds_per_wrong
+                    attempt.elapsed_seconds + wrong_before_acceptance * penalty_seconds_per_wrong
                 )
                 break
 
@@ -196,8 +195,7 @@ def calculate_custom_standings(
     def sort_key(user_id: str) -> tuple:
         values = metrics[user_id]
         return tuple(
-            values[field] if field == "penalty_seconds" else -values[field]
-            for field in rank_by
+            values[field] if field == "penalty_seconds" else -values[field] for field in rank_by
         ) + (user_id,)
 
     ordered = sorted(metrics, key=sort_key)
