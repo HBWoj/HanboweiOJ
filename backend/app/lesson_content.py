@@ -36,6 +36,7 @@ from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
 
+
 LESSONS = [
     {
         "id": "beginner.cpp.input_output.lesson-01",
