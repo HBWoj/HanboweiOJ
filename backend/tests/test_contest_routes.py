@@ -242,3 +242,48 @@ def test_contest_rejects_naive_or_reversed_time_window(monkeypatch):
         assert response.status_code == 422
     finally:
         cleanup(engine, db)
+
+
+def test_contest_problem_statement_is_hidden_until_start_for_registered_students(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "statementcontestteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+            },
+        )
+        client.post(f"/api/v1/contests/{contest_id}/schedule")
+
+        student = User(
+            username="statementconteststudent",
+            display_name="参赛选手",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        client.post(f"/api/v1/contests/{contest_id}/register")
+
+        early = client.get(f"/api/v1/contests/{contest_id}/problems")
+        assert early.status_code == 409
+
+        contest = db.get(Contest, UUID(contest_id))
+        contest.starts_at = datetime.now(UTC) - timedelta(minutes=1)
+        contest.status = "running"
+        db.commit()
+
+        during = client.get(f"/api/v1/contests/{contest_id}/problems")
+        assert during.status_code == 200
+        assert during.json()[0]["label"] == "A"
+        assert during.json()[0]["statement_md"] == "题目内容"
+    finally:
+        cleanup(engine, db)
