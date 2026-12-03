@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from app.lesson_content_algebra_geometry import ALGEBRA_GEOMETRY_LESSONS
 from app.lesson_content_arrays import ARRAY_LESSONS
+from app.lesson_content_ascii import ASCII_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
 from app.lesson_content_binary_search import BINARY_SEARCH_LESSONS
 from app.lesson_content_binary_tree import BINARY_TREE_LESSONS
@@ -316,6 +317,7 @@ LESSONS.extend(GCD_LESSONS)
 LESSONS.extend(SIEVE_LESSONS)
 LESSONS.extend(COMBINATORICS_LESSONS)
 LESSONS.extend(PASCAL_LESSONS)
+LESSONS.extend(ASCII_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
