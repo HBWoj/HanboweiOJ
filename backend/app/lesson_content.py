@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from app.lesson_content_arrays import ARRAY_LESSONS
 from app.lesson_content_basic_types import BASIC_TYPE_LESSONS
+from app.lesson_content_binary_tree import BINARY_TREE_LESSONS
 from app.lesson_content_branches import BRANCH_LESSONS
 from app.lesson_content_build_debug import BUILD_DEBUG_LESSONS
 from app.lesson_content_char_arrays import CHAR_ARRAY_LESSONS
@@ -214,6 +215,7 @@ LESSONS.extend(STL_CONTAINER_LESSONS)
 LESSONS.extend(LINKED_LIST_LESSONS)
 LESSONS.extend(STACK_LESSONS)
 LESSONS.extend(QUEUE_LESSONS)
+LESSONS.extend(BINARY_TREE_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
