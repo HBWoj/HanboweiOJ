@@ -48,7 +48,7 @@ class UserResponse(BaseModel):
 
 def _required_secret(name: str) -> str:
     value = os.getenv(name, "")
-    if len(value.encode("utf-8")) < 32:
+    if len(value.encode("utf-8")) < 32 or value.startswith("REPLACE_"):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service is not configured.",
