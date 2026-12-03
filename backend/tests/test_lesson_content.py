@@ -1490,7 +1490,7 @@ def test_sorting_lesson_covers_bubble_selection_insertion_and_counting():
     assert len(lesson["objectives"]) == 7
     assert lesson["core_idea"]
     assert len(lesson["classroom_exercises"]) == 2
-    assert lesson["next_lesson"].startswith("数值处理")
+    assert lesson["next_lesson"].startswith("贪心算法")
     assert len(lesson["sections"]) == 6
     assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
