@@ -296,7 +296,6 @@ def test_contest_problem_statement_is_hidden_until_start_for_registered_students
         cleanup(engine, db)
 
 
-
 def test_oi_contest_can_disable_partial_scoring():
     engine, db, teacher, client = setup_client("teacher", "allornothingteacher")
     try:
