@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session
 from app import domain_models  # noqa: F401 - register domain tables
 from app.db import Base
 from app.domain_models import (
-    Contest,
-    ContestParticipant,
     Assignment,
     Classroom,
+    Contest,
+    ContestParticipant,
     ContestProblem,
     Problem,
     ProblemVersion,
