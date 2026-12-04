@@ -332,7 +332,7 @@ def test_submission_rate_limit_rejects_excess_requests(monkeypatch):
 
 
 
-def test_submission_rate_limit_fails_closed_when_redis_is_unavailable(monkeypatch):
+def test_submission_rate_limit_fails_closed_when_redis_is_unavailable():
     engine, db, _student, client = setup_client("redisdownstudent")
     try:
         _problem, version = create_problem(db)
