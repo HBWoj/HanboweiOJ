@@ -429,7 +429,7 @@ def test_numeric_lesson_covers_digit_processing_and_integer_ranges():
     assert lesson["source"]["printed_pages"] == [14]
     assert "n % 10" in lesson["sections"][1]["paragraphs"][0]
     assert "static_cast<long long>(a) * b" in lesson["sections"][3]["code"]
-    assert lesson["next_lesson"].startswith("数论基础")
+    assert lesson["next_lesson"].startswith("进制与数制转换")
 
 
 def test_number_theory_lesson_covers_factors_and_prime_testing():
