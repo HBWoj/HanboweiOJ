@@ -246,3 +246,35 @@ def test_assignment_rejects_naive_or_reversed_dates(monkeypatch):
         assert reversed_window.status_code == 422
     finally:
         cleanup(engine, db)
+
+
+def test_assignable_problem_versions_only_exposes_published_versions():
+    engine, db, teacher, client = setup_client("teacher", "assignableteacher")
+    try:
+        published = Problem(slug="ready-problem", title="已发布题目", owner_id=teacher.id, status="published")
+        draft_problem = Problem(slug="draft-problem", title="草稿题目", owner_id=teacher.id, status="draft")
+        db.add_all([published, draft_problem])
+        db.flush()
+        published_version = ProblemVersion(
+            problem_id=published.id, version=1, statement_md="题目", input_format="输入",
+            output_format="输出", constraints_text="范围", status="published",
+        )
+        draft_revision = ProblemVersion(
+            problem_id=published.id, version=2, statement_md="新草稿", input_format="输入",
+            output_format="输出", constraints_text="范围", status="draft",
+        )
+        hidden_version = ProblemVersion(
+            problem_id=draft_problem.id, version=1, statement_md="未发布", input_format="输入",
+            output_format="输出", constraints_text="范围", status="published",
+        )
+        db.add_all([published_version, draft_revision, hidden_version])
+        db.commit()
+
+        response = client.get("/api/v1/assignable-problem-versions")
+        assert response.status_code == 200
+        assert response.json() == [{
+            "id": str(published_version.id), "slug": "ready-problem",
+            "title": "已发布题目", "version": 1,
+        }]
+    finally:
+        cleanup(engine, db)
