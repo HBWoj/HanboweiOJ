@@ -9,11 +9,18 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from redis import Redis
+from redis.exceptions import RedisError
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.auth_routes import _require_origin_and_csrf
+from app.auth_routes import (
+    _positive_int,
+    _redis_client,
+    _required_secret,
+    _require_origin_and_csrf,
+)
 from app.authorization import get_authenticated_user, require_roles
 from app.db import get_db
 from app.domain_models import (
@@ -30,6 +37,7 @@ from app.domain_models import (
     SubmissionTestResult,
 )
 from app.models import User
+from app.rate_limits import consume_submission_rate_limit
 
 router = APIRouter(prefix="/api/v1/submissions", tags=["submissions"])
 
@@ -139,6 +147,7 @@ def create_submission(
     payload: SubmissionCreateRequest,
     request: Request,
     db: Annotated[Session, Depends(get_db)],
+    redis_client: Annotated[Redis, Depends(_redis_client)],
     actor: Annotated[User, Depends(require_roles("student"))],
 ) -> SubmissionReceipt:
     _require_origin_and_csrf(request)
@@ -150,6 +159,25 @@ def create_submission(
         raise HTTPException(status_code=422, detail="Source code cannot be blank.")
     if "\x00" in payload.source_code:
         raise HTTPException(status_code=422, detail="Source code cannot contain NUL bytes.")
+
+    try:
+        rate_limit = consume_submission_rate_limit(
+            redis_client,
+            secret=_required_secret("RATE_LIMIT_SECRET"),
+            user_id=str(actor.id),
+            per_user_limit=_positive_int("SUBMISSION_USER_LIMIT", 10),
+            window_seconds=_positive_int("SUBMISSION_RATE_WINDOW_SECONDS", 60),
+        )
+    except RedisError as exc:
+        raise HTTPException(
+            status_code=503, detail="Submission service is temporarily unavailable."
+        ) from exc
+    if not rate_limit.allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Submission rate limit exceeded. Please wait before submitting again.",
+            headers={"Retry-After": str(rate_limit.retry_after_seconds)},
+        )
 
     version = db.get(ProblemVersion, payload.problem_version_id)
     if version is None or version.status != "published":
