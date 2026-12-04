@@ -86,6 +86,7 @@ def read_learning_profile(
 
     aggregates: dict[str, dict] = {}
     recent_failures: list[RecentLearningFailure] = []
+    analyzed_count = 0
     pending_count = 0
     system_error_count = 0
     point_cache: dict[str, dict | None] = {}
@@ -98,11 +99,14 @@ def read_learning_profile(
             pending_count += 1
             continue
 
-        point_ids = [
-            point_id
-            for point_id in (version.knowledge_point_ids or [])
-            if isinstance(point_id, str)
-        ]
+        analyzed_count += 1
+        point_ids = list(
+            dict.fromkeys(
+                point_id
+                for point_id in (version.knowledge_point_ids or [])
+                if isinstance(point_id, str)
+            )
+        )
         point_titles: list[str] = []
         for point_id in point_ids:
             if point_id not in point_cache:
@@ -183,7 +187,7 @@ def read_learning_profile(
     )
     return LearningProfile(
         total_submission_count=total_count,
-        analyzed_submission_count=len(rows),
+        analyzed_submission_count=analyzed_count,
         pending_submission_count=pending_count,
         system_error_count=system_error_count,
         analysis_limit_reached=total_count > _ANALYSIS_LIMIT,
