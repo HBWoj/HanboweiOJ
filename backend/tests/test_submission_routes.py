@@ -1,4 +1,6 @@
 from datetime import UTC, datetime, timedelta
+
+import pytest
 from uuid import UUID
 
 from fastapi.testclient import TestClient
@@ -6,6 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth_routes import _redis_client
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
 from app.domain_models import (
@@ -25,6 +28,22 @@ from app.main import app
 from app.models import User
 
 
+
+class FakeRedis:
+    def __init__(self):
+        self.counts = {}
+
+    def eval(self, _script, _numkeys, key, _limit, window_ms):
+        count = self.counts.get(key, 0) + 1
+        self.counts[key] = count
+        return [count, window_ms]
+
+
+@pytest.fixture(autouse=True)
+def submission_rate_limit_secret(monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_SECRET", "test-rate-limit-secret-value-32-bytes")
+
+
 def setup_client(username="submitstudent"):
     engine = create_engine(
         "sqlite://",
@@ -41,8 +60,10 @@ def setup_client(username="submitstudent"):
     )
     db.add(actor)
     db.commit()
+    redis_client = FakeRedis()
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_authenticated_user] = lambda: actor
+    app.dependency_overrides[_redis_client] = lambda: redis_client
     return engine, db, actor, TestClient(app)
 
 
@@ -280,6 +301,28 @@ def test_contest_submission_requires_registered_participant_and_selected_problem
         assert response.status_code == 202
         saved = db.query(Submission).one()
         assert saved.contest_id == contest.id
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_submission_rate_limit_rejects_excess_requests(monkeypatch):
+    monkeypatch.setenv("SUBMISSION_USER_LIMIT", "1")
+    monkeypatch.setenv("SUBMISSION_RATE_WINDOW_SECONDS", "60")
+    engine, db, _student, client = setup_client("ratelimitedstudent")
+    try:
+        _problem, version = create_problem(db)
+        payload = {
+            "problem_version_id": str(version.id),
+            "source_code": "int main() { return 0; }",
+        }
+        first = client.post("/api/v1/submissions", json=payload)
+        assert first.status_code == 202
+
+        second = client.post("/api/v1/submissions", json=payload)
+        assert second.status_code == 429
+        assert second.headers["retry-after"] == "60"
+        assert db.query(Submission).count() == 1
     finally:
         cleanup(engine, db)
 
