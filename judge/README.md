@@ -9,6 +9,8 @@
 - 每次领取生成独立 claim token；过期 worker 不能完成已被重新领取的任务。
 - 长任务可通过 token 校验的 heartbeat 延长租约，避免仍在运行的任务被误回收。
 - 任务支持有限重试、租约超时恢复和最终 system_error 状态。
+
+- `apply_judge_result` validates terminal result metadata and atomically writes the submission outcome, per-test metadata, and completed outbox state under the current claim token; stale workers cannot overwrite a newer lease holder.
 - 提交状态通过条件更新避免多个 worker 重复推进。
 
 ## 仍未实现
