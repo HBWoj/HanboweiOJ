@@ -405,6 +405,50 @@ def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
         cleanup(engine, db)
 
 
+def test_disqualified_student_cannot_self_register_again(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "disqualifiedregisterteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+            },
+        )
+        client.post(f"/api/v1/contests/{contest_id}/schedule")
+
+        student = User(
+            username="disqualifiedregisterstudent",
+            display_name="已取消资格的学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        db.add(
+            ContestParticipant(
+                contest_id=UUID(contest_id),
+                user_id=student.id,
+                status="disqualified",
+            )
+        )
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+
+        response = client.post(f"/api/v1/contests/{contest_id}/register")
+
+        assert response.status_code == 409
+        assert db.query(ContestParticipant).one().status == "disqualified"
+    finally:
+        cleanup(engine, db)
+
+
 def test_student_cannot_view_private_or_unregistered_contest(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _teacher, client = setup_client("teacher", "privatecontestteacher")
