@@ -717,12 +717,16 @@ def invite_classroom_to_contest(
             )
         ).all()
     )
-    existing_rows = db.scalars(
-        select(ContestParticipant).where(
-            ContestParticipant.contest_id == contest.id,
-            ContestParticipant.user_id.in_(student_ids),
-        )
-    ).all() if student_ids else []
+    existing_rows = (
+        db.scalars(
+            select(ContestParticipant).where(
+                ContestParticipant.contest_id == contest.id,
+                ContestParticipant.user_id.in_(student_ids),
+            )
+        ).all()
+        if student_ids
+        else []
+    )
     existing_by_user = {item.user_id: item for item in existing_rows}
     now = _now()
     invited_count = 0
