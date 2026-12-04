@@ -9,6 +9,8 @@ from sqlalchemy.pool import StaticPool
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
 from app.domain_models import (
+    Classroom,
+    ClassroomMembership,
     Contest,
     ContestParticipant,
     ContestProblem,
@@ -155,6 +157,96 @@ def test_contest_rejects_published_version_of_archived_problem(monkeypatch):
         )
         assert response.status_code == 422
         assert response.json()["detail"] == "Only published problems can be used."
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "classinviteowner")
+    try:
+        students = [
+            User(
+                username="classinvite001",
+                display_name="学生一",
+                password_hash="test-hash",
+                role="student",
+            ),
+            User(
+                username="classinvite002",
+                display_name="学生二",
+                password_hash="test-hash",
+                role="student",
+            ),
+        ]
+        classroom = Classroom(teacher_id=teacher.id, name="周末训练班", status="active")
+        db.add_all([*students, classroom])
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(
+                    classroom_id=classroom.id,
+                    student_id=student.id,
+                    status="active",
+                )
+                for student in students
+            ]
+        )
+        db.commit()
+
+        payload = contest_payload()
+        payload["is_public"] = False
+        created = client.post("/api/v1/contests", json=payload)
+        contest_id = created.json()["id"]
+        response = client.post(
+            f"/api/v1/contests/{contest_id}/classrooms",
+            json={"classroom_id": str(classroom.id)},
+        )
+        assert response.status_code == 200
+        assert response.json()["invited_count"] == 2
+        assert response.json()["already_registered_count"] == 0
+        assert db.query(ContestParticipant).filter_by(contest_id=UUID(contest_id)).count() == 2
+
+        repeated = client.post(
+            f"/api/v1/contests/{contest_id}/classrooms",
+            json={"classroom_id": str(classroom.id)},
+        )
+        assert repeated.status_code == 200
+        assert repeated.json()["invited_count"] == 0
+        assert repeated.json()["already_registered_count"] == 2
+    finally:
+        cleanup(engine, db)
+
+
+def test_teacher_cannot_invite_another_teachers_classroom(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "classinviteowner2")
+    try:
+        other_teacher = User(
+            username="classinviteother",
+            display_name="其他教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.flush()
+        classroom = Classroom(
+            teacher_id=other_teacher.id,
+            name="其他教师的班级",
+            status="active",
+        )
+        db.add(classroom)
+        db.commit()
+
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        response = client.post(
+            f"/api/v1/contests/{contest_id}/classrooms",
+            json={"classroom_id": str(classroom.id)},
+        )
+        assert response.status_code == 404
+        assert db.query(ContestParticipant).filter_by(contest_id=UUID(contest_id)).count() == 0
     finally:
         cleanup(engine, db)
 
