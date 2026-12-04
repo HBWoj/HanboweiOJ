@@ -1,8 +1,8 @@
-"""Atomic Redis-backed login rate-limit primitives.
+"""Atomic Redis-backed rate-limit primitives for authentication and submissions.
 
-The service is intentionally not wired to HTTP routes yet. Callers must apply
-both username and client-IP limits before attempting password verification.
-Redis errors are allowed to propagate so authentication can fail closed.
+Login callers apply username and client-IP limits before password verification.
+Submission callers apply per-account limits before accepting source snapshots.
+Redis errors propagate so callers can fail closed rather than bypassing limits.
 """
 
 import hashlib
