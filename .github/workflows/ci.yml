@@ -86,11 +86,18 @@ jobs:
       - uses: actions/checkout@v5
       - name: Validate Docker Compose configuration
         run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose config --quiet
-      - name: Build API image
-        run: docker build -t hanbowei-oj-api:ci ./backend
-      - name: Verify API image runs as non-root
-        run: test "$(docker image inspect hanbowei-oj-api:ci --format '{{.Config.User}}')" = "app"
-      - name: Build frontend image
-        run: docker build --build-arg NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 -t hanbowei-oj-web:ci ./frontend
-      - name: Verify frontend image runs as non-root
-        run: test "$(docker image inspect hanbowei-oj-web:ci --format '{{.Config.User}}')" = "node"
+      - name: Build application images
+        run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose build
+      - name: Verify application images run as non-root
+        run: |
+          API_IMAGE="$(docker compose images -q api)"
+          WEB_IMAGE="$(docker compose images -q web)"
+          test -n "$API_IMAGE"
+          test -n "$WEB_IMAGE"
+          test "$(docker image inspect "$API_IMAGE" --format '{{.Config.User}}')" = "app"
+          test "$(docker image inspect "$WEB_IMAGE" --format '{{.Config.User}}')" = "node"
+      - name: Start stack and wait for health checks
+        run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose up -d --wait --wait-timeout 180
+      - name: Stop stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans
