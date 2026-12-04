@@ -5,7 +5,7 @@ import pytest
 from redis import Redis
 from redis.exceptions import RedisError
 
-from app.rate_limits import consume_login_rate_limit
+from app.rate_limits import consume_login_rate_limit, consume_submission_rate_limit
 
 SECRET = "test-only-rate-limit-secret-with-at-least-32-bytes"
 
@@ -187,5 +187,79 @@ def test_login_rate_limit_requires_a_strong_secret(redis_client: Redis) -> None:
             client_ip="192.0.2.16",
             per_username_limit=5,
             per_ip_limit=5,
+            window_seconds=60,
+        )
+
+
+def test_submission_rate_limit_allows_attempts_within_limit_then_blocks(
+    redis_client: Redis,
+) -> None:
+    user_id = f"student-{uuid.uuid4().hex}"
+    kwargs = {
+        "secret": SECRET,
+        "user_id": user_id,
+        "per_user_limit": 2,
+        "window_seconds": 60,
+    }
+
+    first = consume_submission_rate_limit(redis_client, **kwargs)
+    second = consume_submission_rate_limit(redis_client, **kwargs)
+    blocked = consume_submission_rate_limit(redis_client, **kwargs)
+
+    assert first.allowed is True
+    assert first.attempts == 1
+    assert second.allowed is True
+    assert second.attempts == 2
+    assert blocked.allowed is False
+    assert blocked.attempts == 3
+    assert blocked.retry_after_seconds > 0
+
+
+def test_submission_rate_limit_keys_do_not_store_raw_user_id(
+    redis_client: Redis,
+) -> None:
+    user_id = f"private-student-{uuid.uuid4().hex}"
+    consume_submission_rate_limit(
+        redis_client,
+        secret=SECRET,
+        user_id=user_id,
+        per_user_limit=3,
+        window_seconds=60,
+    )
+
+    keys = redis_client.keys("hanboweioj:submission:*")
+    assert all(user_id not in key for key in keys)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"per_user_limit": 0},
+        {"window_seconds": 0},
+    ],
+)
+def test_submission_rate_limit_rejects_non_positive_configuration(
+    redis_client: Redis,
+    kwargs: dict[str, int],
+) -> None:
+    options = {
+        "secret": SECRET,
+        "user_id": f"student-{uuid.uuid4().hex}",
+        "per_user_limit": 5,
+        "window_seconds": 60,
+    }
+    options.update(kwargs)
+
+    with pytest.raises(ValueError):
+        consume_submission_rate_limit(redis_client, **options)
+
+
+def test_submission_rate_limit_requires_a_strong_secret(redis_client: Redis) -> None:
+    with pytest.raises(ValueError, match="at least 32 bytes"):
+        consume_submission_rate_limit(
+            redis_client,
+            secret="short",
+            user_id="student001",
+            per_user_limit=5,
             window_seconds=60,
         )
