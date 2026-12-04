@@ -108,6 +108,16 @@ class ContestProblemDetail(ContestProblemSummary):
     memory_limit_mb: int
 
 
+class ProblemStandingResponse(BaseModel):
+    contest_problem_id: UUID
+    label: str
+    score: int
+    max_score: int
+    solved: bool
+    attempts: int
+    penalty_seconds: int
+
+
 class StandingResponse(BaseModel):
     rank: int
     user_id: UUID
@@ -115,6 +125,7 @@ class StandingResponse(BaseModel):
     total_score: int
     solved_count: int
     penalty_seconds: int
+    problem_scores: list[ProblemStandingResponse]
 
 
 def _now() -> datetime:
@@ -484,17 +495,66 @@ def contest_leaderboard(
         if user_ids
         else {}
     )
-    return [
-        StandingResponse(
-            rank=row.rank,
-            user_id=UUID(row.user_id),
-            display_name=users.get(UUID(row.user_id), "已注销用户"),
-            total_score=row.total_score,
-            solved_count=row.solved_count,
-            penalty_seconds=row.penalty_seconds,
+    response_rows: list[StandingResponse] = []
+    for row in standings:
+        per_problem: list[ProblemStandingResponse] = []
+        for contest_problem in contest_problems:
+            problem_id = str(contest_problem.id)
+            problem_attempts = [
+                attempt
+                for attempt in attempts
+                if attempt.user_id == row.user_id and attempt.problem_id == problem_id
+            ]
+            if contest.mode == "acm":
+                ordered_attempts = sorted(
+                    problem_attempts,
+                    key=lambda item: (item.elapsed_seconds, not item.accepted),
+                )
+                wrong_before_acceptance = 0
+                problem_penalty = 0
+                solved = False
+                for attempt in ordered_attempts:
+                    if not attempt.penalty_eligible:
+                        continue
+                    if attempt.accepted:
+                        solved = True
+                        problem_penalty = (
+                            attempt.elapsed_seconds
+                            + wrong_before_acceptance * contest.penalty_minutes * 60
+                        )
+                        break
+                    wrong_before_acceptance += 1
+                problem_score = contest_problem.max_score if solved else 0
+            else:
+                problem_score = max(
+                    (min(attempt.score, contest_problem.max_score) for attempt in problem_attempts),
+                    default=0,
+                )
+                solved = problem_score >= contest_problem.max_score
+                problem_penalty = 0
+            per_problem.append(
+                ProblemStandingResponse(
+                    contest_problem_id=contest_problem.id,
+                    label=contest_problem.label,
+                    score=problem_score,
+                    max_score=contest_problem.max_score,
+                    solved=solved,
+                    attempts=len(problem_attempts),
+                    penalty_seconds=problem_penalty,
+                )
+            )
+        response_rows.append(
+            StandingResponse(
+                rank=row.rank,
+                user_id=UUID(row.user_id),
+                display_name=users.get(UUID(row.user_id), "已注销用户"),
+                total_score=row.total_score,
+                solved_count=row.solved_count,
+                penalty_seconds=row.penalty_seconds,
+                problem_scores=per_problem,
+            )
         )
-        for row in standings
-    ]
+    return response_rows
 
 
 @router.get("/{contest_id}/problems", response_model=list[ContestProblemDetail])
