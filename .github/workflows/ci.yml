@@ -71,6 +71,8 @@ jobs:
           node-version: "22"
       - name: Install frontend
         run: npm ci
+      - name: Audit frontend dependencies
+        run: npm audit --audit-level=critical
       - name: Check formatting and types
         run: |
           npm run lint
