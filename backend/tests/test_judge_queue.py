@@ -7,8 +7,11 @@ from sqlalchemy.orm import Session
 
 from app import domain_models  # noqa: F401 - register domain tables
 from app.db import Base
-from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission
+from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission, SubmissionTestResult
 from app.judge_queue import (
+    JudgeResult,
+    TestCaseResult,
+    apply_judge_result,
     claim_next_judge_job,
     complete_judge_job,
     fail_judge_job,
@@ -224,3 +227,106 @@ def test_heartbeat_extends_lease_and_rejects_old_claim_tokens():
             now=start + timedelta(seconds=32),
         )
     engine.dispose()
+
+
+
+def test_apply_judge_result_atomically_completes_submission_and_job():
+    engine = setup_database()
+    with Session(engine) as session:
+        submission, job = create_job(session)
+        submission_id = submission.id
+        job_id = job.id
+        session.commit()
+
+        claim = claim_next_judge_job(session)
+        assert claim is not None
+        now = datetime.now(UTC)
+        result = JudgeResult(
+            status="wrong_answer",
+            score=40,
+            time_used_ms=12,
+            memory_used_kb=2048,
+            public_message="部分测试点未通过。",
+            test_results=(
+                TestCaseResult(test_index=1, status="accepted", score=40, time_used_ms=5),
+                TestCaseResult(test_index=2, status="wrong_answer", score=0, time_used_ms=7),
+            ),
+        )
+        assert apply_judge_result(session, job_id, claim.claim_token, result, now=now)
+        session.commit()
+
+        saved_submission = session.get(Submission, submission_id)
+        saved_job = session.get(JudgeJob, job_id)
+        test_rows = (
+            session.query(SubmissionTestResult)
+            .filter(SubmissionTestResult.submission_id == submission_id)
+            .order_by(SubmissionTestResult.test_index)
+            .all()
+        )
+        assert saved_submission is not None
+        assert saved_submission.status == "wrong_answer"
+        assert saved_submission.score == 40
+        assert saved_submission.judged_at == now
+        assert saved_job is not None
+        assert saved_job.status == "completed"
+        assert saved_job.claim_token is None
+        assert [row.status for row in test_rows] == ["accepted", "wrong_answer"]
+    engine.dispose()
+
+
+def test_stale_worker_cannot_overwrite_judge_result():
+    engine = setup_database()
+    with Session(engine) as session:
+        submission, job = create_job(session)
+        submission_id = submission.id
+        job_id = job.id
+        session.commit()
+
+        first = claim_next_judge_job(session)
+        assert first is not None
+        assert fail_judge_job(
+            session,
+            first.job_id,
+            first.claim_token,
+            error="temporary failure",
+            max_attempts=2,
+            retry_delay_seconds=0,
+        )
+        session.commit()
+
+        second = claim_next_judge_job(session)
+        assert second is not None
+        assert second.claim_token != first.claim_token
+        assert not apply_judge_result(
+            session,
+            job_id,
+            first.claim_token,
+            JudgeResult(status="accepted", score=100),
+        )
+        assert apply_judge_result(
+            session,
+            job_id,
+            second.claim_token,
+            JudgeResult(status="accepted", score=100),
+        )
+        session.commit()
+
+        saved = session.get(Submission, submission_id)
+        assert saved is not None
+        assert saved.status == "accepted"
+        assert saved.score == 100
+    engine.dispose()
+
+
+def test_judge_result_rejects_nonterminal_status_and_duplicate_test_indexes():
+    with pytest.raises(ValueError):
+        JudgeResult(status="queued", score=0)
+    with pytest.raises(ValueError):
+        JudgeResult(
+            status="accepted",
+            score=100,
+            test_results=(
+                TestCaseResult(test_index=1, status="accepted"),
+                TestCaseResult(test_index=1, status="accepted"),
+            ),
+        )
