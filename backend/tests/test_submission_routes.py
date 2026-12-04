@@ -162,6 +162,24 @@ def test_student_submission_creates_source_snapshot_and_durable_judge_job(monkey
         cleanup(engine, db)
 
 
+def test_submission_rejects_source_code_over_utf8_byte_limit(monkeypatch):
+    monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _student, client = setup_client("oversizedutf8student")
+    try:
+        _problem, version = create_problem(db)
+        response = client.post(
+            "/api/v1/submissions",
+            json={
+                "problem_version_id": str(version.id),
+                "source_code": "😀" * 16_385,
+            },
+        )
+        assert response.status_code == 422
+        assert db.query(Submission).count() == 0
+    finally:
+        cleanup(engine, db)
+
+
 def test_student_cannot_submit_unpublished_problem_or_blank_source(monkeypatch):
     monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _student, client = setup_client("draftsubmitstudent")
