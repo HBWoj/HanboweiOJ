@@ -403,6 +403,8 @@ def register_for_contest(
     if participant is not None:
         if participant.status == "registered":
             raise HTTPException(status_code=409, detail="Already registered.")
+        if participant.status == "disqualified":
+            raise HTTPException(status_code=409, detail="Disqualified contestants cannot register.")
         participant.status = "registered"
     else:
         db.add(ContestParticipant(contest_id=contest.id, user_id=actor.id))
