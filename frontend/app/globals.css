@@ -21,3 +21,6 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 
 .learningPointStats{display:grid;gap:5px;min-width:220px;text-align:right}.learningPointStats strong{color:var(--foreground);font-size:.95rem}.learningPointStats span,.learningPointStats small{color:var(--muted);font-size:.82rem}.learningPointStats a{font-size:.84rem;font-weight:700}
 @media(max-width:680px){.learningPointStats{min-width:0;text-align:left}}
+
+.learningList li{grid-template-columns:minmax(0,1fr) minmax(220px,auto)}.learningList li>div:first-child{display:grid;gap:5px;min-width:0}.learningList li>div:first-child strong{color:var(--foreground)}.learningList li>div:first-child span,.learningList li>div:first-child small{color:var(--muted);font-size:.84rem}
+@media(max-width:680px){.learningList li{grid-template-columns:1fr;gap:12px}}
