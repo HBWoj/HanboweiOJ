@@ -24,3 +24,5 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 
 .learningList li{grid-template-columns:minmax(0,1fr) minmax(220px,auto)}.learningList li>div:first-child{display:grid;gap:5px;min-width:0}.learningList li>div:first-child strong{color:var(--foreground)}.learningList li>div:first-child span,.learningList li>div:first-child small{color:var(--muted);font-size:.84rem}
 @media(max-width:680px){.learningList li{grid-template-columns:1fr;gap:12px}}
+
+.knowledgePicker{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}.knowledgePicker .checkboxLabel{align-items:flex-start;line-height:1.5}.knowledgePicker small{font-weight:400;color:var(--muted)}.fieldHint{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
