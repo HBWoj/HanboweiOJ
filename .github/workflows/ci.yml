@@ -96,4 +96,4 @@ jobs:
         run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose up -d --wait --wait-timeout 180
       - name: Stop stack
         if: always()
-        run: docker compose down --volumes --remove-orphans
+        run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose down --volumes --remove-orphans
