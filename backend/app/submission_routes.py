@@ -9,17 +9,17 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field
 from redis import Redis
 from redis.exceptions import RedisError
-from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.auth_routes import (
     _positive_int,
     _redis_client,
-    _required_secret,
     _require_origin_and_csrf,
+    _required_secret,
 )
 from app.authorization import get_authenticated_user, require_roles
 from app.db import get_db
