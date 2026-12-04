@@ -221,7 +221,7 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
 
 def test_teacher_cannot_invite_another_teachers_classroom(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, teacher, client = setup_client("teacher", "classinviteowner2")
+    engine, db, _teacher, client = setup_client("teacher", "classinviteowner2")
     try:
         other_teacher = User(
             username="classinviteother",
