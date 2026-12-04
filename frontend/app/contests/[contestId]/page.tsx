@@ -42,6 +42,15 @@ type Standing = {
   total_score: number;
   solved_count: number;
   penalty_seconds: number;
+  problem_scores: {
+    contest_problem_id: string;
+    label: string;
+    score: number;
+    max_score: number;
+    solved: boolean;
+    attempts: number;
+    penalty_seconds: number;
+  }[];
 };
 
 const starterCode = `#include <iostream>
@@ -415,7 +424,16 @@ export default function ContestDetailPage() {
             {standings.length ? (
               <div className="tableScroll">
                 <table className="scoreboardTable">
-                  <thead><tr><th>排名</th><th>选手</th><th>总分</th><th>通过题数</th><th>罚时</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th>排名</th>
+                      <th>选手</th>
+                      <th>总分</th>
+                      <th>通过题数</th>
+                      <th>罚时</th>
+                      {problems.map((problem) => <th key={problem.id}>{problem.label}</th>)}
+                    </tr>
+                  </thead>
                   <tbody>
                     {standings.map((row) => (
                       <tr key={row.user_id}>
@@ -424,6 +442,16 @@ export default function ContestDetailPage() {
                         <td>{row.total_score}</td>
                         <td>{row.solved_count}</td>
                         <td>{formatPenalty(row.penalty_seconds)}</td>
+                        {problems.map((problem) => {
+                          const result = row.problem_scores.find(
+                            (item) => item.contest_problem_id === problem.id,
+                          );
+                          return (
+                            <td key={problem.id} title={result ? `${result.attempts} 次提交` : "暂无提交"}>
+                              {result ? `${result.score}/${result.max_score}` : "0"}
+                            </td>
+                          );
+                        })}
                       </tr>
                     ))}
                   </tbody>
