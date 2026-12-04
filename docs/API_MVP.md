@@ -32,12 +32,14 @@ Students see assignments only after their availability time and only while they 
 | POST | `/contests` | Teacher/Admin | Create a draft contest |
 | POST | `/contests/{id}/problems` | Contest Owner/Admin | Add a published problem version and scoring configuration |
 | POST | `/contests/{id}/schedule` | Contest Owner/Admin | Schedule a draft with at least one problem |
-| GET | `/contests` | Authenticated | List public contests and owned contests |
+| GET | `/contests` | Authenticated | List public contests, owned contests and private contests the student was invited to |
 | POST | `/contests/{id}/register` | Student | Register for a public scheduled contest |
+| POST | `/contests/{id}/participants` | Contest Owner/Admin | Invite a student to a private contest |
+| GET | `/contests/{id}/participants` | Contest Owner/Admin | List contest participants |
 | GET | `/contests/{id}/problems` | Owner or registered participant | Read contest statements; participants only after start |
-| GET | `/contests/{id}/leaderboard` | Owner or registered participant | Read OI, ACM/ICPC or custom standings |
+| GET | `/contests/{id}/leaderboard` | Owner or registered participant | Read OI, ACM/ICPC or custom standings, including per-problem breakdown |
 
-The first scoring implementation supports OI best-score aggregation with optional all-or-nothing scoring, ACM/ICPC solved-count and penalty ordering, and custom ordered ranking fields. A contest's selected problem versions are pinned.
+Scoring supports OI best-score aggregation and partial scores, ACM/ICPC solved-count and penalty ordering, and custom ordered ranking fields. Contest statements and participant visibility are access-controlled. Participant standings respect the configured freeze window; owners/admins can inspect the full scoreboard.
 
 ## Submissions
 
@@ -45,9 +47,11 @@ The first scoring implementation supports OI best-score aggregation with optiona
 |---|---|---|---|
 | POST | `/submissions` | Student | Save a C++17 source snapshot and atomically create a pending judge job |
 | GET | `/submissions` | Authenticated | List the actor's submissions or teaching-context submissions |
-| GET | `/submissions/{id}` | Owner, relevant Teacher or Admin | Read a submission and its source snapshot |
+| GET | `/submissions/{id}` | Owner, relevant Teacher or Admin | Read a submission, source snapshot and safe per-test result metadata |
 
 Submission creation returns HTTP 202 with a queued status. The API stores code and an outbox record in one database transaction. It does not compile or execute the code. Until an isolated Runner and worker deployment exist, jobs remain queued.
+
+Per-test detail may include test index, verdict, score, time/memory use and approved public diagnostics. It never includes hidden test inputs, expected outputs or private test-package storage references.
 
 ## Security notes
 
