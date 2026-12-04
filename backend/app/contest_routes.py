@@ -685,9 +685,11 @@ def invite_contest_participant(
             status_code=409,
             detail="A disqualified participant cannot be re-invited.",
         )
-    else:
+    elif participant.status == "withdrawn":
         participant.status = "registered"
         participant.registered_at = _now()
+    elif participant.status != "registered":
+        raise HTTPException(status_code=409, detail="Participant status cannot be reactivated.")
     db.commit()
     db.refresh(participant)
     return ContestParticipantSummary(
