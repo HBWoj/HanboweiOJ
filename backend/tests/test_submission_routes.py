@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from redis.exceptions import RedisError
 from uuid import UUID
 
 from fastapi.testclient import TestClient
@@ -32,8 +33,11 @@ from app.models import User
 class FakeRedis:
     def __init__(self):
         self.counts = {}
+        self.fail = False
 
     def eval(self, _script, _numkeys, key, _limit, window_ms):
+        if self.fail:
+            raise RedisError("Redis unavailable")
         count = self.counts.get(key, 0) + 1
         self.counts[key] = count
         return [count, window_ms]
@@ -323,6 +327,26 @@ def test_submission_rate_limit_rejects_excess_requests(monkeypatch):
         assert second.status_code == 429
         assert second.headers["retry-after"] == "60"
         assert db.query(Submission).count() == 1
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_submission_rate_limit_fails_closed_when_redis_is_unavailable(monkeypatch):
+    engine, db, _student, client = setup_client("redisdownstudent")
+    try:
+        _problem, version = create_problem(db)
+        redis_client = app.dependency_overrides[_redis_client]()
+        redis_client.fail = True
+        response = client.post(
+            "/api/v1/submissions",
+            json={
+                "problem_version_id": str(version.id),
+                "source_code": "int main() { return 0; }",
+            },
+        )
+        assert response.status_code == 503
+        assert db.query(Submission).count() == 0
     finally:
         cleanup(engine, db)
 
