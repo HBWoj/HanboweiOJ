@@ -44,6 +44,14 @@ Bulk invitation is idempotent: withdrawn students may be re-registered, already 
 
 Scoring supports OI best-score aggregation and partial scores, ACM/ICPC solved-count and penalty ordering, and custom ordered ranking fields. Contest statements and participant visibility are access-controlled. Participant standings respect the configured freeze window; owners/admins can inspect the full scoreboard.
 
+## Learning profile
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/learning/profile` | Student | Read evidence-based learning signals from the student's own completed verdicts |
+
+The profile aggregates accepted and student-visible failed verdicts by the immutable problem-version knowledge-point mapping. Queued/running submissions and system errors are reported separately and are not counted as student mistakes. A review signal requires at least three completed attempts; it is a prompt to review, not a diagnosis of the student's ability. The API analyzes the latest 500 submissions and indicates when that limit is reached. It never exposes source code or hidden test data in this summary.
+
 ## Submissions
 
 | Method | Path | Access | Purpose |
