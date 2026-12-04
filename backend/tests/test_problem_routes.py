@@ -53,7 +53,7 @@ def payload(slug="two-sum"):
         "samples": [{"input": "1 2", "output": "3"}],
         "time_limit_ms": 1000,
         "memory_limit_mb": 128,
-        "knowledge_point_ids": ["beginner.basic-io"],
+        "knowledge_point_ids": ["beginner.cpp.constants_variables"],
         "tags": ["入门", "输入输出"],
         "difficulty": "入门",
     }
@@ -73,6 +73,51 @@ def test_teacher_can_create_a_draft_problem(monkeypatch):
         assert version is not None
         assert version.status == "draft"
         assert saved.owner_id == teacher.id
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_problem_rejects_unknown_or_duplicate_knowledge_point_ids(monkeypatch):
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "invalidknowledgepointteacher")
+    try:
+        unknown = payload("unknown-point-problem")
+        unknown["knowledge_point_ids"] = ["beginner.not-a-real-point"]
+        response = client.post("/api/v1/problems", json=unknown)
+        assert response.status_code == 422
+
+        duplicate = payload("duplicate-point-problem")
+        duplicate["knowledge_point_ids"] = [
+            "beginner.cpp.constants_variables",
+            "beginner.cpp.constants_variables",
+        ]
+        response = client.post("/api/v1/problems", json=duplicate)
+        assert response.status_code == 422
+        assert db.query(Problem).count() == 0
+    finally:
+        cleanup(engine, db)
+
+
+def test_problem_revision_rejects_unknown_knowledge_point_ids(monkeypatch):
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "revisionknowledgepointteacher")
+    try:
+        created = client.post("/api/v1/problems", json=payload("knowledge-revision-problem"))
+        assert created.status_code == 201
+        response = client.post(
+            "/api/v1/problems/knowledge-revision-problem/versions",
+            json={
+                "statement_md": "新版本",
+                "input_format": "输入",
+                "output_format": "输出",
+                "constraints_text": "范围",
+                "samples": [{"input": "1", "output": "1"}],
+                "knowledge_point_ids": ["beginner.not-a-real-point"],
+            },
+        )
+        assert response.status_code == 422
+        assert db.query(ProblemVersion).count() == 1
     finally:
         cleanup(engine, db)
 
