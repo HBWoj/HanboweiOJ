@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.auth_routes import _require_origin_and_csrf
 from app.authorization import get_authenticated_user, require_roles
+from app.curriculum_catalog import get_knowledge_point
 from app.db import get_db
 from app.domain_models import Problem, ProblemVersion
 from app.models import User
@@ -100,6 +101,7 @@ def create_problem(
     actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
 ) -> ProblemSummary:
     _require_origin_and_csrf(request)
+    knowledge_point_ids = _validated_knowledge_point_ids(payload.knowledge_point_ids)
     problem = Problem(
         slug=payload.slug,
         title=payload.title,
@@ -119,7 +121,7 @@ def create_problem(
             samples=[sample.model_dump() for sample in payload.samples],
             time_limit_ms=payload.time_limit_ms,
             memory_limit_mb=payload.memory_limit_mb,
-            knowledge_point_ids=payload.knowledge_point_ids,
+            knowledge_point_ids=knowledge_point_ids,
             tags=payload.tags,
             difficulty=payload.difficulty,
             source_license=payload.source_license,
@@ -236,6 +238,7 @@ def create_problem_version(
 ) -> ProblemSummary:
     """Create a new draft revision without changing the currently published version."""
     _require_origin_and_csrf(request)
+    knowledge_point_ids = _validated_knowledge_point_ids(payload.knowledge_point_ids)
     problem = db.scalar(select(Problem).where(Problem.slug == slug))
     if problem is None or (actor.role != "admin" and problem.owner_id != actor.id):
         raise HTTPException(status_code=404, detail="Problem not found.")
@@ -254,7 +257,7 @@ def create_problem_version(
         samples=[sample.model_dump() for sample in payload.samples],
         time_limit_ms=payload.time_limit_ms,
         memory_limit_mb=payload.memory_limit_mb,
-        knowledge_point_ids=payload.knowledge_point_ids,
+        knowledge_point_ids=knowledge_point_ids,
         tags=payload.tags,
         difficulty=payload.difficulty,
         source_license=payload.source_license,
