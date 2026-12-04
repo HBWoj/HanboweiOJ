@@ -19,6 +19,7 @@ from app.domain_models import (
     Problem,
     ProblemVersion,
     Submission,
+    SubmissionTestResult,
 )
 from app.main import app
 from app.models import User
@@ -100,9 +101,40 @@ def test_student_submission_creates_source_snapshot_and_durable_judge_job(monkey
         assert job.submission_id == submission.id
         assert job.status == "pending"
 
+        db.add_all(
+            [
+                SubmissionTestResult(
+                    submission_id=submission.id,
+                    test_index=1,
+                    status="accepted",
+                    score=50,
+                    time_used_ms=4,
+                    memory_used_kb=1024,
+                    public_message="通过",
+                ),
+                SubmissionTestResult(
+                    submission_id=submission.id,
+                    test_index=2,
+                    status="wrong_answer",
+                    score=0,
+                    time_used_ms=6,
+                    memory_used_kb=2048,
+                    public_message="答案不正确",
+                ),
+            ]
+        )
+        db.commit()
+
         detail = client.get(f"/api/v1/submissions/{submission_id}")
         assert detail.status_code == 200
         assert detail.json()["source_code"] == submission.source_code
+        assert [item["status"] for item in detail.json()["test_results"]] == [
+            "accepted",
+            "wrong_answer",
+        ]
+        assert detail.json()["test_results"][0]["score"] == 50
+        assert "input" not in detail.json()["test_results"][0]
+        assert "expected_output" not in detail.json()["test_results"][0]
     finally:
         cleanup(engine, db)
 
