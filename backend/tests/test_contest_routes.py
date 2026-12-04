@@ -453,8 +453,18 @@ def test_withdrawn_student_rejoining_contest_refreshes_registration_time(monkeyp
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _teacher, client = setup_client("teacher", "withdrawnregisterteacher")
     try:
+        version = create_published_problem(db, _teacher)
         created = client.post("/api/v1/contests", json=contest_payload())
         contest_id = created.json()["id"]
+        client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+            },
+        )
         client.post(f"/api/v1/contests/{contest_id}/schedule")
 
         student = User(
