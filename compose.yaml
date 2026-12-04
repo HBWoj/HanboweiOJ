@@ -21,6 +21,7 @@ services:
       timeout: 3s
       retries: 10
   api:
+    image: hanbowei-oj-api:local
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hanbowei}:${POSTGRES_PASSWORD:-local_dev_only}@db:5432/${POSTGRES_DB:-hanbowei}
@@ -51,6 +52,7 @@ services:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
   web:
+    image: hanbowei-oj-web:local
     build:
       context: ./frontend
       args:
