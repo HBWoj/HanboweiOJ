@@ -234,11 +234,16 @@ export default function ContestDetailPage() {
           ? "running"
           : "ended";
 
+  const contestStartsAt = contest?.starts_at;
+  const contestEndsAt = contest?.ends_at;
+
   useEffect(() => {
-    if (!contest) return;
-    const startsAt = new Date(contest.starts_at).getTime();
-    const endsAt = new Date(contest.ends_at).getTime();
-    let previousPhase = Date.now() < startsAt ? "upcoming" : Date.now() < endsAt ? "running" : "ended";
+    if (!contestStartsAt || !contestEndsAt) return;
+    const startsAt = new Date(contestStartsAt).getTime();
+    const endsAt = new Date(contestEndsAt).getTime();
+    const initialTime = Date.now();
+    let previousPhase =
+      initialTime < startsAt ? "upcoming" : initialTime < endsAt ? "running" : "ended";
     const timer = window.setInterval(() => {
       const currentTime = Date.now();
       setNow(currentTime);
@@ -252,7 +257,7 @@ export default function ContestDetailPage() {
       }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [contest?.starts_at, contest?.ends_at, loadContestData]);
+  }, [contestStartsAt, contestEndsAt, loadContestData]);
 
   const isOwner = Boolean(
     contest && user && (user.role === "admin" || user.id === contest.created_by),
