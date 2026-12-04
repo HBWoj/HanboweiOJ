@@ -136,7 +136,7 @@ export default function LearningProfilePage() {
               评测结果只反映当前练习记录，不代表能力定论。每个知识点至少有 3 次已完成评测后，才会显示复习提示。
             </p>
             {profile.knowledge_points.length ? (
-              <ul className="contestSetupList">
+              <ul className="contestSetupList learningList">
                 {profile.knowledge_points.map((point) => (
                   <li key={point.id}>
                     <div>
@@ -164,7 +164,7 @@ export default function LearningProfilePage() {
           <section className="dashboardCard">
             <h2>最近需要复盘的提交</h2>
             {profile.recent_failures.length ? (
-              <ul className="contestSetupList">
+              <ul className="contestSetupList learningList">
                 {profile.recent_failures.map((failure) => (
                   <li key={failure.submission_id}>
                     <div>
