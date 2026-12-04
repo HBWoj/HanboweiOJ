@@ -47,7 +47,7 @@ export default function ClassroomsPage() {
   const [notice, setNotice] = useState("");
 
   const loadData = useCallback(async () => {
-    const [current, classItems, assignmentItems] = await Promise.all([
+    const [current, classItems, assignmentItems, versionItems] = await Promise.all([
       apiRequest<CurrentUser>("/api/v1/auth/me"),
       apiRequest<Classroom[]>("/api/v1/classrooms"),
       apiRequest<Assignment[]>("/api/v1/assignments"),
@@ -302,7 +302,7 @@ export default function ClassroomsPage() {
                         <input id={`due-${classroom.id}`} type="datetime-local" value={fields.dueAt} onChange={(event) => updateAssignmentField(classroom.id, "dueAt", event.target.value)} />
                       </div>
                     </div>
-                    <button className="secondaryButton" type="submit" disabled={busy === `assignment-${classroom.id}`}>
+                    <button className="secondaryButton" type="submit" disabled={busy === `assignment-${classroom.id}` || !assignableVersions.length}>
                       {busy === `assignment-${classroom.id}` ? "正在发布…" : "发布作业"}
                     </button>
                       </form>
