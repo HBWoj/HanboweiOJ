@@ -23,6 +23,18 @@ function displayTime(value: string | null) {
   return value ? new Date(value).toLocaleString("zh-CN") : "未设置";
 }
 
+function assignmentState(assignment: Assignment) {
+  if (assignment.status !== "published") return "已关闭";
+  const now = Date.now();
+  if (assignment.available_at && new Date(assignment.available_at).getTime() > now) {
+    return "尚未开放";
+  }
+  if (assignment.due_at && new Date(assignment.due_at).getTime() < now) {
+    return "已截止";
+  }
+  return "进行中";
+}
+
 export default function AssignmentsPage() {
   const router = useRouter();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -71,6 +83,7 @@ export default function AssignmentsPage() {
               <article className="dashboardCard" key={assignment.id}>
                 <p className="eyebrow">ASSIGNMENT</p>
                 <h2>{assignment.title}</h2>
+                <p className="cardDescription">状态：{assignmentState(assignment)}</p>
                 <p className="cardDescription">题目：{assignment.problem_title}</p>
                 {assignment.instructions ? (
                   <p className="cardDescription">作业说明：{assignment.instructions}</p>
