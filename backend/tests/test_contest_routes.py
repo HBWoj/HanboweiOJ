@@ -213,7 +213,7 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
                 ClassroomMembership(
                     classroom_id=classroom.id,
                     student_id=inactive_membership_student.id,
-                    status="inactive",
+                    status="left",
                 ),
             ]
         )
