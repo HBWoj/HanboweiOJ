@@ -304,6 +304,55 @@ def test_teacher_cannot_invite_another_teachers_classroom(monkeypatch):
         cleanup(engine, db)
 
 
+
+def test_teacher_sees_public_scheduled_contests_but_not_other_public_drafts():
+    engine, db, teacher, client = setup_client("teacher", "contestvisibilityteacher")
+    try:
+        other_teacher = User(
+            username="contestvisibilityother",
+            display_name="其他教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.flush()
+        now = datetime.now(UTC)
+        own_draft = Contest(
+            created_by=teacher.id,
+            title="自己的草稿",
+            status="draft",
+            starts_at=now + timedelta(hours=1),
+            ends_at=now + timedelta(hours=2),
+            is_public=True,
+        )
+        other_draft = Contest(
+            created_by=other_teacher.id,
+            title="其他教师的公开草稿",
+            status="draft",
+            starts_at=now + timedelta(hours=1),
+            ends_at=now + timedelta(hours=2),
+            is_public=True,
+        )
+        public_scheduled = Contest(
+            created_by=other_teacher.id,
+            title="已发布的公开比赛",
+            status="scheduled",
+            starts_at=now + timedelta(hours=1),
+            ends_at=now + timedelta(hours=2),
+            is_public=True,
+        )
+        db.add_all([own_draft, other_draft, public_scheduled])
+        db.commit()
+
+        response = client.get("/api/v1/contests")
+
+        assert response.status_code == 200
+        visible_titles = {item["title"] for item in response.json()}
+        assert visible_titles == {"自己的草稿", "已发布的公开比赛"}
+    finally:
+        cleanup(engine, db)
+
+
 def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, teacher, client = setup_client("teacher", "registerteacher")
