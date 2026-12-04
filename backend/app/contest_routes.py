@@ -505,7 +505,7 @@ def contest_leaderboard(
                 for attempt in attempts
                 if attempt.user_id == row.user_id and attempt.problem_id == problem_id
             ]
-            if contest.mode == "acm":
+            if contest.mode in {"acm", "custom"}:
                 ordered_attempts = sorted(
                     problem_attempts,
                     key=lambda item: (item.elapsed_seconds, not item.accepted),
