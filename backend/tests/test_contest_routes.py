@@ -161,7 +161,6 @@ def test_contest_rejects_published_version_of_archived_problem(monkeypatch):
         cleanup(engine, db)
 
 
-
 def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, teacher, client = setup_client("teacher", "classinviteowner")
