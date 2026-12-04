@@ -117,6 +117,49 @@ def test_teacher_can_create_contest_add_problem_and_schedule(monkeypatch):
         cleanup(engine, db)
 
 
+
+def test_contest_rejects_published_version_of_archived_problem(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "archivedcontestteacher")
+    try:
+        problem = Problem(
+            slug="archived-contest-problem",
+            title="已归档题目",
+            owner_id=teacher.id,
+            status="archived",
+        )
+        db.add(problem)
+        db.flush()
+        version = ProblemVersion(
+            problem_id=problem.id,
+            version=1,
+            statement_md="题目内容",
+            input_format="输入",
+            output_format="输出",
+            constraints_text="数据范围",
+            status="published",
+        )
+        db.add(version)
+        db.commit()
+
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        response = client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+                "partial_score_enabled": True,
+            },
+        )
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Only published problems can be used."
+    finally:
+        cleanup(engine, db)
+
+
 def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, teacher, client = setup_client("teacher", "registerteacher")
