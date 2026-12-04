@@ -658,6 +658,89 @@ def test_oi_leaderboard_includes_best_partial_score_per_problem():
         cleanup(engine, db)
 
 
+
+def test_disqualified_contestant_is_excluded_from_leaderboard():
+    engine, db, teacher, client = setup_client("teacher", "disqualifiedscoreteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        now = datetime.now(UTC)
+        contest = Contest(
+            created_by=teacher.id,
+            title="取消资格排行榜测试",
+            mode="oi",
+            status="running",
+            starts_at=now - timedelta(minutes=10),
+            ends_at=now + timedelta(hours=1),
+            is_public=True,
+        )
+        registered = User(
+            username="eligiblecontestant",
+            display_name="有效参赛者",
+            password_hash="test-hash",
+            role="student",
+        )
+        disqualified = User(
+            username="disqualifiedcontestant",
+            display_name="已取消资格",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([contest, registered, disqualified])
+        db.flush()
+        db.add(
+            ContestProblem(
+                contest_id=contest.id,
+                problem_version_id=version.id,
+                display_order=1,
+                label="A",
+                max_score=100,
+                partial_score_enabled=True,
+            )
+        )
+        db.add_all(
+            [
+                ContestParticipant(
+                    contest_id=contest.id,
+                    user_id=registered.id,
+                    status="registered",
+                ),
+                ContestParticipant(
+                    contest_id=contest.id,
+                    user_id=disqualified.id,
+                    status="disqualified",
+                ),
+                Submission(
+                    user_id=registered.id,
+                    problem_version_id=version.id,
+                    contest_id=contest.id,
+                    language="cpp17",
+                    source_code="int main() {}",
+                    status="accepted",
+                    score=100,
+                    created_at=now,
+                ),
+                Submission(
+                    user_id=disqualified.id,
+                    problem_version_id=version.id,
+                    contest_id=contest.id,
+                    language="cpp17",
+                    source_code="int main() {}",
+                    status="accepted",
+                    score=100,
+                    created_at=now,
+                ),
+            ]
+        )
+        db.commit()
+
+        response = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
+
+        assert response.status_code == 200
+        assert [row["display_name"] for row in response.json()] == ["有效参赛者"]
+    finally:
+        cleanup(engine, db)
+
+
 def test_contest_freeze_hides_recent_submissions_from_participants():
     engine, db, teacher, client = setup_client("teacher", "freezescoreteacher")
     try:
