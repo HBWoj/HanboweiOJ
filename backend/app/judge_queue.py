@@ -232,6 +232,8 @@ class JudgeTestCaseResult:
             raise ValueError("test time cannot be negative")
         if self.memory_used_kb is not None and self.memory_used_kb < 0:
             raise ValueError("test memory cannot be negative")
+        if self.public_message is not None and len(self.public_message) > 2000:
+            raise ValueError("test public message is too long")
 
 
 @dataclass(frozen=True, slots=True)
