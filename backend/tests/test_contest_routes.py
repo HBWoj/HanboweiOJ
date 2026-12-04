@@ -386,7 +386,8 @@ def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
 
         leaderboard = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
         assert leaderboard.status_code == 200
-        assert leaderboard.json()[0]["display_name"] == "参赛学生"
+        assert leaderboard.json()[0]["display_name"].startswith("选手-")
+        assert leaderboard.json()[0]["display_name"] != "参赛学生"
         assert leaderboard.json()[0]["rank"] == 1
         assert leaderboard.json()[0]["total_score"] == 0
         assert leaderboard.json()[0]["problem_scores"] == [
