@@ -43,7 +43,7 @@ Bulk invitation is idempotent: withdrawn students may be re-registered, already 
 | GET | `/contests/{id}/problems` | Owner or registered participant | Read contest statements; participants only after start |
 | GET | `/contests/{id}/leaderboard` | Owner or registered participant | Read OI, ACM/ICPC or custom standings, including per-problem breakdown |
 
-Scoring supports OI best-score aggregation and partial scores, ACM/ICPC solved-count and penalty ordering, and custom ordered ranking fields. Contest statements and participant visibility are access-controlled. Participant standings respect the configured freeze window; owners/admins can inspect the full scoreboard.
+Scoring supports OI best-score aggregation and partial scores, ACM/ICPC solved-count and penalty ordering, and custom ordered ranking fields. Contest statements and participant visibility are access-controlled. Public drafts are visible only to their owners/admins; other teachers see public contests only after scheduling. Standings include only currently registered participants, excluding withdrawn and disqualified accounts. Participant standings respect the configured freeze window; owners/admins can inspect the full scoreboard.
 
 ## Learning profile
 
