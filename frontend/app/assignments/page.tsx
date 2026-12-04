@@ -10,6 +10,7 @@ type Assignment = {
   id: string;
   classroom_id: string;
   title: string;
+  instructions: string;
   problem_version_id: string;
   problem_slug: string;
   problem_title: string;
@@ -71,6 +72,9 @@ export default function AssignmentsPage() {
                 <p className="eyebrow">ASSIGNMENT</p>
                 <h2>{assignment.title}</h2>
                 <p className="cardDescription">题目：{assignment.problem_title}</p>
+                {assignment.instructions ? (
+                  <p className="cardDescription">作业说明：{assignment.instructions}</p>
+                ) : null}
                 <div className="contestMeta">
                   <small>开放：{displayTime(assignment.available_at)}</small>
                   <small>截止：{displayTime(assignment.due_at)}</small>
