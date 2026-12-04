@@ -27,6 +27,7 @@ from app.domain_models import (
     Problem,
     ProblemVersion,
     Submission,
+    SubmissionTestResult,
 )
 from app.models import User
 
@@ -62,8 +63,18 @@ class SubmissionListItem(BaseModel):
     judged_at: datetime | None
 
 
+class TestResultSummary(BaseModel):
+    test_index: int
+    status: str
+    score: int
+    time_used_ms: int | None
+    memory_used_kb: int | None
+    public_message: str | None
+
+
 class SubmissionDetail(SubmissionListItem):
     source_code: str
+    test_results: list[TestResultSummary]
 
 
 def _now() -> datetime:
@@ -252,7 +263,23 @@ def read_submission(
     submission = db.get(Submission, submission_id)
     if submission is None or not _can_view(db, submission, actor):
         raise HTTPException(status_code=404, detail="Submission not found.")
+    test_results = db.scalars(
+        select(SubmissionTestResult)
+        .where(SubmissionTestResult.submission_id == submission.id)
+        .order_by(SubmissionTestResult.test_index)
+    ).all()
     return SubmissionDetail(
         **_list_item(submission).model_dump(),
         source_code=submission.source_code,
+        test_results=[
+            TestResultSummary(
+                test_index=item.test_index,
+                status=item.status,
+                score=item.score,
+                time_used_ms=item.time_used_ms,
+                memory_used_kb=item.memory_used_kb,
+                public_message=item.public_message,
+            )
+            for item in test_results
+        ],
     )
