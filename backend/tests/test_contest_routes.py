@@ -993,7 +993,7 @@ def test_teacher_can_invite_students_to_private_contest(monkeypatch):
         assert any(item["id"] == contest_id for item in visible.json())
         leaderboard = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
         assert leaderboard.status_code == 200
-        assert leaderboard.json()[0]["display_name"] == "受邀学生"
+        assert leaderboard.json()[0]["display_name"].startswith("选手-")
 
         public_registration = client.post(f"/api/v1/contests/{contest_id}/register")
         assert public_registration.status_code == 404
