@@ -77,7 +77,6 @@ def test_teacher_can_create_a_draft_problem(monkeypatch):
         cleanup(engine, db)
 
 
-
 def test_problem_rejects_unknown_or_duplicate_knowledge_point_ids(monkeypatch):
     monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _teacher, client = setup_client("teacher", "invalidknowledgepointteacher")
