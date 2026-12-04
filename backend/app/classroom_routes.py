@@ -214,10 +214,12 @@ def add_student_to_classroom(
     response_model=list[AssignableProblemVersionSummary],
 )
 def list_assignable_problem_versions(
-    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> list[AssignableProblemVersionSummary]:
     """Return only published versions that can safely be selected for assignments."""
+    if actor.role == "student":
+        return []
     rows = db.execute(
         select(ProblemVersion, Problem)
         .join(Problem, ProblemVersion.problem_id == Problem.id)
