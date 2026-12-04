@@ -237,7 +237,7 @@ function ProblemDetailContent() {
                     <p className="cardDescription">还没有提交记录。</p>
                   )}
                 </section>
-              </aside>      </aside>
+              </aside>
             ) : null}
           </div>
         </>
