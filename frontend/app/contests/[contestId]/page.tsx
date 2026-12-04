@@ -539,7 +539,13 @@ export default function ContestDetailPage() {
                       <strong>{participant.display_name}</strong>
                       <span>{participant.username}</span>
                       <small>
-                        {participant.status === "registered" ? "已报名" : participant.status}
+                        {participant.status === "registered"
+                          ? "已报名"
+                          : participant.status === "withdrawn"
+                            ? "已退出"
+                            : participant.status === "disqualified"
+                              ? "已取消资格"
+                              : participant.status}
                         {" · "}
                         {new Date(participant.registered_at).toLocaleString("zh-CN")}
                       </small>
