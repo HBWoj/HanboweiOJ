@@ -278,11 +278,13 @@ def test_assignment_submission_enforces_available_and_due_windows(monkeypatch):
         classroom = Classroom(teacher_id=teacher.id, name="Window Class")
         db.add(classroom)
         db.flush()
-        db.add(ClassroomMembership(
-            classroom_id=classroom.id,
-            student_id=student.id,
-            status="active",
-        ))
+        db.add(
+            ClassroomMembership(
+                classroom_id=classroom.id,
+                student_id=student.id,
+                status="active",
+            )
+        )
         assignment = Assignment(
             classroom_id=classroom.id,
             created_by=teacher.id,
