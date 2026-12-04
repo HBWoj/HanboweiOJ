@@ -11,6 +11,7 @@
 - 任务支持有限重试、租约超时恢复和最终 system_error 状态。
 
 - `apply_judge_result` validates terminal result metadata and atomically writes the submission outcome, per-test metadata, and completed outbox state under the current claim token; stale workers cannot overwrite a newer lease holder.
+- 学生提交详情接口只返回逐测试点的状态、分数、资源用量和经过审核的公开诊断；不返回测试输入、期望输出或隐藏数据文件。
 - 提交状态通过条件更新避免多个 worker 重复推进。
 
 ## 仍未实现
