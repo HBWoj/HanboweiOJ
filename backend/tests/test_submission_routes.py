@@ -260,6 +260,65 @@ def test_assignment_submission_requires_active_class_membership(monkeypatch):
         cleanup(engine, db)
 
 
+def test_assignment_submission_enforces_available_and_due_windows(monkeypatch):
+    monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
+    fixed_now = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
+    monkeypatch.setattr("app.submission_routes._now", lambda: fixed_now)
+    engine, db, student, client = setup_client("assignmentwindowstudent")
+    try:
+        teacher = User(
+            username="assignmentwindowteacher",
+            display_name="Assignment Window Teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(teacher)
+        db.flush()
+        _problem, version = create_problem(db, teacher)
+        classroom = Classroom(teacher_id=teacher.id, name="Window Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(
+            classroom_id=classroom.id,
+            student_id=student.id,
+            status="active",
+        ))
+        assignment = Assignment(
+            classroom_id=classroom.id,
+            created_by=teacher.id,
+            problem_version_id=version.id,
+            title="限时作业",
+            status="published",
+            available_at=fixed_now + timedelta(hours=1),
+            due_at=fixed_now + timedelta(hours=2),
+        )
+        db.add(assignment)
+        db.commit()
+
+        payload = {
+            "problem_version_id": str(version.id),
+            "assignment_id": str(assignment.id),
+            "source_code": "int main() {}",
+        }
+        early = client.post("/api/v1/submissions", json=payload)
+        assert early.status_code == 409
+        assert early.json()["detail"] == "Assignment is not available yet."
+
+        assignment.available_at = fixed_now - timedelta(hours=2)
+        assignment.due_at = fixed_now - timedelta(seconds=1)
+        db.commit()
+        late = client.post("/api/v1/submissions", json=payload)
+        assert late.status_code == 409
+        assert late.json()["detail"] == "Assignment deadline has passed."
+
+        assignment.due_at = fixed_now + timedelta(hours=1)
+        db.commit()
+        on_time = client.post("/api/v1/submissions", json=payload)
+        assert on_time.status_code == 202
+    finally:
+        cleanup(engine, db)
+
+
 def test_contest_submission_requires_registered_participant_and_selected_problem(monkeypatch):
     monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
     engine, db, student, client = setup_client("contestsubmitstudent")
