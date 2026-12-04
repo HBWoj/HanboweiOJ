@@ -117,7 +117,6 @@ def test_teacher_can_create_contest_add_problem_and_schedule(monkeypatch):
         cleanup(engine, db)
 
 
-
 def test_contest_rejects_published_version_of_archived_problem(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, teacher, client = setup_client("teacher", "archivedcontestteacher")
