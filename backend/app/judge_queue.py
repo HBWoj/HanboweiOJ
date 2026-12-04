@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.domain_models import JudgeJob, Submission
+from app.domain_models import JudgeJob, Submission, SubmissionTestResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,3 +197,147 @@ def renew_judge_job_lease(
         .execution_options(synchronize_session=False)
     )
     return result.rowcount == 1
+
+
+
+_FINAL_STATUSES = frozenset(
+    {
+        "accepted",
+        "wrong_answer",
+        "time_limit_exceeded",
+        "memory_limit_exceeded",
+        "runtime_error",
+        "compile_error",
+        "system_error",
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class TestCaseResult:
+    """Safe per-test metadata; never contains hidden input or expected output."""
+
+    test_index: int
+    status: str
+    score: int = 0
+    time_used_ms: int | None = None
+    memory_used_kb: int | None = None
+    public_message: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.test_index < 1 or self.status not in _FINAL_STATUSES:
+            raise ValueError("invalid test index or terminal test status")
+        if self.score < 0:
+            raise ValueError("test score cannot be negative")
+        if self.time_used_ms is not None and self.time_used_ms < 0:
+            raise ValueError("test time cannot be negative")
+        if self.memory_used_kb is not None and self.memory_used_kb < 0:
+            raise ValueError("test memory cannot be negative")
+
+
+@dataclass(frozen=True, slots=True)
+class JudgeResult:
+    """Validated terminal result produced by a separately isolated Runner."""
+
+    status: str
+    score: int
+    time_used_ms: int | None = None
+    memory_used_kb: int | None = None
+    public_message: str | None = None
+    test_results: tuple[TestCaseResult, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.status not in _FINAL_STATUSES:
+            raise ValueError("judge result must use a terminal status")
+        if self.score < 0:
+            raise ValueError("judge score cannot be negative")
+        if self.time_used_ms is not None and self.time_used_ms < 0:
+            raise ValueError("judge time cannot be negative")
+        if self.memory_used_kb is not None and self.memory_used_kb < 0:
+            raise ValueError("judge memory cannot be negative")
+        indexes = [item.test_index for item in self.test_results]
+        if len(indexes) != len(set(indexes)):
+            raise ValueError("test result indexes must be unique")
+        if self.public_message is not None and len(self.public_message) > 2000:
+            raise ValueError("public judge message is too long")
+
+
+def apply_judge_result(
+    session: Session,
+    job_id: uuid.UUID,
+    claim_token: uuid.UUID,
+    result: JudgeResult,
+    now: datetime | None = None,
+) -> bool:
+    """Atomically persist a terminal result only for the current worker lease.
+
+    The caller must commit the transaction after this function returns. A stale
+    worker cannot overwrite a newer worker's result because the lease token is
+    checked while the job row is locked.
+    """
+    current_time = _now(now)
+    job = session.scalar(
+        select(JudgeJob)
+        .where(
+            JudgeJob.id == job_id,
+            JudgeJob.status == "claimed",
+            JudgeJob.claim_token == claim_token,
+        )
+        .with_for_update()
+    )
+    if job is None:
+        return False
+
+    submission = session.scalar(
+        select(Submission)
+        .where(Submission.id == job.submission_id)
+        .with_for_update()
+    )
+    if submission is None:
+        job.status = "failed"
+        job.last_error = "Submission no longer exists."
+        job.locked_at = None
+        job.claim_token = None
+        session.flush()
+        return False
+
+    if submission.status not in {"queued", "compiling", "judging"}:
+        # Do not overwrite an outcome written by another trusted process.
+        job.status = "completed"
+        job.completed_at = current_time
+        job.locked_at = None
+        job.claim_token = None
+        session.flush()
+        return False
+
+    submission.status = result.status
+    submission.score = result.score
+    submission.time_used_ms = result.time_used_ms
+    submission.memory_used_kb = result.memory_used_kb
+    submission.public_message = (
+        result.public_message[:2000] if result.public_message is not None else None
+    )
+    submission.judged_at = current_time
+
+    for item in result.test_results:
+        session.add(
+            SubmissionTestResult(
+                submission_id=submission.id,
+                test_index=item.test_index,
+                status=item.status,
+                score=item.score,
+                time_used_ms=item.time_used_ms,
+                memory_used_kb=item.memory_used_kb,
+                public_message=(
+                    item.public_message[:2000] if item.public_message is not None else None
+                ),
+            )
+        )
+
+    job.status = "completed"
+    job.completed_at = current_time
+    job.locked_at = None
+    job.claim_token = None
+    job.last_error = None
+    session.flush()
+    return True
