@@ -36,6 +36,8 @@ Students see assignments only after their availability time and only while they 
 | POST | `/contests/{id}/register` | Student | Register for a public scheduled contest |
 | POST | `/contests/{id}/participants` | Contest Owner/Admin | Invite a student to a private contest |
 | POST | `/contests/{id}/classrooms` | Contest Owner/Admin | Invite all active students from an owned classroom |
+
+Bulk invitation is idempotent: withdrawn students may be re-registered, already registered students remain unchanged, and disqualified students are never silently reinstated. The response reports newly invited, already registered and disqualified counts.
 | GET | `/contests/{id}/participants` | Contest Owner/Admin | List contest participants |
 | GET | `/contests/{id}/problems` | Owner or registered participant | Read contest statements; participants only after start |
 | GET | `/contests/{id}/leaderboard` | Owner or registered participant | Read OI, ACM/ICPC or custom standings, including per-problem breakdown |
