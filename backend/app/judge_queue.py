@@ -199,7 +199,6 @@ def renew_judge_job_lease(
     return result.rowcount == 1
 
 
-
 _FINAL_STATUSES = frozenset(
     {
         "accepted",
@@ -289,9 +288,7 @@ def apply_judge_result(
         return False
 
     submission = session.scalar(
-        select(Submission)
-        .where(Submission.id == job.submission_id)
-        .with_for_update()
+        select(Submission).where(Submission.id == job.submission_id).with_for_update()
     )
     if submission is None:
         job.status = "failed"
