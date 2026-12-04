@@ -69,6 +69,18 @@ function formatPenalty(seconds: number) {
   return [hours, minutes, remaining].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
+function formatCountdown(milliseconds: number) {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const days = Math.floor(totalSeconds / 86_400);
+  const hours = Math.floor((totalSeconds % 86_400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const clock = [hours, minutes, seconds]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+  return days > 0 ? `${days}天 ${clock}` : clock;
+}
+
 export default function ContestDetailPage() {
   const params = useParams<{ contestId: string }>();
   const router = useRouter();
@@ -92,6 +104,7 @@ export default function ContestDetailPage() {
   const [error, setError] = useState("");
   const [problemNotice, setProblemNotice] = useState("");
   const [notice, setNotice] = useState("");
+  const [now, setNow] = useState<number | null>(null);
 
   const loadContestData = useCallback(async () => {
     const [contests, currentUser] = await Promise.all([
@@ -185,6 +198,28 @@ export default function ContestDetailPage() {
     };
   }, [contestId, router]);
 
+
+  useEffect(() => {
+    const updateClock = () => setNow(Date.now());
+    updateClock();
+    const timer = window.setInterval(updateClock, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const contestPhase =
+    !contest || now === null
+      ? "loading"
+      : now < new Date(contest.starts_at).getTime()
+        ? "upcoming"
+        : now < new Date(contest.ends_at).getTime()
+          ? "running"
+          : "ended";
+
+  useEffect(() => {
+    if (contestPhase === "running" || contestPhase === "ended") {
+      void loadContestData();
+    }
+  }, [contestPhase, loadContestData]);
 
   const isOwner = Boolean(
     contest && user && (user.role === "admin" || user.id === contest.created_by),
@@ -303,6 +338,15 @@ export default function ContestDetailPage() {
               比赛时间：{new Date(contest.starts_at).toLocaleString("zh-CN")} —{" "}
               {new Date(contest.ends_at).toLocaleString("zh-CN")}
             </p>
+            {now !== null ? (
+              <p className="contestCountdown" role="timer" aria-live="off">
+                {contestPhase === "upcoming"
+                  ? `距离开始：${formatCountdown(new Date(contest.starts_at).getTime() - now)}`
+                  : contestPhase === "running"
+                    ? `距离结束：${formatCountdown(new Date(contest.ends_at).getTime() - now)}`
+                    : "比赛已结束"}
+              </p>
+            ) : null}
           </section>
 
           {isOwner && contest.status === "draft" ? (
