@@ -191,6 +191,7 @@ def test_assignment_requires_published_problem_and_student_membership(monkeypatc
         )
         assert response.status_code == 201
         assert response.json()["status"] == "published"
+        assert response.json()["instructions"] == "独立完成"
         assert db.query(Assignment).count() == 1
 
         app.dependency_overrides[get_authenticated_user] = lambda: student
