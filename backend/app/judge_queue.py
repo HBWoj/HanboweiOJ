@@ -213,7 +213,7 @@ _FINAL_STATUSES = frozenset(
 
 
 @dataclass(frozen=True, slots=True)
-class TestCaseResult:
+class JudgeTestCaseResult:
     """Safe per-test metadata; never contains hidden input or expected output."""
 
     test_index: int
@@ -243,7 +243,7 @@ class JudgeResult:
     time_used_ms: int | None = None
     memory_used_kb: int | None = None
     public_message: str | None = None
-    test_results: tuple[TestCaseResult, ...] = ()
+    test_results: tuple[JudgeTestCaseResult, ...] = ()
 
     def __post_init__(self) -> None:
         if self.status not in _FINAL_STATUSES:
