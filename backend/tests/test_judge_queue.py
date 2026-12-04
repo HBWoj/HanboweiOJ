@@ -317,6 +317,15 @@ def test_stale_worker_cannot_overwrite_judge_result():
     engine.dispose()
 
 
+def test_test_case_result_rejects_oversized_public_message():
+    with pytest.raises(ValueError):
+        JudgeTestCaseResult(
+            test_index=1,
+            status="wrong_answer",
+            public_message="x" * 2001,
+        )
+
+
 def test_judge_result_rejects_nonterminal_status_and_duplicate_test_indexes():
     with pytest.raises(ValueError):
         JudgeResult(status="queued", score=0)
