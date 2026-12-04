@@ -248,7 +248,6 @@ def test_assignment_rejects_naive_or_reversed_dates(monkeypatch):
         cleanup(engine, db)
 
 
-
 def test_assignable_problem_versions_only_exposes_published_versions():
     engine, db, teacher, client = setup_client("teacher", "assignableteacher")
     try:
