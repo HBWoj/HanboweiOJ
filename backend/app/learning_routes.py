@@ -135,7 +135,10 @@ def read_learning_profile(
             if submission.created_at > aggregate["latest_attempt_at"]:
                 aggregate["latest_attempt_at"] = submission.created_at
 
-        if submission.status in _FAILURE_VERDICTS and len(recent_failures) < _RECENT_FAILURE_LIMIT:
+        if (
+            submission.status in _FAILURE_VERDICTS
+            and len(recent_failures) < _RECENT_FAILURE_LIMIT
+        ):
             recent_failures.append(
                 RecentLearningFailure(
                     submission_id=submission.id,
