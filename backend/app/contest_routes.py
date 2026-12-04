@@ -227,6 +227,9 @@ def add_contest_problem(
     version = db.get(ProblemVersion, payload.problem_version_id)
     if version is None or version.status != "published":
         raise HTTPException(status_code=422, detail="Only published problem versions can be used.")
+    problem = db.get(Problem, version.problem_id)
+    if problem is None or problem.status != "published":
+        raise HTTPException(status_code=422, detail="Only published problems can be used.")
     if contest.mode == "acm" and payload.partial_score_enabled:
         raise HTTPException(status_code=422, detail="ACM contests do not support partial scoring.")
     item = ContestProblem(
