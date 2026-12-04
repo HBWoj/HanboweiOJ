@@ -192,8 +192,16 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
             password_hash="test-hash",
             role="student",
         )
+        disqualified_student = User(
+            username="classinvite005",
+            display_name="已取消资格",
+            password_hash="test-hash",
+            role="student",
+        )
         classroom = Classroom(teacher_id=teacher.id, name="周末训练班", status="active")
-        db.add_all([*students, inactive_account, inactive_membership_student, classroom])
+        db.add_all(
+            [*students, inactive_account, inactive_membership_student, disqualified_student, classroom]
+        )
         db.flush()
         db.add_all(
             [
@@ -215,6 +223,11 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
                     student_id=inactive_membership_student.id,
                     status="left",
                 ),
+                ClassroomMembership(
+                    classroom_id=classroom.id,
+                    student_id=disqualified_student.id,
+                    status="active",
+                ),
             ]
         )
         db.commit()
@@ -223,6 +236,14 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
         payload["is_public"] = False
         created = client.post("/api/v1/contests", json=payload)
         contest_id = created.json()["id"]
+        db.add(
+            ContestParticipant(
+                contest_id=UUID(contest_id),
+                user_id=disqualified_student.id,
+                status="disqualified",
+            )
+        )
+        db.commit()
         response = client.post(
             f"/api/v1/contests/{contest_id}/classrooms",
             json={"classroom_id": str(classroom.id)},
@@ -230,7 +251,8 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
         assert response.status_code == 200
         assert response.json()["invited_count"] == 2
         assert response.json()["already_registered_count"] == 0
-        assert db.query(ContestParticipant).filter_by(contest_id=UUID(contest_id)).count() == 2
+        assert response.json()["disqualified_count"] == 1
+        assert db.query(ContestParticipant).filter_by(contest_id=UUID(contest_id)).count() == 3
 
         repeated = client.post(
             f"/api/v1/contests/{contest_id}/classrooms",
@@ -239,6 +261,7 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
         assert repeated.status_code == 200
         assert repeated.json()["invited_count"] == 0
         assert repeated.json()["already_registered_count"] == 2
+        assert repeated.json()["disqualified_count"] == 1
     finally:
         cleanup(engine, db)
 
