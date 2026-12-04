@@ -132,8 +132,9 @@ def read_learning_profile(
             else:
                 aggregate["failed_attempts"] += 1
                 aggregate["error_types"][submission.status] += 1
-            if submission.created_at > aggregate["latest_attempt_at"]:
-                aggregate["latest_attempt_at"] = submission.created_at
+            aggregate["latest_attempt_at"] = max(
+                aggregate["latest_attempt_at"], submission.created_at
+            )
 
         if (
             submission.status in _FAILURE_VERDICTS
