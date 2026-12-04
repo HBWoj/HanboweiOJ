@@ -179,7 +179,7 @@ export default function LearningProfilePage() {
                     <div className="learningPointStats">
                       <strong>{failure.score} 分</strong>
                       <small>{new Date(failure.created_at).toLocaleString("zh-CN")}</small>
-                      <Link href="/problems">回到题库复习</Link>
+                      <Link href={`/submissions/${encodeURIComponent(failure.submission_id)}`}>查看提交详情与复盘</Link>
                     </div>
                   </li>
                 ))}
