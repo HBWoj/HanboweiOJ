@@ -230,6 +230,7 @@ function ProblemDetailContent() {
                             <span>{verdictLabel(item.status)}</span>
                             <strong>{item.score} 分</strong>
                             <small>{new Date(item.created_at).toLocaleString("zh-CN")}</small>
+                            <Link href={`/submissions/${encodeURIComponent(item.id)}`}>查看详情</Link>
                           </li>
                         ))}
                     </ul>
