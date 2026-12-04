@@ -14,6 +14,7 @@ type Classroom = {
   status: string;
   student_count: number;
 };
+type AssignableProblemVersion = { id: string; slug: string; title: string; version: number };
 type Assignment = {
   id: string;
   classroom_id: string;
@@ -29,6 +30,7 @@ export default function ClassroomsPage() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [assignableVersions, setAssignableVersions] = useState<AssignableProblemVersion[]>([]);
   const [className, setClassName] = useState("");
   const [adminTeacherId, setAdminTeacherId] = useState("");
   const [studentIds, setStudentIds] = useState<Record<string, string>>({});
@@ -49,10 +51,12 @@ export default function ClassroomsPage() {
       apiRequest<CurrentUser>("/api/v1/auth/me"),
       apiRequest<Classroom[]>("/api/v1/classrooms"),
       apiRequest<Assignment[]>("/api/v1/assignments"),
+      apiRequest<AssignableProblemVersion[]>("/api/v1/assignable-problem-versions"),
     ]);
     setUser(current);
     setClassrooms(classItems);
     setAssignments(assignmentItems);
+    setAssignableVersions(versionItems);
   }, []);
 
   useEffect(() => {
@@ -63,11 +67,13 @@ export default function ClassroomsPage() {
           apiRequest<CurrentUser>("/api/v1/auth/me"),
           apiRequest<Classroom[]>("/api/v1/classrooms"),
           apiRequest<Assignment[]>("/api/v1/assignments"),
+          apiRequest<AssignableProblemVersion[]>("/api/v1/assignable-problem-versions"),
         ]);
         if (active) {
           setUser(current);
           setClassrooms(classItems);
           setAssignments(assignmentItems);
+          setAssignableVersions(versionItems);
         }
       } catch (caught) {
         if (!active) return;
@@ -272,8 +278,16 @@ export default function ClassroomsPage() {
 
                       <form className="compactForm assignmentForm" onSubmit={(event) => void createAssignment(event, classroom.id)}>
                     <h4>发布作业</h4>
-                    <label htmlFor={`version-${classroom.id}`}>已发布题目版本 ID</label>
-                    <input id={`version-${classroom.id}`} value={fields.versionId} onChange={(event) => updateAssignmentField(classroom.id, "versionId", event.target.value)} required />
+                    <label htmlFor={`version-${classroom.id}`}>选择已发布题目</label>
+                    <select id={`version-${classroom.id}`} value={fields.versionId} onChange={(event) => updateAssignmentField(classroom.id, "versionId", event.target.value)} required>
+                      <option value="">请选择题目版本</option>
+                      {assignableVersions.map((version) => (
+                        <option key={version.id} value={version.id}>
+                          {version.title}（{version.slug} · v{version.version}）
+                        </option>
+                      ))}
+                    </select>
+                    {!assignableVersions.length ? <p className="cardDescription">当前没有可用于作业的已发布题目版本。题目需通过发布审核后才会出现在这里。</p> : null}
                     <label htmlFor={`title-${classroom.id}`}>作业名称</label>
                     <input id={`title-${classroom.id}`} value={fields.title} onChange={(event) => updateAssignmentField(classroom.id, "title", event.target.value)} maxLength={200} required />
                     <label htmlFor={`instructions-${classroom.id}`}>作业说明</label>
