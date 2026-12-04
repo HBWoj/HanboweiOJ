@@ -458,6 +458,7 @@ def contest_leaderboard(
     )
     query = select(Submission).where(
         Submission.contest_id == contest.id,
+        Submission.user_id.in_(participant_ids),
         Submission.status.in_(_TERMINAL_SUBMISSION_STATUSES),
     )
     if frozen_for_viewer:
