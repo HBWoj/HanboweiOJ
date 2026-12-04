@@ -307,7 +307,6 @@ def test_contest_submission_requires_registered_participant_and_selected_problem
         cleanup(engine, db)
 
 
-
 def test_submission_rate_limit_rejects_excess_requests(monkeypatch):
     monkeypatch.setenv("SUBMISSION_USER_LIMIT", "1")
     monkeypatch.setenv("SUBMISSION_RATE_WINDOW_SECONDS", "60")
@@ -327,7 +326,6 @@ def test_submission_rate_limit_rejects_excess_requests(monkeypatch):
         assert db.query(Submission).count() == 1
     finally:
         cleanup(engine, db)
-
 
 
 def test_submission_rate_limit_fails_closed_when_redis_is_unavailable():
