@@ -54,6 +54,7 @@ class AssignmentSummary(BaseModel):
     id: UUID
     classroom_id: UUID
     title: str
+    instructions: str
     problem_version_id: UUID
     problem_slug: str
     problem_title: str
@@ -250,6 +251,7 @@ def create_assignment(
         id=assignment.id,
         classroom_id=assignment.classroom_id,
         title=assignment.title,
+        instructions=assignment.instructions,
         problem_version_id=assignment.problem_version_id,
         problem_slug=problem.slug,
         problem_title=problem.title,
@@ -291,6 +293,7 @@ def list_assignments(
             id=assignment.id,
             classroom_id=assignment.classroom_id,
             title=assignment.title,
+            instructions=assignment.instructions,
             problem_version_id=assignment.problem_version_id,
             problem_slug=problem.slug,
             problem_title=problem.title,
