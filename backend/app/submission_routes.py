@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import or_, select
@@ -48,6 +48,13 @@ class SubmissionCreateRequest(BaseModel):
     language: Literal["cpp17"] = "cpp17"
     assignment_id: UUID | None = None
     contest_id: UUID | None = None
+
+    @field_validator("source_code")
+    @classmethod
+    def validate_source_code_utf8_size(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 65_536:
+            raise ValueError("Source code must not exceed 65536 UTF-8 bytes.")
+        return value
 
 
 class SubmissionReceipt(BaseModel):
