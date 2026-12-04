@@ -92,6 +92,10 @@ def test_student_cannot_create_class_or_manage_members(monkeypatch):
             json={"name": "Unauthorized"},
         )
         assert response.status_code == 403
+
+        versions = client.get("/api/v1/assignable-problem-versions")
+        assert versions.status_code == 200
+        assert versions.json() == []
     finally:
         cleanup(engine, db)
 
