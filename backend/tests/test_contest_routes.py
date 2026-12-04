@@ -196,6 +196,17 @@ def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
         assert leaderboard.json()[0]["display_name"] == "参赛学生"
         assert leaderboard.json()[0]["rank"] == 1
         assert leaderboard.json()[0]["total_score"] == 0
+        assert leaderboard.json()[0]["problem_scores"] == [
+            {
+                "contest_problem_id": str(db.query(ContestProblem).one().id),
+                "label": "A",
+                "score": 0,
+                "max_score": 100,
+                "solved": False,
+                "attempts": 0,
+                "penalty_seconds": 0,
+            }
+        ]
         assert db.query(ContestParticipant).count() == 1
     finally:
         cleanup(engine, db)
@@ -390,6 +401,67 @@ def test_oi_contest_can_disable_partial_scoring():
         response = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
         assert response.status_code == 200
         assert response.json()[0]["total_score"] == 0
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_oi_leaderboard_includes_best_partial_score_per_problem():
+    engine, db, teacher, client = setup_client("teacher", "partialbreakdownt")
+    try:
+        version = create_published_problem(db, teacher)
+        now = datetime.now(UTC)
+        contest = Contest(
+            created_by=teacher.id,
+            title="部分分排行榜",
+            mode="oi",
+            status="running",
+            starts_at=now - timedelta(minutes=10),
+            ends_at=now + timedelta(hours=1),
+            penalty_minutes=20,
+            freeze_minutes=0,
+            is_public=True,
+        )
+        db.add(contest)
+        db.flush()
+        contest_problem = ContestProblem(
+            contest_id=contest.id,
+            problem_version_id=version.id,
+            display_order=1,
+            label="A",
+            max_score=100,
+            partial_score_enabled=True,
+        )
+        student = User(
+            username="partialbreakdownstudent",
+            display_name="部分分学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([contest_problem, student])
+        db.flush()
+        db.add(ContestParticipant(contest_id=contest.id, user_id=student.id))
+        db.add(
+            Submission(
+                user_id=student.id,
+                problem_version_id=version.id,
+                contest_id=contest.id,
+                language="cpp17",
+                source_code="int main() { return 0; }",
+                status="wrong_answer",
+                score=65,
+            )
+        )
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+
+        response = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
+        assert response.status_code == 200
+        standing = response.json()[0]
+        assert standing["total_score"] == 65
+        assert standing["problem_scores"][0]["score"] == 65
+        assert standing["problem_scores"][0]["attempts"] == 1
+        assert standing["problem_scores"][0]["solved"] is False
     finally:
         cleanup(engine, db)
 
