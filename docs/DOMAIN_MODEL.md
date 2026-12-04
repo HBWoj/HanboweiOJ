@@ -39,6 +39,7 @@ A submission stores the exact source snapshot, language identifier, problem-vers
 
 - Teachers/admins create draft contests, select pinned published problem versions and schedule a contest with at least one problem.
 - Public contests allow student registration before start. Private contests use explicit participant invitations.
+- Contest owners can invite individual students or all active members of a classroom they own; duplicate invitations are idempotent and cross-teacher classroom access is denied.
 - Contest statements are available to owners during setup and to registered participants only after the contest begins.
 - Submissions are accepted only from registered participants, for selected problems, inside the contest time window.
 - Contest standings are calculated from finalized submissions; the current implementation calculates standings on read rather than relying on an asynchronous materialized leaderboard.
