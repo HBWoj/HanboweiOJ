@@ -163,6 +163,9 @@ export default function DashboardPage() {
           <div className="learningActions">
             <Link className="secondaryButton" href="/problems">进入题库</Link>
             <Link className="quietButton" href="/contests">比赛中心</Link>
+            {user.role !== "student" ? (
+              <Link className="quietButton" href="/teacher/problems">题目管理</Link>
+            ) : null}
             {user.role === "student" ? (
               <Link className="quietButton" href="/assignments">我的作业</Link>
             ) : (
