@@ -195,46 +195,49 @@ function ProblemDetailContent() {
             {user?.role === "student" ? (
               <aside className="problemSubmitPanel">
                 <section className="dashboardCard">
-                <p className="eyebrow">CODE SUBMISSION</p>
-                <h2>提交 C++17 程序</h2>
-                <form className="compactForm" onSubmit={handleSubmit}>
-                  <label htmlFor="sourceCode">源代码</label>
-                  <textarea
-                    id="sourceCode"
-                    className="codeInput"
-                    value={sourceCode}
-                    onChange={(event) => setSourceCode(event.target.value)}
-                    maxLength={65536}
-                    spellCheck={false}
-                    required
-                  />
-                  <button className="secondaryButton" type="submit" disabled={submitting}>
-                    {submitting ? "正在保存…" : "提交代码"}
-                  </button>
-                </form>
-                <p className="smallNotice">
-                  提交会先进入等待队列。隔离评测服务尚未启用时，不会执行你的代码。
-                </p>
-                {notice ? <p className="formNotice" role="status">{notice}</p> : null}
-              </section>
-              <section className="dashboardCard">
-                <p className="eyebrow">RECENT SUBMISSIONS</p>
-                <h2>最近提交</h2>
-                {submissions.length ? (
-                  <ul className="submissionList">
-                    {submissions.filter((item) => item.problem_version_id === problem.version_id).slice(0, 8).map((item) => (
-                      <li key={item.id}>
-                        <span>{verdictLabel(item.status)}</span>
-                        <strong>{item.score} 分</strong>
-                        <small>{new Date(item.created_at).toLocaleString("zh-CN")}</small>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="cardDescription">还没有提交记录。</p>
-                )}
+                  <p className="eyebrow">CODE SUBMISSION</p>
+                  <h2>提交 C++17 程序</h2>
+                  <form className="compactForm" onSubmit={handleSubmit}>
+                    <label htmlFor="sourceCode">源代码</label>
+                    <textarea
+                      id="sourceCode"
+                      className="codeInput"
+                      value={sourceCode}
+                      onChange={(event) => setSourceCode(event.target.value)}
+                      maxLength={65536}
+                      spellCheck={false}
+                      required
+                    />
+                    <button className="secondaryButton" type="submit" disabled={submitting}>
+                      {submitting ? "正在保存…" : "提交代码"}
+                    </button>
+                  </form>
+                  <p className="smallNotice">
+                    提交会先进入等待队列。隔离评测服务尚未启用时，不会执行你的代码。
+                  </p>
+                  {notice ? <p className="formNotice" role="status">{notice}</p> : null}
                 </section>
-              </aside>
+                <section className="dashboardCard">
+                  <p className="eyebrow">RECENT SUBMISSIONS</p>
+                  <h2>最近提交</h2>
+                  {submissions.length ? (
+                    <ul className="submissionList">
+                      {submissions
+                        .filter((item) => item.problem_version_id === problem.version_id)
+                        .slice(0, 8)
+                        .map((item) => (
+                          <li key={item.id}>
+                            <span>{verdictLabel(item.status)}</span>
+                            <strong>{item.score} 分</strong>
+                            <small>{new Date(item.created_at).toLocaleString("zh-CN")}</small>
+                          </li>
+                        ))}
+                    </ul>
+                  ) : (
+                    <p className="cardDescription">还没有提交记录。</p>
+                  )}
+                </section>
+              </aside>      </aside>
             ) : null}
           </div>
         </>
