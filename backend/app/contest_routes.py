@@ -279,6 +279,7 @@ def schedule_contest(
     db.refresh(contest)
     return ContestSummary(
         id=contest.id,
+        created_by=contest.created_by,
         title=contest.title,
         description=contest.description,
         mode=contest.mode,
