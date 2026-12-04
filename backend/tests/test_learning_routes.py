@@ -1,0 +1,142 @@
+from datetime import UTC, datetime, timedelta
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.authorization import get_authenticated_user
+from app.db import Base, get_db
+from app.domain_models import Problem, ProblemVersion, Submission
+from app.main import app
+from app.models import User
+
+
+def setup_client():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    db = Session(engine)
+    student = User(
+        username="learningstudent",
+        display_name="学习学生",
+        password_hash="test-hash",
+        role="student",
+    )
+    other_student = User(
+        username="otherlearning",
+        display_name="其他学生",
+        password_hash="test-hash",
+        role="student",
+    )
+    db.add_all([student, other_student])
+    db.flush()
+
+    problem = Problem(
+        slug="learning-profile-problem",
+        title="变量练习",
+        status="published",
+    )
+    db.add(problem)
+    db.flush()
+    version = ProblemVersion(
+        problem_id=problem.id,
+        version=1,
+        statement_md="练习变量与常量。",
+        input_format="输入一个整数。",
+        output_format="输出一个整数。",
+        constraints_text="整数范围。",
+        knowledge_point_ids=["beginner.cpp.constants_variables"],
+        status="published",
+    )
+    db.add(version)
+    db.flush()
+
+    base_time = datetime.now(UTC)
+    for index, verdict in enumerate(
+        ["accepted", "wrong_answer", "compile_error", "queued", "system_error"]
+    ):
+        db.add(
+            Submission(
+                user_id=student.id,
+                problem_version_id=version.id,
+                language="cpp17",
+                source_code="int main() { return 0; }",
+                status=verdict,
+                score=100 if verdict == "accepted" else 0,
+                created_at=base_time + timedelta(seconds=index),
+            )
+        )
+    db.add(
+        Submission(
+            user_id=other_student.id,
+            problem_version_id=version.id,
+            language="cpp17",
+            source_code="int main() { return 0; }",
+            status="accepted",
+            score=100,
+            created_at=base_time,
+        )
+    )
+    db.commit()
+
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_authenticated_user] = lambda: student
+    return engine, db, student, TestClient(app)
+
+
+def cleanup(engine, db):
+    app.dependency_overrides.clear()
+    db.close()
+    engine.dispose()
+
+
+def test_learning_profile_uses_only_own_terminal_student_verdicts():
+    engine, db, _student, client = setup_client()
+    try:
+        response = client.get("/api/v1/learning/profile")
+        assert response.status_code == 200
+        payload = response.json()
+
+        assert payload["total_submission_count"] == 5
+        assert payload["analyzed_submission_count"] == 5
+        assert payload["pending_submission_count"] == 1
+        assert payload["system_error_count"] == 1
+        assert payload["analysis_limit_reached"] is False
+
+        assert len(payload["knowledge_points"]) == 1
+        point = payload["knowledge_points"][0]
+        assert point["id"] == "beginner.cpp.constants_variables"
+        assert point["attempts"] == 3
+        assert point["accepted_attempts"] == 1
+        assert point["failed_attempts"] == 2
+        assert point["failure_rate"] == 0.6667
+        assert point["error_types"] == {"wrong_answer": 1, "compile_error": 1}
+        assert point["review_signal"] == "needs_review"
+
+        assert len(payload["recent_failures"]) == 2
+        assert all(item["problem_slug"] == "learning-profile-problem" for item in payload["recent_failures"])
+        assert all("source_code" not in item for item in payload["recent_failures"])
+    finally:
+        cleanup(engine, db)
+
+
+def test_learning_profile_is_student_only():
+    engine, db, _student, client = setup_client()
+    try:
+        teacher = User(
+            username="learningteacher",
+            display_name="教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: teacher
+        response = client.get("/api/v1/learning/profile")
+        assert response.status_code == 403
+    finally:
+        cleanup(engine, db)
