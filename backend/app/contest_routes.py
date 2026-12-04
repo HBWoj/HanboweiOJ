@@ -518,11 +518,7 @@ def contest_leaderboard(
     user_ids = [UUID(row.user_id) for row in standings]
     users = (
         {
-            user.id: (
-                user.display_name
-                if is_owner
-                else f"选手-{user.id.hex[:8]}"
-            )
+            user.id: (user.display_name if is_owner else f"选手-{user.id.hex[:8]}")
             for user in db.scalars(select(User).where(User.id.in_(user_ids)))
         }
         if user_ids
