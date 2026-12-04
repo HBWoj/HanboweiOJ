@@ -658,7 +658,6 @@ def test_oi_leaderboard_includes_best_partial_score_per_problem():
         cleanup(engine, db)
 
 
-
 def test_disqualified_contestant_is_excluded_from_leaderboard():
     engine, db, teacher, client = setup_client("teacher", "disqualifiedscoreteacher")
     try:
