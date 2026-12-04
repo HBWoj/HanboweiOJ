@@ -72,9 +72,12 @@ def read_learning_profile(
     db: Annotated[Session, Depends(get_db)],
 ) -> LearningProfile:
     """Summarize only the authenticated student's own completed, student-visible verdicts."""
-    total_count = db.scalar(
-        select(func.count()).select_from(Submission).where(Submission.user_id == actor.id)
-    ) or 0
+    total_count = (
+        db.scalar(
+            select(func.count()).select_from(Submission).where(Submission.user_id == actor.id)
+        )
+        or 0
+    )
     rows = db.execute(
         select(Submission, ProblemVersion, Problem)
         .join(ProblemVersion, Submission.problem_version_id == ProblemVersion.id)
@@ -136,10 +139,7 @@ def read_learning_profile(
                 aggregate["latest_attempt_at"], submission.created_at
             )
 
-        if (
-            submission.status in _FAILURE_VERDICTS
-            and len(recent_failures) < _RECENT_FAILURE_LIMIT
-        ):
+        if submission.status in _FAILURE_VERDICTS and len(recent_failures) < _RECENT_FAILURE_LIMIT:
             recent_failures.append(
                 RecentLearningFailure(
                     submission_id=submission.id,
