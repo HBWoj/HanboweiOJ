@@ -2,85 +2,78 @@
 
 ## Scope
 
-The first domain-model increment introduces database foundations for problem authoring,
-versioned statements, restricted test-package metadata, classes, assignments, submissions,
-per-test results, contests, contest participants and score snapshots.
+The current domain foundation covers problem authoring and versions, restricted test-package metadata, classrooms, memberships, assignments, submissions, per-test result metadata, contests, participants, contest problem snapshots and judge jobs.
 
-It does not claim that a judge runner, object-storage adapter, class/contest management API,
-or asynchronous queue worker is implemented. Those are separate deliverables.
+The implementation does not claim that a production Runner, private object-storage adapter, or production worker deployment is ready. The API never compiles or executes student code.
 
 ## Problem lifecycle
 
 1. A teacher or administrator creates a stable `Problem` identity.
-2. The initial `ProblemVersion` is created as a draft. New content revisions receive a
-   new version number; a published version must remain immutable.
+2. The initial `ProblemVersion` is created as a draft. New revisions receive a new version number; published versions are treated as immutable.
 3. Public samples and statement data are stored on the version.
-4. A `TestPackage` stores only a restricted storage key, SHA-256 digest and manifest
-   metadata. Hidden input files, expected outputs and reference solutions are not stored
-   in ordinary problem rows or returned from the student-facing problem API.
-5. Publishing is intentionally blocked until storage integrity verification and independent
-   problem review are implemented.
+4. A `TestPackage` stores only a restricted storage key, SHA-256 digest and manifest metadata. Hidden input files, expected outputs and reference solutions are not stored in ordinary problem rows or returned from student-facing problem APIs.
+5. Publishing is intentionally blocked until storage integrity verification and independent problem review are implemented.
+
+## Classroom and assignment lifecycle
+
+- A classroom has one owning teacher; administrators may manage classrooms.
+- Student membership is explicit, unique per classroom/student pair, and can be reactivated after removal.
+- Assignments reference a pinned published problem version and enforce availability/deadline windows.
+- Students can submit an assignment only while they are active members of the owning classroom.
+- Teacher access is scoped to owned classrooms; administrators have platform-level access.
 
 ## Submission lifecycle
 
-A submission stores the exact source snapshot, language identifier, problem-version
-reference and final judge summary. The legal worker transitions are:
+A submission stores the exact source snapshot, language identifier, problem-version reference and final judge summary. The legal worker transitions are:
 
 `queued -> compiling -> judging -> terminal result`
 
-- `queued` may move to `compiling` or `system_error`.
-- `compiling` may move to `judging`, `compile_error` or `system_error`.
-- `judging` may move to one terminal verdict.
 - Terminal submissions cannot be reopened. A retry is a new submission.
+- Submission creation writes the source snapshot and a pending `JudgeJob` in one transaction.
+- Workers claim jobs with row-level `SKIP LOCKED` and a fresh lease token.
+- Heartbeats, bounded retries and expired-lease recovery are supported.
+- Final result, per-test metadata and completed job state are written atomically only by the current lease holder.
+- Student-facing detail returns status, score, resource use and approved public messages only. It never returns hidden input, expected output, test package paths or runner internals.
 
-The transition helper uses a conditional database update on both submission ID and
-expected status. This compare-and-set operation prevents two workers from both claiming
-the same queued row. The caller owns the transaction.
+## Contest lifecycle and scoring
 
-## Contest scoring
-
-- OI mode: for each participant and problem, retain the best score, cap it at the
-  configured maximum, and sum problem scores. Partial scores are supported.
-- ACM/ICPC mode: sort by solved count descending, then penalty ascending. A solved
-  problem contributes its accepted elapsed time plus the configured penalty for each
-  unsuccessful attempt before the accepted attempt. Attempts after acceptance do not add
-  penalty.
-- Custom mode: a validated ordered list of ranking fields can prioritize
-  `total_score`, `solved_count` (descending), and `penalty_seconds` (ascending).
+- Teachers/admins create draft contests, select pinned published problem versions and schedule a contest with at least one problem.
+- Public contests allow student registration before start. Private contests use explicit participant invitations.
+- Contest statements are available to owners during setup and to registered participants only after the contest begins.
+- Submissions are accepted only from registered participants, for selected problems, inside the contest time window.
+- Contest standings are calculated from finalized submissions; the current implementation calculates standings on read rather than relying on an asynchronous materialized leaderboard.
+- OI mode retains each participant's best score per problem, caps it at the configured maximum and sums scores. Partial scoring and all-or-nothing problems are supported.
+- ACM/ICPC mode ranks by solved count descending, then penalty ascending. A solved problem contributes accepted elapsed time plus the configured penalty for each unsuccessful eligible attempt before acceptance. Compile and system errors do not add wrong-attempt penalty.
+- Custom mode supports a validated ordered list of `total_score`, `solved_count` and `penalty_seconds`.
 - Equal configured ranking values share a competition rank (1, 1, 3).
-- Contest scoring functions are pure calculations over finalized judge outcomes. They do
-  not run student programs or mutate persistent standings.
+- Contest freeze hides submissions made during the freeze window from participant standings; owners/admins can inspect the full scoreboard. Final standings are unfreezed after the contest ends.
+- The scoreboard includes total score, solved count, total penalty and per-problem score/attempt details.
+
+Scoring functions are deterministic calculations over finalized judge outcomes. They do not execute student programs.
 
 ## Security boundaries
 
 - The API process must never compile or execute student source code.
-- Runner/worker processes must be isolated separately, non-root, resource-limited and
-  default-deny network access. Container isolation alone is not considered a sufficient
-  production security boundary.
-- Hidden tests and expected outputs must be accessible only to the restricted judge
-  execution identity.
-- Student endpoints expose public samples and permitted result summaries only.
-- A database row or a client-provided status field must never be treated as proof that a
-  test package has been verified.
-- Role authorization and ownership checks belong in service/API layers; foreign keys and
-  database constraints provide additional integrity, not a replacement for authorization.
+- Runner/worker processes must be isolated separately, non-root, resource-limited and default-deny network access. Container isolation alone is not considered a sufficient production security boundary.
+- Hidden tests and expected outputs must be accessible only to the restricted judge execution identity.
+- A database row or client-provided status field must never be treated as proof that a test package has been verified.
+- Role authorization and ownership checks belong in service/API layers; foreign keys and database constraints provide additional integrity, not a replacement for authorization.
+- Public judge messages must be deliberately curated; never copy student-controlled output or hidden test data into a public diagnostic.
 
 ## Current implementation boundary
 
-Implemented in this increment:
+Implemented:
 - SQLAlchemy domain models and Alembic migrations.
-- Draft problem creation and role-aware problem visibility endpoints.
+- Draft problem creation, versioning and role-aware problem reads; publishing remains gated.
 - Teacher-owned classroom creation, student membership and assignment APIs.
-- Contest creation, problem selection, scheduling, public registration and live/final leaderboard APIs.
-- C++17 submission creation, ownership-aware history reads and same-transaction judge outbox creation.
-- Atomic submission status transitions and lease-token-based judge queue claim/retry/recovery primitives.
-- Pure OI, ACM/ICPC and configurable ranking calculations with unit tests.
+- Contest creation, problem selection, scheduling, public registration, private invitations, problem visibility, freeze policy and OI/ACM/custom standings.
+- Per-problem contest score breakdowns.
+- C++17 submission creation, ownership-aware history and same-transaction judge outbox creation.
+- Atomic submission status transitions and lease-token-based queue claim/retry/recovery/result persistence.
+- Safe per-test result metadata returned from authorized submission detail.
+- Automated tests for domain constraints, authorization, scoring, queue lease fencing and contest visibility.
 
-Still required before real contests or code execution can be enabled:
-- Test-package storage adapter, hash verification and independent review workflow.
+Still required before real code execution:
+- Private test-package storage adapter, cryptographic file verification and independent review/publishing workflow.
 - Isolated Runner and worker process deployment, sandbox enforcement, resource monitoring and end-to-end queue-to-result execution.
-- Isolated runner and worker with kill/retry/resource enforcement.
-- Contest lifecycle, participant registration, contest problem snapshots, freeze policy,
-  scoreboard persistence and contest APIs.
-- Class membership and assignment APIs.
-- End-to-end security, concurrency and load testing.
+- Security, concurrency, load and operational recovery testing.
