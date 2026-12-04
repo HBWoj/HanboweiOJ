@@ -179,17 +179,42 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
                 role="student",
             ),
         ]
+        inactive_account = User(
+            username="classinvite003",
+            display_name="停用账号",
+            password_hash="test-hash",
+            role="student",
+            is_active=False,
+        )
+        inactive_membership_student = User(
+            username="classinvite004",
+            display_name="已退出班级",
+            password_hash="test-hash",
+            role="student",
+        )
         classroom = Classroom(teacher_id=teacher.id, name="周末训练班", status="active")
-        db.add_all([*students, classroom])
+        db.add_all([*students, inactive_account, inactive_membership_student, classroom])
         db.flush()
         db.add_all(
             [
+                *[
+                    ClassroomMembership(
+                        classroom_id=classroom.id,
+                        student_id=student.id,
+                        status="active",
+                    )
+                    for student in students
+                ],
                 ClassroomMembership(
                     classroom_id=classroom.id,
-                    student_id=student.id,
+                    student_id=inactive_account.id,
                     status="active",
-                )
-                for student in students
+                ),
+                ClassroomMembership(
+                    classroom_id=classroom.id,
+                    student_id=inactive_membership_student.id,
+                    status="inactive",
+                ),
             ]
         )
         db.commit()
