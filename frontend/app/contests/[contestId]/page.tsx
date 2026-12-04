@@ -23,6 +23,13 @@ type ClassroomOption = {
   name: string;
   student_count: number;
 };
+type ContestParticipant = {
+  user_id: string;
+  display_name: string;
+  username: string;
+  status: string;
+  registered_at: string;
+};
 type ContestProblem = {
   id: string;
   problem_version_id: string;
@@ -95,6 +102,7 @@ export default function ContestDetailPage() {
   const [problems, setProblems] = useState<ContestProblem[]>([]);
   const [standings, setStandings] = useState<Standing[]>([]);
   const [classrooms, setClassrooms] = useState<ClassroomOption[]>([]);
+  const [participants, setParticipants] = useState<ContestParticipant[]>([]);
   const [selectedClassroomId, setSelectedClassroomId] = useState("");
   const [invitingClassroom, setInvitingClassroom] = useState(false);
   const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
@@ -123,6 +131,18 @@ export default function ContestDetailPage() {
     const current = contests.find((item) => item.id === contestId);
     if (!current) throw new Error("比赛不存在，或你没有查看权限。");
     setContest(current);
+    const ownsContest = currentUser.role === "admin" || current.created_by === currentUser.id;
+    if (ownsContest) {
+      try {
+        setParticipants(
+          await apiRequest<ContestParticipant[]>(`/api/v1/contests/${contestId}/participants`),
+        );
+      } catch {
+        setParticipants([]);
+      }
+    } else {
+      setParticipants([]);
+    }
     if (currentUser.role !== "student") {
       try {
         setClassrooms(await apiRequest<ClassroomOption[]>("/api/v1/classrooms"));
@@ -179,6 +199,18 @@ export default function ContestDetailPage() {
           }
         }
         if (active) setClassrooms(availableClassrooms);
+
+        let participantRows: ContestParticipant[] = [];
+        if (currentUser.role === "admin" || current.created_by === currentUser.id) {
+          try {
+            participantRows = await apiRequest<ContestParticipant[]>(
+              `/api/v1/contests/${contestId}/participants`,
+            );
+          } catch {
+            participantRows = [];
+          }
+        }
+        if (active) setParticipants(participantRows);
 
         let rows: Standing[] = [];
         let hasRegistered = false;
@@ -492,6 +524,29 @@ export default function ContestDetailPage() {
                 <p className="cardDescription">
                   暂无可邀请的班级，请先在<Link href="/classrooms">班级管理</Link>中创建班级。
                 </p>
+              )}
+            </section>
+          ) : null}
+
+          {isOwner ? (
+            <section className="dashboardCard contestRegister">
+              <h2>参赛名单（{participants.length} 人）</h2>
+              {participants.length ? (
+                <ul className="contestSetupList">
+                  {participants.map((participant) => (
+                    <li key={participant.user_id}>
+                      <strong>{participant.display_name}</strong>
+                      <span>{participant.username}</span>
+                      <small>
+                        {participant.status === "registered" ? "已报名" : participant.status}
+                        {" · "}
+                        {new Date(participant.registered_at).toLocaleString("zh-CN")}
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="cardDescription">目前还没有学生报名或受邀参赛。</p>
               )}
             </section>
           ) : null}
