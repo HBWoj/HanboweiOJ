@@ -451,7 +451,7 @@ def test_disqualified_student_cannot_self_register_again(monkeypatch):
 
 def test_withdrawn_student_rejoining_contest_refreshes_registration_time(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, teacher, client = setup_client("teacher", "withdrawnregisterteacher")
+    engine, db, _teacher, client = setup_client("teacher", "withdrawnregisterteacher")
     try:
         created = client.post("/api/v1/contests", json=contest_payload())
         contest_id = created.json()["id"]
