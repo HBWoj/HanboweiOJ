@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-import { apiRequest, getCsrfToken } from "../../../lib/api";
+import { apiRequest, getCsrfToken, type CurrentUser } from "../../../lib/api";
 
 type Sample = { input: string; output: string };
 type Problem = {
@@ -69,6 +69,7 @@ function ProblemDetailContent() {
   const assignmentId = searchParams.get("assignmentId");
   const slug = decodeURIComponent(params.slug);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [user, setUser] = useState<CurrentUser | null>(null);
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [sourceCode, setSourceCode] = useState(starterCode);
   const [loading, setLoading] = useState(true);
@@ -85,13 +86,15 @@ function ProblemDetailContent() {
     let active = true;
     async function load() {
       try {
-        const [detail, history] = await Promise.all([
+        const [detail, history, currentUser] = await Promise.all([
           apiRequest<Problem>(`/api/v1/problems/${encodeURIComponent(slug)}`),
           apiRequest<SubmissionItem[]>("/api/v1/submissions?limit=30"),
+          apiRequest<CurrentUser>("/api/v1/auth/me"),
         ]);
         if (active) {
           setProblem(detail);
           setSubmissions(history);
+          setUser(currentUser);
         }
       } catch (caught) {
         if (!active) return;
@@ -189,8 +192,9 @@ function ProblemDetailContent() {
               ) : null}
             </article>
 
-            <aside className="problemSubmitPanel">
-              <section className="dashboardCard">
+            {user?.role === "student" ? (
+              <aside className="problemSubmitPanel">
+                <section className="dashboardCard">
                 <p className="eyebrow">CODE SUBMISSION</p>
                 <h2>提交 C++17 程序</h2>
                 <form className="compactForm" onSubmit={handleSubmit}>
@@ -229,8 +233,9 @@ function ProblemDetailContent() {
                 ) : (
                   <p className="cardDescription">还没有提交记录。</p>
                 )}
-              </section>
-            </aside>
+                </section>
+              </aside>
+            ) : null}
           </div>
         </>
       ) : null}
