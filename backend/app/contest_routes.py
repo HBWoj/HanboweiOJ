@@ -20,6 +20,8 @@ from app.contest_scoring import (
 )
 from app.db import get_db
 from app.domain_models import (
+    Classroom,
+    ClassroomMembership,
     Contest,
     ContestParticipant,
     ContestProblem,
@@ -57,6 +59,16 @@ class ContestCreateRequest(BaseModel):
 
 class ContestParticipantCreateRequest(BaseModel):
     student_id: UUID
+
+
+class ContestClassroomInviteRequest(BaseModel):
+    classroom_id: UUID
+
+
+class ContestClassroomInviteSummary(BaseModel):
+    classroom_id: UUID
+    invited_count: int
+    already_registered_count: int
 
 
 class ContestParticipantSummary(BaseModel):
@@ -661,6 +673,92 @@ def invite_contest_participant(
         username=student.username,
         status=participant.status,
         registered_at=participant.registered_at,
+    )
+
+
+@router.post(
+    "/{contest_id}/classrooms",
+    response_model=ContestClassroomInviteSummary,
+    status_code=status.HTTP_200_OK,
+)
+def invite_classroom_to_contest(
+    contest_id: UUID,
+    payload: ContestClassroomInviteRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> ContestClassroomInviteSummary:
+    """Register all active members of a teacher-owned classroom for a private contest."""
+    _require_origin_and_csrf(request)
+    contest = _owned_contest(db, contest_id, actor)
+    if _effective_status(contest, _now()) not in {
+        ContestStatus.DRAFT.value,
+        ContestStatus.SCHEDULED.value,
+    }:
+        raise HTTPException(status_code=409, detail="Participants are locked after contest start.")
+
+    classroom = db.get(Classroom, payload.classroom_id)
+    if (
+        classroom is None
+        or classroom.status != "active"
+        or (actor.role != "admin" and classroom.teacher_id != actor.id)
+    ):
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+
+    student_ids = list(
+        db.scalars(
+            select(ClassroomMembership.student_id)
+            .join(User, ClassroomMembership.student_id == User.id)
+            .where(
+                ClassroomMembership.classroom_id == classroom.id,
+                ClassroomMembership.status == "active",
+                User.role == "student",
+                User.is_active.is_(True),
+            )
+        ).all()
+    )
+    existing_rows = db.scalars(
+        select(ContestParticipant).where(
+            ContestParticipant.contest_id == contest.id,
+            ContestParticipant.user_id.in_(student_ids),
+        )
+    ).all() if student_ids else []
+    existing_by_user = {item.user_id: item for item in existing_rows}
+    now = _now()
+    invited_count = 0
+    already_registered_count = 0
+
+    for student_id in student_ids:
+        existing = existing_by_user.get(student_id)
+        if existing is None:
+            db.add(
+                ContestParticipant(
+                    contest_id=contest.id,
+                    user_id=student_id,
+                    status="registered",
+                )
+            )
+            invited_count += 1
+        elif existing.status != "registered":
+            existing.status = "registered"
+            existing.registered_at = now
+            invited_count += 1
+        else:
+            already_registered_count += 1
+
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Contest participants changed concurrently; reload and retry.",
+        ) from exc
+
+    return ContestClassroomInviteSummary(
+        classroom_id=classroom.id,
+        invited_count=invited_count,
+        already_registered_count=already_registered_count,
     )
 
 
