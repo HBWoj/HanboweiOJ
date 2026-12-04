@@ -133,7 +133,6 @@ class ProblemStandingResponse(BaseModel):
 
 class StandingResponse(BaseModel):
     rank: int
-    user_id: UUID
     display_name: str
     total_score: int
     solved_count: int
@@ -580,7 +579,6 @@ def contest_leaderboard(
         response_rows.append(
             StandingResponse(
                 rank=row.rank,
-                user_id=UUID(row.user_id),
                 display_name=users.get(UUID(row.user_id), "已注销用户"),
                 total_score=row.total_score,
                 solved_count=row.solved_count,
