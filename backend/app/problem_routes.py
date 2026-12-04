@@ -89,7 +89,9 @@ def _validated_knowledge_point_ids(point_ids: list[str]) -> list[str]:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Knowledge point identifiers must not contain duplicates.",
         )
-    unknown_ids = [point_id for point_id in point_ids if get_knowledge_point(point_id) is None]
+    unknown_ids = [
+        point_id for point_id in point_ids if get_knowledge_point(point_id) is None
+    ]
     if unknown_ids:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
