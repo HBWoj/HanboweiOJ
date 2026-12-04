@@ -1,0 +1,98 @@
+# Isolated Judge Runner: Security Design and Release Gates
+
+**Status:** design specification only; no executable Runner or worker is implemented.
+
+This document defines the minimum architecture required before HanboweiOJ may execute student-submitted C++ code. The API and database queue currently store submissions and durable judge jobs only. A successful queue claim is not permission to execute code on the API host.
+
+## 1. Trust boundaries
+
+Treat student source code, filenames, compiler diagnostics, program output and exit behavior as untrusted. Treat problem statements, sample data and uploaded test-package archives as untrusted until validated. Treat queue payload fields as untrusted until checked against the database record.
+
+Trust only database records after authorization and state validation; test-package manifests after strict schema validation and cryptographic verification against an independently stored digest; and Runner results after authentication, schema validation, lease fencing and consistency checks.
+
+The API process must never compile or execute student code. The worker control plane must never mount the API host filesystem or receive database credentials that allow arbitrary data access.
+
+## 2. Proposed components
+
+1. **API / outbox:** accepts an authorized submission, snapshots source code, and creates the judge job in the same database transaction.
+2. **Scheduler:** claims due jobs using the existing skip-locked lease mechanism. It sends only opaque identifiers and a short-lived, scoped execution request.
+3. **Trusted worker controller:** verifies the current lease and loads immutable problem-version limits and verified test-package metadata. It does not execute student code itself.
+4. **Sandbox supervisor:** creates one disposable isolated environment per submission. It controls compilation, execution, resource accounting, output caps and teardown.
+5. **Private test storage:** stores immutable archives outside the web root. Only the trusted controller can read them; student-facing APIs and browsers never receive storage keys or test contents.
+6. **Result gateway:** accepts results only from authenticated worker identities, checks the active lease and validates all result fields before calling the existing atomic result persistence function.
+
+The worker and result gateway should use separate service identities. A student's session token must never authenticate a worker request.
+
+## 3. Sandbox requirements
+
+A production implementation must meet all of these requirements before execution is enabled:
+
+- Use a dedicated worker node or VM boundary. Prefer a stronger isolation runtime (for example, a microVM or a maintained sandbox runtime) for hostile multi-tenant workloads; ordinary Docker isolation alone is not sufficient.
+- Run as an unprivileged UID/GID with no Linux capabilities, no privileged mode, no host PID/IPC/network namespaces, no host Docker/container-runtime socket, and no host path mounts.
+- Deny outbound and inbound network access at the worker boundary, not merely by convention inside the program.
+- Use a read-only root filesystem and a fresh per-job writable scratch area with strict size limits. Mount only the source, compiler toolchain and the one test input currently needed.
+- Apply cgroup CPU, memory and process-count limits; wall-clock deadlines; file-size and open-file limits; bounded stdout/stderr; and syscall filtering. Limits must be enforced by the supervisor/kernel, not trusted to the submitted program.
+- Use a fixed, reviewed C++17 toolchain image pinned by immutable digest. Students cannot select images, compiler flags that weaken isolation, entrypoints, commands, mounts or environment variables.
+- Compile and run in separate bounded phases. Record compiler exit status and normalized diagnostics; do not expose host paths, environment values or internal infrastructure details.
+- Kill the entire job cgroup/process tree on timeout, cancellation or supervisor failure. Destroy the writable environment and temporary credentials after every job.
+- Do not inject cloud credentials, application secrets, database URLs, signing keys or worker control-plane tokens into the sandbox.
+- Apply per-node concurrency limits and back-pressure so many submissions cannot exhaust the host.
+
+If the selected runtime cannot enforce a required limit on the target kernel, the worker must refuse the job and report a system error; it must not silently downgrade isolation.
+
+## 4. Test-package integrity and confidentiality
+
+A test package is eligible for judging only when all checks pass:
+
+1. The package belongs to the exact immutable problem-version identifier being judged.
+2. The archive is fetched by an opaque storage key from a private bucket/container; keys are never accepted from student input.
+3. Archive size, expanded size, file count and compression ratio are bounded before extraction.
+4. Extraction rejects absolute paths, parent traversal, symlinks, hardlinks, device files, duplicate normalized paths and unexpected file types.
+5. A strict manifest schema defines test ordering, file names, per-test limits and scoring metadata. Unknown fields and duplicate test indexes are rejected.
+6. The complete archive digest is checked against a trusted SHA-256 value stored independently of the uploaded object. The manifest digest and archive digest must be bound to the immutable version.
+7. The verified status is written only by a trusted verifier after all checks; a client-supplied verified status is never accepted.
+8. Test data and expected outputs are never placed in public object storage, source maps, API responses, logs, traces or error messages.
+
+The verifier must be idempotent and must not publish a problem version as a side effect of merely receiving an upload. Publishing requires a separate review decision after verification.
+
+## 5. Worker protocol and lease fencing
+
+- A worker claim must identify the job, submission, immutable problem version, attempt number and a fresh lease token.
+- The controller re-reads the job and submission from the database before dispatch. It verifies the token is current and the submission is still judgeable.
+- Heartbeats and result writes are accepted only for the current lease. A reclaimed or expired worker must not be able to overwrite a newer result.
+- Worker-to-gateway communication is mutually authenticated, encrypted and restricted by network policy. Credentials are short-lived, scoped and rotated.
+- Result payloads use a strict schema: terminal verdict, bounded score, bounded resource metrics, bounded sanitized public message and unique test indexes. No source code, raw test input, expected output, storage key or arbitrary debug blob is accepted in the result.
+- The gateway recomputes or verifies score aggregation against the trusted test manifest; it does not blindly trust a worker-supplied total.
+- Duplicate delivery is idempotent. Stale tokens, mismatched problem versions, invalid test indexes, impossible scores and oversized messages are rejected and audited.
+- Worker logs contain opaque IDs and operational metadata only. Never log source code, hidden test contents, expected outputs, secrets or raw student stdout by default.
+
+## 6. Result and student-facing disclosure
+
+Student-facing APIs may expose only the final verdict, score, bounded time/memory summaries, safe test-point status and carefully curated public feedback. Hidden test input, expected output, hidden filenames, private storage references, worker hostnames, internal paths and raw stderr remain private.
+
+A compile error message must be normalized and capped. Runtime output must be capped before persistence. Public messages must be generated from a safe allowlist or sanitized template; do not copy arbitrary runner logs into a public field.
+
+Infrastructure failures are system errors, never wrong answers. A system error must not count as a student's failed attempt in learning analytics.
+
+## 7. Required pre-production gates
+
+Do not enable execution or problem publishing until all gates have evidence attached to the release:
+
+- Threat model and independent security review.
+- Sandbox escape tests for namespace, filesystem, syscall, process and network boundaries.
+- CPU, memory, process, disk, output-flood and fork-bomb resource exhaustion tests.
+- Archive traversal, decompression-bomb, symlink and digest-mismatch tests.
+- Cross-tenant test-data access and hidden-test disclosure tests.
+- Worker authentication, replay, stale-lease, duplicate-result and forged-result tests.
+- Cancellation, timeout, worker crash and full cgroup teardown tests.
+- Load tests with bounded queue depth and verified back-pressure.
+- Secret scanning, immutable image provenance, patch/update procedure and incident-response runbook.
+- Backup/restore and privacy-retention review for student source code and learning records.
+
+## 8. Current implementation boundary
+
+Implemented today: transactional submission/outbox creation, database-backed claiming, lease renewal/recovery, stale-token fencing and atomic persistence of validated result metadata.
+
+Not implemented today: worker service, sandbox supervisor, test-package object-storage adapter, archive verifier, trusted manifest parser, worker authentication/gateway, score recomputation and security test suite for a real execution boundary.
+
+Until these missing components are implemented and independently reviewed, the UI and API must continue to state clearly that submissions are queued but not executed.
