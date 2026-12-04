@@ -405,7 +405,6 @@ def test_oi_contest_can_disable_partial_scoring():
         cleanup(engine, db)
 
 
-
 def test_oi_leaderboard_includes_best_partial_score_per_problem():
     engine, db, teacher, client = setup_client("teacher", "partialbreakdownt")
     try:
