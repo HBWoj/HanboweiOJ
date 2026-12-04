@@ -1,0 +1,199 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+
+import { apiRequest } from "../../../../lib/api";
+
+type SubmissionDetail = {
+  id: string;
+  problem_version_id: string;
+  language: string;
+  status: string;
+  score: number;
+  time_used_ms: number | null;
+  memory_used_kb: number | null;
+  created_at: string;
+  judged_at: string | null;
+  source_code: string;
+  test_results: {
+    test_index: number;
+    status: string;
+    score: number;
+    time_used_ms: number | null;
+    memory_used_kb: number | null;
+    public_message: string | null;
+  }[];
+};
+
+const verdictLabels: Record<string, string> = {
+  queued: "等待评测",
+  compiling: "正在编译",
+  judging: "正在评测",
+  accepted: "通过",
+  wrong_answer: "答案错误",
+  time_limit_exceeded: "超过时间限制",
+  memory_limit_exceeded: "超过内存限制",
+  runtime_error: "运行错误",
+  compile_error: "编译错误",
+  system_error: "评测系统错误",
+};
+
+function displayTime(value: string | null) {
+  return value ? new Date(value).toLocaleString("zh-CN") : "尚未完成";
+}
+
+export default function SubmissionDetailPage() {
+  const params = useParams<{ submissionId: string }>();
+  const router = useRouter();
+  const submissionId = params.submissionId;
+  const [submission, setSubmission] = useState<SubmissionDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadSubmission = useCallback(async () => {
+    setError("");
+    try {
+      const result = await apiRequest<SubmissionDetail>(
+        `/api/v1/submissions/${encodeURIComponent(submissionId)}`,
+      );
+      setSubmission(result);
+    } catch (caught) {
+      if (caught instanceof Error && caught.message.includes("登录状态")) {
+        router.replace("/login");
+      } else {
+        setError(caught instanceof Error ? caught.message : "提交详情暂时无法加载。");
+      }
+    }
+  }, [router, submissionId]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<SubmissionDetail>(
+      `/api/v1/submissions/${encodeURIComponent(submissionId)}`,
+    )
+      .then((result) => {
+        if (active) setSubmission(result);
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        if (caught instanceof Error && caught.message.includes("登录状态")) {
+          router.replace("/login");
+        } else {
+          setError(caught instanceof Error ? caught.message : "提交详情暂时无法加载。");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [router, submissionId]);
+
+  async function refresh() {
+    setRefreshing(true);
+    await loadSubmission();
+    setRefreshing(false);
+  }
+
+  const isPending = submission
+    ? ["queued", "compiling", "judging"].includes(submission.status)
+    : false;
+
+  return (
+    <main className="dashboardShell">
+      <header className="dashboardTopbar">
+        <Link className="brand" href="/">Hanbowei<span>OJ</span></Link>
+        <Link className="quietButton" href="/learning">返回学习档案</Link>
+      </header>
+
+      <section className="welcomePanel">
+        <p className="eyebrow">SUBMISSION DETAIL</p>
+        <h1>提交详情</h1>
+        <p className="problemVersionId">提交编号：{submissionId}</p>
+      </section>
+
+      {loading ? <p className="loadingText">正在加载提交详情…</p> : null}
+      {error ? <p className="formError dashboardMessage" role="alert">{error}</p> : null}
+
+      {submission ? (
+        <>
+          <section className="dashboardCard">
+            <div className="contestProblemHeading">
+              <div>
+                <p className="eyebrow">VERDICT</p>
+                <h2>{verdictLabels[submission.status] ?? submission.status}</h2>
+              </div>
+              <strong>{submission.score} 分</strong>
+            </div>
+            <div className="contestMeta">
+              <small>提交时间：{displayTime(submission.created_at)}</small>
+              <small>评测完成：{displayTime(submission.judged_at)}</small>
+              <small>语言：C++17</small>
+              <small>运行时间：{submission.time_used_ms === null ? "—" : `${submission.time_used_ms} ms`}</small>
+              <small>内存使用：{submission.memory_used_kb === null ? "—" : `${submission.memory_used_kb} KB`}</small>
+            </div>
+            {isPending ? (
+              <p className="smallNotice">
+                当前提交仍在队列中。隔离评测服务启用前，系统不会执行学生代码。
+              </p>
+            ) : null}
+            <button className="secondaryButton" type="button" onClick={refresh} disabled={refreshing}>
+              {refreshing ? "正在刷新…" : "刷新评测状态"}
+            </button>
+          </section>
+
+          <section className="dashboardCard">
+            <h2>测试点结果</h2>
+            {submission.test_results.length ? (
+              <div className="tableScroll">
+                <table className="scoreboardTable">
+                  <thead>
+                    <tr>
+                      <th>测试点</th>
+                      <th>结果</th>
+                      <th>得分</th>
+                      <th>时间</th>
+                      <th>内存</th>
+                      <th>公开说明</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {submission.test_results.map((item) => (
+                      <tr key={item.test_index}>
+                        <td>{item.test_index}</td>
+                        <td>{verdictLabels[item.status] ?? item.status}</td>
+                        <td>{item.score}</td>
+                        <td>{item.time_used_ms === null ? "—" : `${item.time_used_ms} ms`}</td>
+                        <td>{item.memory_used_kb === null ? "—" : `${item.memory_used_kb} KB`}</td>
+                        <td>{item.public_message || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="emptyState">
+                {isPending
+                  ? "评测尚未返回测试点结果。"
+                  : "当前没有可展示的测试点信息；系统不会向学生公开隐藏测试数据。"}
+              </p>
+            )}
+          </section>
+
+          <section className="dashboardCard">
+            <h2>本次提交的源代码</h2>
+            <pre className="codeInput submissionSource"><code>{submission.source_code}</code></pre>
+          </section>
+        </>
+      ) : null}
+
+      <footer className="dashboardFooter">
+        只展示经过允许公开的评测信息，不展示隐藏测试输入和标准答案。
+      </footer>
+    </main>
+  );
+}
