@@ -721,8 +721,13 @@ def test_teacher_can_invite_students_to_private_contest(monkeypatch):
         )
         assert invited.status_code == 201
         assert invited.json()["username"] == "privateinvitee"
+        roster = client.get(f"/api/v1/contests/{contest_id}/participants")
+        assert roster.status_code == 200
+        assert [item["username"] for item in roster.json()] == ["privateinvitee"]
 
         app.dependency_overrides[get_authenticated_user] = lambda: student
+        hidden_roster = client.get(f"/api/v1/contests/{contest_id}/participants")
+        assert hidden_roster.status_code == 403
         visible = client.get("/api/v1/contests")
         assert any(item["id"] == contest_id for item in visible.json())
         leaderboard = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
