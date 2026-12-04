@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 import { apiRequest, getCsrfToken, type CurrentUser } from "../../lib/api";
 
 type CreatedAccount = {
+  id: string;
   username: string;
   display_name: string;
   role: string;
@@ -82,7 +83,7 @@ export default function DashboardPage() {
           initial_password: initialPassword,
         }),
       });
-      setNotice(`已创建${created.role === "teacher" ? "教师" : "学生"}账号：${created.username}`);
+      setNotice(`已创建${created.role === "teacher" ? "教师" : "学生"}账号：${created.username} · 用户 ID：${created.id}（添加到班级时需要此 ID）`);
       setAccountName("");
       setAccountDisplayName("");
       setInitialPassword("");
