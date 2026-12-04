@@ -938,11 +938,14 @@ def test_contest_freeze_hides_recent_submissions_from_participants():
         participant_view = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
         assert participant_view.status_code == 200
         assert participant_view.json()[0]["total_score"] == 50
+        assert participant_view.json()[0]["display_name"].startswith("选手-")
+        assert "user_id" not in participant_view.json()[0]
 
         app.dependency_overrides[get_authenticated_user] = lambda: teacher
         owner_view = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
         assert owner_view.status_code == 200
         assert owner_view.json()[0]["total_score"] == 100
+        assert owner_view.json()[0]["display_name"] == "冻结榜学生"
     finally:
         cleanup(engine, db)
 
