@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { apiRequest } from "../../../../lib/api";
+import { apiRequest } from "../../../lib/api";
 
 type SubmissionDetail = {
   id: string;
