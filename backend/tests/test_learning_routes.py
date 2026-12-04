@@ -102,7 +102,7 @@ def test_learning_profile_uses_only_own_terminal_student_verdicts():
         payload = response.json()
 
         assert payload["total_submission_count"] == 5
-        assert payload["analyzed_submission_count"] == 5
+        assert payload["analyzed_submission_count"] == 3
         assert payload["pending_submission_count"] == 1
         assert payload["system_error_count"] == 1
         assert payload["analysis_limit_reached"] is False
@@ -118,7 +118,10 @@ def test_learning_profile_uses_only_own_terminal_student_verdicts():
         assert point["review_signal"] == "needs_review"
 
         assert len(payload["recent_failures"]) == 2
-        assert all(item["problem_slug"] == "learning-profile-problem" for item in payload["recent_failures"])
+        assert all(
+            item["problem_slug"] == "learning-profile-problem"
+            for item in payload["recent_failures"]
+        )
         assert all("source_code" not in item for item in payload["recent_failures"])
     finally:
         cleanup(engine, db)
