@@ -260,17 +260,20 @@ export default function ContestDetailPage() {
   const contestPhase =
     !contest || now === null
       ? "loading"
-      : now < new Date(contest.starts_at).getTime()
-        ? "upcoming"
-        : now < new Date(contest.ends_at).getTime()
-          ? "running"
-          : "ended";
+      : contest.status === "draft"
+        ? "draft"
+        : now < new Date(contest.starts_at).getTime()
+          ? "upcoming"
+          : now < new Date(contest.ends_at).getTime()
+            ? "running"
+            : "ended";
 
   const contestStartsAt = contest?.starts_at;
   const contestEndsAt = contest?.ends_at;
+  const contestStatus = contest?.status;
 
   useEffect(() => {
-    if (!contestStartsAt || !contestEndsAt) return;
+    if (!contestStartsAt || !contestEndsAt || contestStatus === "draft") return;
     const startsAt = new Date(contestStartsAt).getTime();
     const endsAt = new Date(contestEndsAt).getTime();
     const initialTime = Date.now();
@@ -289,7 +292,7 @@ export default function ContestDetailPage() {
       }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [contestStartsAt, contestEndsAt, loadContestData]);
+  }, [contestStartsAt, contestEndsAt, contestStatus, loadContestData]);
 
   const isOwner = Boolean(
     contest && user && (user.role === "admin" || user.id === contest.created_by),
@@ -438,11 +441,13 @@ export default function ContestDetailPage() {
             </p>
             {now !== null ? (
               <p className="contestCountdown" role="timer" aria-live="off">
-                {contestPhase === "upcoming"
-                  ? `距离开始：${formatCountdown(new Date(contest.starts_at).getTime() - now)}`
-                  : contestPhase === "running"
-                    ? `距离结束：${formatCountdown(new Date(contest.ends_at).getTime() - now)}`
-                    : "比赛已结束"}
+                {contestPhase === "draft"
+                  ? "比赛尚未安排"
+                  : contestPhase === "upcoming"
+                    ? `距离开始：${formatCountdown(new Date(contest.starts_at).getTime() - now)}`
+                    : contestPhase === "running"
+                      ? `距离结束：${formatCountdown(new Date(contest.ends_at).getTime() - now)}`
+                      : "比赛已结束"}
               </p>
             ) : null}
           </section>
