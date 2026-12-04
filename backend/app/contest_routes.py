@@ -69,6 +69,7 @@ class ContestClassroomInviteSummary(BaseModel):
     classroom_id: UUID
     invited_count: int
     already_registered_count: int
+    disqualified_count: int
 
 
 class ContestParticipantSummary(BaseModel):
@@ -662,6 +663,11 @@ def invite_contest_participant(
             status="registered",
         )
         db.add(participant)
+    elif participant.status == "disqualified":
+        raise HTTPException(
+            status_code=409,
+            detail="A disqualified participant cannot be re-invited.",
+        )
     else:
         participant.status = "registered"
         participant.registered_at = _now()
@@ -731,6 +737,7 @@ def invite_classroom_to_contest(
     now = _now()
     invited_count = 0
     already_registered_count = 0
+    disqualified_count = 0
 
     for student_id in student_ids:
         existing = existing_by_user.get(student_id)
@@ -743,10 +750,12 @@ def invite_classroom_to_contest(
                 )
             )
             invited_count += 1
-        elif existing.status != "registered":
+        elif existing.status == "withdrawn":
             existing.status = "registered"
             existing.registered_at = now
             invited_count += 1
+        elif existing.status == "disqualified":
+            disqualified_count += 1
         else:
             already_registered_count += 1
 
@@ -763,6 +772,7 @@ def invite_classroom_to_contest(
         classroom_id=classroom.id,
         invited_count=invited_count,
         already_registered_count=already_registered_count,
+        disqualified_count=disqualified_count,
     )
 
 
