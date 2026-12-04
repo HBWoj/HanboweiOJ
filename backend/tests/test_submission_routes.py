@@ -308,6 +308,7 @@ def test_contest_submission_requires_registered_participant_and_selected_problem
 
 
 def test_submission_rate_limit_rejects_excess_requests(monkeypatch):
+    monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
     monkeypatch.setenv("SUBMISSION_USER_LIMIT", "1")
     monkeypatch.setenv("SUBMISSION_RATE_WINDOW_SECONDS", "60")
     engine, db, _student, client = setup_client("ratelimitedstudent")
@@ -328,7 +329,8 @@ def test_submission_rate_limit_rejects_excess_requests(monkeypatch):
         cleanup(engine, db)
 
 
-def test_submission_rate_limit_fails_closed_when_redis_is_unavailable():
+def test_submission_rate_limit_fails_closed_when_redis_is_unavailable(monkeypatch):
+    monkeypatch.setattr("app.submission_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _student, client = setup_client("redisdownstudent")
     try:
         _problem, version = create_problem(db)
