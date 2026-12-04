@@ -1,10 +1,9 @@
 from datetime import UTC, datetime, timedelta
-
-import pytest
-from redis.exceptions import RedisError
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
+from redis.exceptions import RedisError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -27,7 +26,6 @@ from app.domain_models import (
 )
 from app.main import app
 from app.models import User
-
 
 
 class FakeRedis:
