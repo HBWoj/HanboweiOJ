@@ -71,8 +71,6 @@ jobs:
           node-version: "22"
       - name: Install frontend
         run: npm ci
-      - name: Inspect patched cross-spawn package metadata
-        run: npm view cross-spawn@7.1.2 dist.integrity dist.tarball
       - name: Audit frontend dependencies
         run: npm audit --audit-level=critical
       - name: Check formatting and types
