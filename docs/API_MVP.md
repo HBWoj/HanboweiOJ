@@ -12,6 +12,7 @@ All endpoints are under `/api/v1`. Authentication and role checks use the existi
 | POST | `/problems/{slug}/versions` | Owner Teacher/Admin | Create a new immutable draft revision |
 
 Problem publishing is deliberately unavailable until a restricted test-package verifier and independent review process are implemented.
+Problem creation and revisions accept only unique knowledge-point IDs present in the current NOI curriculum catalog; unknown or duplicate IDs are rejected before persistence.
 
 ## Classrooms and assignments
 
