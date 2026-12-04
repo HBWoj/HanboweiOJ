@@ -14,6 +14,7 @@
 - time_limit_ms / memory_limit_mb。
 - language_policy：允许语言与编译标准。
 - knowledge_point_ids：关联知识点。
+- knowledge_point_ids 必须使用系统 NOI 知识体系中的稳定 ID；未知 ID 和重复 ID 会被 API 拒绝，避免学习统计产生错误归因。
 - level、difficulty、tags。
 - source：原创、经授权改编或公开来源信息。
 - version、status、reviewer。
