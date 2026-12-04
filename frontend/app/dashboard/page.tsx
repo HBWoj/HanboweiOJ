@@ -147,6 +147,9 @@ export default function DashboardPage() {
           <div className="learningActions">
             <Link className="secondaryButton" href="/lessons">开始课程学习</Link>
             <Link className="quietButton" href="/curriculum">查看知识体系</Link>
+            {user.role === "student" ? (
+              <Link className="quietButton" href="/learning">我的学习档案</Link>
+            ) : null}
           </div>
           <span className="status">课程内容逐步发布</span>
         </article>
