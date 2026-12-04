@@ -326,7 +326,20 @@ def list_contests(
     if actor.role == "admin":
         pass
     elif actor.role == "teacher":
-        query = query.where((Contest.is_public.is_(True)) | (Contest.created_by == actor.id))
+        visible_statuses = [
+            ContestStatus.SCHEDULED.value,
+            ContestStatus.RUNNING.value,
+            ContestStatus.ENDED.value,
+        ]
+        query = query.where(
+            or_(
+                and_(
+                    Contest.is_public.is_(True),
+                    Contest.status.in_(visible_statuses),
+                ),
+                Contest.created_by == actor.id,
+            )
+        )
     else:
         visible_statuses = [
             ContestStatus.SCHEDULED.value,
