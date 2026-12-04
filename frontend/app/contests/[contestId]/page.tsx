@@ -152,6 +152,7 @@ export default function ContestDetailPage() {
         if (active) {
           setContest(current);
           setUser(currentUser);
+          setNow(Date.now());
         }
 
         let rows: Standing[] = [];
@@ -199,13 +200,6 @@ export default function ContestDetailPage() {
   }, [contestId, router]);
 
 
-  useEffect(() => {
-    const updateClock = () => setNow(Date.now());
-    updateClock();
-    const timer = window.setInterval(updateClock, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
   const contestPhase =
     !contest || now === null
       ? "loading"
@@ -216,10 +210,24 @@ export default function ContestDetailPage() {
           : "ended";
 
   useEffect(() => {
-    if (contestPhase === "running" || contestPhase === "ended") {
-      void loadContestData();
-    }
-  }, [contestPhase, loadContestData]);
+    if (!contest) return;
+    const startsAt = new Date(contest.starts_at).getTime();
+    const endsAt = new Date(contest.ends_at).getTime();
+    let previousPhase = Date.now() < startsAt ? "upcoming" : Date.now() < endsAt ? "running" : "ended";
+    const timer = window.setInterval(() => {
+      const currentTime = Date.now();
+      setNow(currentTime);
+      const nextPhase =
+        currentTime < startsAt ? "upcoming" : currentTime < endsAt ? "running" : "ended";
+      if (nextPhase !== previousPhase) {
+        previousPhase = nextPhase;
+        if (nextPhase === "running" || nextPhase === "ended") {
+          void loadContestData();
+        }
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [contest?.starts_at, contest?.ends_at, loadContestData]);
 
   const isOwner = Boolean(
     contest && user && (user.role === "admin" || user.id === contest.created_by),
