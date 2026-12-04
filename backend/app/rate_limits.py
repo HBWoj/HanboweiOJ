@@ -198,7 +198,7 @@ def consume_submission_rate_limit(
     key_secret = _secret_bytes(secret)
     digest = hmac.new(
         key_secret,
-        f"submission:{user_id}".encode("utf-8"),
+        f"submission:{user_id}".encode(),
         hashlib.sha256,
     ).hexdigest()
     key = f"hanboweioj:submission:{digest}"
