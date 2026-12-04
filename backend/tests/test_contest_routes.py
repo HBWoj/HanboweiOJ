@@ -304,7 +304,6 @@ def test_teacher_cannot_invite_another_teachers_classroom(monkeypatch):
         cleanup(engine, db)
 
 
-
 def test_teacher_sees_public_scheduled_contests_but_not_other_public_drafts():
     engine, db, teacher, client = setup_client("teacher", "contestvisibilityteacher")
     try:
