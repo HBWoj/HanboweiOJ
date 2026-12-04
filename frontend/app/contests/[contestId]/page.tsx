@@ -18,6 +18,11 @@ type Contest = {
   ends_at: string;
   is_public: boolean;
 };
+type ClassroomOption = {
+  id: string;
+  name: string;
+  student_count: number;
+};
 type ContestProblem = {
   id: string;
   problem_version_id: string;
@@ -89,6 +94,9 @@ export default function ContestDetailPage() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [problems, setProblems] = useState<ContestProblem[]>([]);
   const [standings, setStandings] = useState<Standing[]>([]);
+  const [classrooms, setClassrooms] = useState<ClassroomOption[]>([]);
+  const [selectedClassroomId, setSelectedClassroomId] = useState("");
+  const [invitingClassroom, setInvitingClassroom] = useState(false);
   const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
   const [registered, setRegistered] = useState(false);
   const [problemVersionId, setProblemVersionId] = useState("");
@@ -115,6 +123,13 @@ export default function ContestDetailPage() {
     const current = contests.find((item) => item.id === contestId);
     if (!current) throw new Error("比赛不存在，或你没有查看权限。");
     setContest(current);
+    if (currentUser.role !== "student") {
+      try {
+        setClassrooms(await apiRequest<ClassroomOption[]>("/api/v1/classrooms"));
+      } catch {
+        setClassrooms([]);
+      }
+    }
 
     try {
       const rows = await apiRequest<Standing[]>(`/api/v1/contests/${contestId}/leaderboard`);
@@ -154,6 +169,16 @@ export default function ContestDetailPage() {
           setUser(currentUser);
           setNow(Date.now());
         }
+
+        let availableClassrooms: ClassroomOption[] = [];
+        if (currentUser.role !== "student") {
+          try {
+            availableClassrooms = await apiRequest<ClassroomOption[]>("/api/v1/classrooms");
+          } catch {
+            availableClassrooms = [];
+          }
+        }
+        if (active) setClassrooms(availableClassrooms);
 
         let rows: Standing[] = [];
         let hasRegistered = false;
@@ -281,6 +306,33 @@ export default function ContestDetailPage() {
     }
   }
 
+  async function inviteClassroom(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedClassroomId) return;
+    setError("");
+    setNotice("");
+    setInvitingClassroom(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      const result = await apiRequest<{
+        invited_count: number;
+        already_registered_count: number;
+      }>(`/api/v1/contests/${contestId}/classrooms`, {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ classroom_id: selectedClassroomId }),
+      });
+      setNotice(
+        `已邀请 ${result.invited_count} 名学生，${result.already_registered_count} 名学生此前已报名。`,
+      );
+      await loadContestData();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "邀请班级参赛失败。");
+    } finally {
+      setInvitingClassroom(false);
+    }
+  }
+
   async function handleRegister() {
     setError("");
     setNotice("");
@@ -401,6 +453,41 @@ export default function ContestDetailPage() {
               <button className="secondaryButton" type="button" onClick={scheduleContest} disabled={scheduling || problems.length === 0}>
                 {scheduling ? "正在安排…" : "安排比赛"}
               </button>
+            </section>
+          ) : null}
+
+          {isOwner && ["draft", "scheduled"].includes(contest.status) ? (
+            <section className="dashboardCard contestRegister">
+              <h2>按班级邀请参赛</h2>
+              {classrooms.length ? (
+                <form className="compactForm" onSubmit={inviteClassroom}>
+                  <label htmlFor="contestClassroom">选择你管理的班级</label>
+                  <select
+                    id="contestClassroom"
+                    value={selectedClassroomId}
+                    onChange={(event) => setSelectedClassroomId(event.target.value)}
+                    required
+                  >
+                    <option value="">请选择班级</option>
+                    {classrooms.map((classroom) => (
+                      <option key={classroom.id} value={classroom.id}>
+                        {classroom.name}（{classroom.student_count} 人）
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className="secondaryButton"
+                    type="submit"
+                    disabled={invitingClassroom || !selectedClassroomId}
+                  >
+                    {invitingClassroom ? "正在邀请…" : "邀请整个班级"}
+                  </button>
+                </form>
+              ) : (
+                <p className="cardDescription">
+                  暂无可邀请的班级，请先在<Link href="/classrooms">班级管理</Link>中创建班级。
+                </p>
+              )}
             </section>
           ) : null}
 
