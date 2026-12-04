@@ -49,7 +49,6 @@ type ContestProblem = {
 };
 type Standing = {
   rank: number;
-  user_id: string;
   display_name: string;
   total_score: number;
   solved_count: number;
@@ -647,7 +646,7 @@ export default function ContestDetailPage() {
                   </thead>
                   <tbody>
                     {standings.map((row) => (
-                      <tr key={row.user_id}>
+                      <tr key={row.rank}>
                         <td>{row.rank}</td>
                         <td>{row.display_name}</td>
                         <td>{row.total_score}</td>
