@@ -82,6 +82,22 @@ class ProblemDetail(ProblemSummary):
     difficulty: str | None
 
 
+def _validated_knowledge_point_ids(point_ids: list[str]) -> list[str]:
+    """Reject unknown or duplicate syllabus identifiers before persisting problem metadata."""
+    if len(point_ids) != len(set(point_ids)):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Knowledge point identifiers must not contain duplicates.",
+        )
+    unknown_ids = [point_id for point_id in point_ids if get_knowledge_point(point_id) is None]
+    if unknown_ids:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Unknown knowledge point identifiers: {', '.join(unknown_ids)}",
+        )
+    return point_ids
+
+
 def _latest_version(db: Session, problem_id: UUID, published_only: bool) -> ProblemVersion | None:
     query = select(ProblemVersion).where(ProblemVersion.problem_id == problem_id)
     if published_only:
