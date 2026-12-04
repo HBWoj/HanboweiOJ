@@ -59,4 +59,5 @@ Per-test detail may include test index, verdict, score, time/memory use and appr
 - Submission APIs do not expose queue internals or hidden judge data.
 - Contest statements are unavailable to participants before contest start.
 - Teacher access is constrained by classroom ownership or contest ownership.
-- A production release requires a separately isolated Runner, private test storage, rate limits, operational monitoring and security/load testing.
+- Student submissions are rate-limited per account through Redis; Redis failures fail closed rather than silently bypassing the limit.
+- A production release requires a separately isolated Runner, private test storage, operational monitoring and security/load testing.
