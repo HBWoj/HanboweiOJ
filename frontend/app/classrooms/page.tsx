@@ -63,7 +63,7 @@ export default function ClassroomsPage() {
     let active = true;
     async function load() {
       try {
-        const [current, classItems, assignmentItems] = await Promise.all([
+        const [current, classItems, assignmentItems, versionItems] = await Promise.all([
           apiRequest<CurrentUser>("/api/v1/auth/me"),
           apiRequest<Classroom[]>("/api/v1/classrooms"),
           apiRequest<Assignment[]>("/api/v1/assignments"),
