@@ -354,13 +354,14 @@ export default function ContestDetailPage() {
       const result = await apiRequest<{
         invited_count: number;
         already_registered_count: number;
+        disqualified_count: number;
       }>(`/api/v1/contests/${contestId}/classrooms`, {
         method: "POST",
         headers: { "X-CSRF-Token": csrfToken },
         body: JSON.stringify({ classroom_id: selectedClassroomId }),
       });
       setNotice(
-        `已邀请 ${result.invited_count} 名学生，${result.already_registered_count} 名学生此前已报名。`,
+        `本次新增 ${result.invited_count} 人，已有 ${result.already_registered_count} 人报名，${result.disqualified_count} 人因比赛资格状态未变更。`,
       );
       await loadContestData();
     } catch (caught) {
