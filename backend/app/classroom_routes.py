@@ -50,6 +50,13 @@ class ClassroomSummary(BaseModel):
     student_count: int
 
 
+class AssignableProblemVersionSummary(BaseModel):
+    id: UUID
+    slug: str
+    title: str
+    version: int
+
+
 class AssignmentSummary(BaseModel):
     id: UUID
     classroom_id: UUID
@@ -200,6 +207,32 @@ def add_student_to_classroom(
         db.rollback()
         raise HTTPException(status_code=409, detail="Student is already in this class.") from exc
     return {"classroom_id": classroom.id, "student_id": student.id, "status": "active"}
+
+
+@router.get(
+    "/api/v1/assignable-problem-versions",
+    response_model=list[AssignableProblemVersionSummary],
+)
+def list_assignable_problem_versions(
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[AssignableProblemVersionSummary]:
+    """Return only published versions that can safely be selected for assignments."""
+    rows = db.execute(
+        select(ProblemVersion, Problem)
+        .join(Problem, ProblemVersion.problem_id == Problem.id)
+        .where(ProblemVersion.status == "published", Problem.status == "published")
+        .order_by(Problem.title, ProblemVersion.version.desc())
+    ).all()
+    return [
+        AssignableProblemVersionSummary(
+            id=version.id,
+            slug=problem.slug,
+            title=problem.title,
+            version=version.version,
+        )
+        for version, problem in rows
+    ]
 
 
 @router.post(
