@@ -200,7 +200,13 @@ def test_contest_owner_can_invite_all_active_classroom_students(monkeypatch):
         )
         classroom = Classroom(teacher_id=teacher.id, name="周末训练班", status="active")
         db.add_all(
-            [*students, inactive_account, inactive_membership_student, disqualified_student, classroom]
+            [
+                *students,
+                inactive_account,
+                inactive_membership_student,
+                disqualified_student,
+                classroom,
+            ]
         )
         db.flush()
         db.add_all(
@@ -726,9 +732,11 @@ def test_teacher_can_invite_students_to_private_contest(monkeypatch):
         public_registration = client.post(f"/api/v1/contests/{contest_id}/register")
         assert public_registration.status_code == 404
 
-        participant = db.query(ContestParticipant).filter_by(
-            contest_id=UUID(contest_id), user_id=student.id
-        ).one()
+        participant = (
+            db.query(ContestParticipant)
+            .filter_by(contest_id=UUID(contest_id), user_id=student.id)
+            .one()
+        )
         participant.status = "disqualified"
         db.commit()
         app.dependency_overrides[get_authenticated_user] = lambda: teacher
