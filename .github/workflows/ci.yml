@@ -90,12 +90,8 @@ jobs:
         run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose build
       - name: Verify application images run as non-root
         run: |
-          API_IMAGE="$(docker compose images -q api)"
-          WEB_IMAGE="$(docker compose images -q web)"
-          test -n "$API_IMAGE"
-          test -n "$WEB_IMAGE"
-          test "$(docker image inspect "$API_IMAGE" --format '{{.Config.User}}')" = "app"
-          test "$(docker image inspect "$WEB_IMAGE" --format '{{.Config.User}}')" = "node"
+          test "$(docker image inspect hanbowei-oj-api:local --format '{{.Config.User}}')" = "app"
+          test "$(docker image inspect hanbowei-oj-web:local --format '{{.Config.User}}')" = "node"
       - name: Start stack and wait for health checks
         run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose up -d --wait --wait-timeout 180
       - name: Stop stack
