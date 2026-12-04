@@ -229,7 +229,6 @@ def test_heartbeat_extends_lease_and_rejects_old_claim_tokens():
     engine.dispose()
 
 
-
 def test_apply_judge_result_atomically_completes_submission_and_job():
     engine = setup_database()
     with Session(engine) as session:
