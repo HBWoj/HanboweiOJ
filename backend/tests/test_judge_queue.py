@@ -10,7 +10,7 @@ from app.db import Base
 from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission, SubmissionTestResult
 from app.judge_queue import (
     JudgeResult,
-    TestCaseResult,
+    JudgeTestCaseResult,
     apply_judge_result,
     claim_next_judge_job,
     complete_judge_job,
@@ -247,8 +247,8 @@ def test_apply_judge_result_atomically_completes_submission_and_job():
             memory_used_kb=2048,
             public_message="部分测试点未通过。",
             test_results=(
-                TestCaseResult(test_index=1, status="accepted", score=40, time_used_ms=5),
-                TestCaseResult(test_index=2, status="wrong_answer", score=0, time_used_ms=7),
+                JudgeTestCaseResult(test_index=1, status="accepted", score=40, time_used_ms=5),
+                JudgeTestCaseResult(test_index=2, status="wrong_answer", score=0, time_used_ms=7),
             ),
         )
         assert apply_judge_result(session, job_id, claim.claim_token, result, now=now)
@@ -265,7 +265,7 @@ def test_apply_judge_result_atomically_completes_submission_and_job():
         assert saved_submission is not None
         assert saved_submission.status == "wrong_answer"
         assert saved_submission.score == 40
-        assert saved_submission.judged_at == now
+        assert saved_submission.judged_at.replace(tzinfo=UTC) == now
         assert saved_job is not None
         assert saved_job.status == "completed"
         assert saved_job.claim_token is None
@@ -325,7 +325,7 @@ def test_judge_result_rejects_nonterminal_status_and_duplicate_test_indexes():
             status="accepted",
             score=100,
             test_results=(
-                TestCaseResult(test_index=1, status="accepted"),
-                TestCaseResult(test_index=1, status="accepted"),
+                JudgeTestCaseResult(test_index=1, status="accepted"),
+                JudgeTestCaseResult(test_index=1, status="accepted"),
             ),
         )
