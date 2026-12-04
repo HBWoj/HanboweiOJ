@@ -486,6 +486,44 @@ def test_withdrawn_student_rejoining_contest_refreshes_registration_time(monkeyp
         cleanup(engine, db)
 
 
+def test_reinviting_registered_student_preserves_original_registration_time(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "idempotentinviteteacher")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        student = User(
+            username="idempotentinvitee",
+            display_name="已报名学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.commit()
+
+        first = client.post(
+            f"/api/v1/contests/{contest_id}/participants",
+            json={"student_id": str(student.id)},
+        )
+        assert first.status_code == 201
+        participant = db.query(ContestParticipant).one()
+        original_time = datetime(2020, 1, 1, tzinfo=UTC)
+        participant.registered_at = original_time
+        db.commit()
+
+        second = client.post(
+            f"/api/v1/contests/{contest_id}/participants",
+            json={"student_id": str(student.id)},
+        )
+
+        assert second.status_code == 201
+        db.refresh(participant)
+        assert participant.status == "registered"
+        assert participant.registered_at.year == 2020
+    finally:
+        cleanup(engine, db)
+
+
 def test_student_cannot_view_private_or_unregistered_contest(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _teacher, client = setup_client("teacher", "privatecontestteacher")
