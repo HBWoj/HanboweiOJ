@@ -14,6 +14,7 @@ from app.domain_models import (
     ClassroomMembership,
     Problem,
     ProblemVersion,
+    Submission,
 )
 from app.main import app
 from app.models import User
@@ -322,5 +323,123 @@ def test_assignable_problem_versions_only_exposes_published_versions():
                 "version": 1,
             }
         ]
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_teacher_assignment_progress_is_scoped_and_excludes_system_errors_from_best_score():
+    engine, db, teacher, client = setup_client("teacher", "progressowner")
+    try:
+        student = User(
+            username="progressstudent",
+            display_name="Progress Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        no_attempt_student = User(
+            username="noattempt",
+            display_name="No Attempt",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([student, no_attempt_student])
+        classroom = Classroom(teacher_id=teacher.id, name="Progress Class")
+        db.add(classroom)
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(classroom_id=classroom.id, student_id=student.id),
+                ClassroomMembership(classroom_id=classroom.id, student_id=no_attempt_student.id),
+            ]
+        )
+        problem = Problem(
+            slug="progress-problem",
+            title="Progress Problem",
+            owner_id=teacher.id,
+            status="published",
+        )
+        db.add(problem)
+        db.flush()
+        version = ProblemVersion(
+            problem_id=problem.id,
+            version=1,
+            statement_md="Statement",
+            input_format="Input",
+            output_format="Output",
+            constraints_text="Constraints",
+            status="published",
+        )
+        db.add(version)
+        db.flush()
+        assignment = Assignment(
+            classroom_id=classroom.id,
+            created_by=teacher.id,
+            problem_version_id=version.id,
+            title="Progress Assignment",
+            status="published",
+        )
+        db.add(assignment)
+        db.flush()
+
+        now = datetime.now(UTC)
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="wrong_answer",
+                    score=60,
+                    created_at=now - timedelta(minutes=2),
+                ),
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 1; }",
+                    status="system_error",
+                    score=0,
+                    created_at=now - timedelta(minutes=1),
+                ),
+            ]
+        )
+        db.commit()
+
+        response = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/assignments/{assignment.id}/progress"
+        )
+        assert response.status_code == 200
+        progress = {item["student_id"]: item for item in response.json()}
+        student_progress = progress[str(student.id)]
+        assert student_progress["submission_count"] == 2
+        assert student_progress["latest_status"] == "system_error"
+        assert student_progress["latest_score"] == 0
+        assert student_progress["best_score"] == 60
+        assert student_progress["accepted"] is False
+        assert student_progress["system_error_count"] == 1
+        assert "source_code" not in student_progress
+
+        untouched = progress[str(no_attempt_student.id)]
+        assert untouched["submission_count"] == 0
+        assert untouched["latest_status"] is None
+        assert untouched["best_score"] is None
+
+        other_teacher = User(
+            username="progressother",
+            display_name="Other Teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+        forbidden = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/assignments/{assignment.id}/progress"
+        )
+        assert forbidden.status_code == 404
     finally:
         cleanup(engine, db)
