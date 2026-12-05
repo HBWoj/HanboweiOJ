@@ -403,12 +403,8 @@ def read_assignment_progress(
                     else_=None,
                 )
             ).label("best_score"),
-            func.max(case((Submission.status == "accepted", 1), else_=0)).label(
-                "accepted"
-            ),
-            func.max(
-                case((Submission.status.in_(pending_statuses), 1), else_=0)
-            ).label("pending"),
+            func.max(case((Submission.status == "accepted", 1), else_=0)).label("accepted"),
+            func.max(case((Submission.status.in_(pending_statuses), 1), else_=0)).label("pending"),
             func.sum(case((Submission.status == "system_error", 1), else_=0)).label(
                 "system_error_count"
             ),
