@@ -74,3 +74,8 @@ Per-test detail may include test index, verdict, score, time/memory use and appr
 - Teacher access is constrained by classroom ownership or contest ownership.
 - Student submissions are rate-limited per account through Redis; Redis failures fail closed rather than silently bypassing the limit.
 - A production release requires a separately isolated Runner, private test storage, operational monitoring and security/load testing.
+
+
+## Request size limits
+
+- The API rejects HTTP request bodies larger than 1 MiB before JSON parsing. The limit is enforced against both declared Content-Length and streamed body bytes; C++ source code also retains its stricter 64 KiB UTF-8 byte limit.
