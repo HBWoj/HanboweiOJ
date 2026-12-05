@@ -22,9 +22,10 @@ Problem creation and revisions accept only unique knowledge-point IDs present in
 | GET | `/classrooms` | Authenticated | List owned or joined active classrooms |
 | POST | `/teacher/classrooms/{id}/students` | Owning Teacher/Admin | Add or reactivate a student membership |
 | POST | `/teacher/classrooms/{id}/assignments` | Owning Teacher/Admin | Publish an assignment using a published problem version |
-| GET | `/assignments` | Authenticated | List assignments visible to the actor |
+| GET | `/assignments` | Authenticated | List assignments visible to the actor, including scheduled future assignments for active students |
+| GET | `/teacher/classrooms/{classroom_id}/assignments/{assignment_id}/progress` | Owning Teacher/Admin | Read student-level progress summaries without source code |
 
-Students see assignments only after their availability time and only while they are active members of the class.
+Students can see published assignments, including those scheduled to open later, while they are active members of the class. The submission API rejects attempts made before the configured opening time or after the deadline. Teachers can read an assignment progress report only for classrooms they own; it lists active students, submission counts, latest verdict, best completed score, pending state and system-error count without exposing source code.
 
 ## Contests
 
