@@ -320,7 +320,6 @@ def list_assignments(
             ClassroomMembership.status == "active",
             Assignment.status == "published",
             Classroom.status == "active",
-            (Assignment.available_at.is_(None) | (Assignment.available_at <= datetime.now(UTC))),
         )
     rows = db.execute(query.order_by(Assignment.created_at.desc())).all()
     return [
