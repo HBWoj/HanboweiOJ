@@ -327,7 +327,6 @@ def test_assignable_problem_versions_only_exposes_published_versions():
         cleanup(engine, db)
 
 
-
 def test_teacher_assignment_progress_is_scoped_and_excludes_system_errors_from_best_score():
     engine, db, teacher, client = setup_client("teacher", "progressowner")
     try:
