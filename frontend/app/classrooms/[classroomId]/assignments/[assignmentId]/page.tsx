@@ -55,18 +55,19 @@ export default function AssignmentProgressPage() {
     let active = true;
     async function load() {
       try {
-        const [current, assignmentItems, progressItems] = await Promise.all([
-          apiRequest<CurrentUser>("/api/v1/auth/me"),
+        const current = await apiRequest<CurrentUser>("/api/v1/auth/me");
+        if (!active) return;
+        if (current.role === "student") {
+          router.replace("/assignments");
+          return;
+        }
+        const [assignmentItems, progressItems] = await Promise.all([
           apiRequest<Assignment[]>("/api/v1/assignments"),
           apiRequest<StudentProgress[]>(
             `/api/v1/teacher/classrooms/${encodeURIComponent(params.classroomId)}/assignments/${encodeURIComponent(params.assignmentId)}/progress`,
           ),
         ]);
         if (!active) return;
-        if (current.role === "student") {
-          router.replace("/assignments");
-          return;
-        }
         setAssignment(assignmentItems.find((item) => item.id === params.assignmentId) ?? null);
         setProgress(progressItems);
       } catch (caught) {
