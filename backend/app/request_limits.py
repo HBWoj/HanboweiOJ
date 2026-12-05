@@ -1,9 +1,6 @@
 """ASGI middleware for rejecting oversized HTTP request bodies before parsing."""
 
-from collections.abc import Awaitable, Callable
-from typing import Any
-
-ASGIApp = Callable[[dict[str, Any], Callable[..., Awaitable[Any]], Callable[..., Awaitable[None]]], Awaitable[None]]
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 MAX_REQUEST_BODY_BYTES = 1_048_576
 
@@ -21,7 +18,7 @@ class RequestBodyLimitMiddleware:
         self.app = app
         self.max_body_bytes = max_body_bytes
 
-    async def __call__(self, scope: dict[str, Any], receive: Callable[..., Awaitable[Any]], send: Callable[..., Awaitable[None]]) -> None:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -48,7 +45,7 @@ class RequestBodyLimitMiddleware:
         received_bytes = 0
         response_started = False
 
-        async def limited_receive() -> dict[str, Any]:
+        async def limited_receive() -> Message:
             nonlocal received_bytes
             message = await receive()
             if message["type"] == "http.request":
@@ -57,7 +54,7 @@ class RequestBodyLimitMiddleware:
                     raise _RequestBodyTooLarge
             return message
 
-        async def tracked_send(message: dict[str, Any]) -> None:
+        async def tracked_send(message: Message) -> None:
             nonlocal response_started
             if message["type"] == "http.response.start":
                 response_started = True
@@ -72,7 +69,7 @@ class RequestBodyLimitMiddleware:
 
     @staticmethod
     async def _reject(
-        send: Callable[..., Awaitable[None]],
+        send: Send,
         status_code: int,
         detail: str,
     ) -> None:
