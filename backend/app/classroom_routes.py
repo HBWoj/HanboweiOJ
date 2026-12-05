@@ -1,6 +1,6 @@
 """Classroom and assignment APIs with explicit teacher ownership checks."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
