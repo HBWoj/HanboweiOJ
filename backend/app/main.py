@@ -11,6 +11,7 @@ from app.curriculum_routes import router as curriculum_router
 from app.learning_routes import router as learning_router
 from app.lesson_routes import router as lesson_router
 from app.problem_routes import router as problem_router
+from app.request_limits import MAX_REQUEST_BODY_BYTES, RequestBodyLimitMiddleware
 from app.submission_routes import router as submission_router
 
 # 从环境变量读取允许跨域访问的前端地址。
@@ -32,6 +33,11 @@ app = FastAPI(
     title="HanboweiOJ API",
     version="0.1.0",
     description="面向青少年信息学奥赛学习的教学型 OJ API",
+)
+
+app.add_middleware(
+    RequestBodyLimitMiddleware,
+    max_body_bytes=MAX_REQUEST_BODY_BYTES,
 )
 
 app.add_middleware(
