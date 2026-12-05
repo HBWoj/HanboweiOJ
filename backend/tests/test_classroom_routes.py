@@ -342,7 +342,13 @@ def test_teacher_assignment_progress_is_scoped_and_excludes_system_errors_from_b
             password_hash="test-hash",
             role="student",
         )
-        db.add_all([student, no_attempt_student])
+        pending_student = User(
+            username="pendingstudent",
+            display_name="Pending Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([student, no_attempt_student, pending_student])
         classroom = Classroom(teacher_id=teacher.id, name="Progress Class")
         db.add(classroom)
         db.flush()
@@ -350,6 +356,7 @@ def test_teacher_assignment_progress_is_scoped_and_excludes_system_errors_from_b
             [
                 ClassroomMembership(classroom_id=classroom.id, student_id=student.id),
                 ClassroomMembership(classroom_id=classroom.id, student_id=no_attempt_student.id),
+                ClassroomMembership(classroom_id=classroom.id, student_id=pending_student.id),
             ]
         )
         problem = Problem(
@@ -404,6 +411,16 @@ def test_teacher_assignment_progress_is_scoped_and_excludes_system_errors_from_b
                     score=0,
                     created_at=now - timedelta(minutes=1),
                 ),
+                Submission(
+                    user_id=pending_student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="queued",
+                    score=0,
+                    created_at=now,
+                ),
             ]
         )
         db.commit()
@@ -426,6 +443,12 @@ def test_teacher_assignment_progress_is_scoped_and_excludes_system_errors_from_b
         assert untouched["submission_count"] == 0
         assert untouched["latest_status"] is None
         assert untouched["best_score"] is None
+
+        waiting = progress[str(pending_student.id)]
+        assert waiting["submission_count"] == 1
+        assert waiting["latest_status"] == "queued"
+        assert waiting["pending"] is True
+        assert waiting["best_score"] is None
 
         other_teacher = User(
             username="progressother",
