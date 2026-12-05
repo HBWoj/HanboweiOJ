@@ -7,7 +7,15 @@ from sqlalchemy.orm import Session
 
 from app import domain_models  # noqa: F401 - register domain tables
 from app.db import Base
-from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission, SubmissionTestResult
+from app.domain_models import (
+    Contest,
+    ContestProblem,
+    JudgeJob,
+    Problem,
+    ProblemVersion,
+    Submission,
+    SubmissionTestResult,
+)
 from app.judge_queue import (
     JudgeResult,
     JudgeTestCaseResult,
@@ -360,3 +368,64 @@ def test_judge_results_reject_non_integer_metrics_and_inconsistent_acceptance():
         )
     with pytest.raises(ValueError):
         JudgeResult(status="system_error", score=1)
+
+
+
+def test_apply_judge_result_rejects_score_above_default_problem_maximum():
+    engine = setup_database()
+    with Session(engine) as session:
+        _submission, job = create_job(session)
+        session.commit()
+        claim = claim_next_judge_job(session)
+        assert claim is not None
+        with pytest.raises(ValueError, match="configured maximum"):
+            apply_judge_result(
+                session,
+                job.id,
+                claim.claim_token,
+                JudgeResult(status="accepted", score=101),
+            )
+        session.rollback()
+    engine.dispose()
+
+
+def test_apply_judge_result_uses_contest_problem_score_ceiling():
+    engine = setup_database()
+    with Session(engine) as session:
+        submission, job = create_job(session)
+        owner = session.query(User).filter_by(username="queueuser").one()
+        problem_version_id = submission.problem_version_id
+        contest = Contest(
+            created_by=owner.id,
+            title="Custom scoring contest",
+            starts_at=datetime.now(UTC),
+            ends_at=datetime.now(UTC) + timedelta(hours=2),
+            status="running",
+        )
+        session.add(contest)
+        session.flush()
+        session.add(
+            ContestProblem(
+                contest_id=contest.id,
+                problem_version_id=problem_version_id,
+                display_order=1,
+                label="A",
+                max_score=150,
+            )
+        )
+        submission.contest_id = contest.id
+        session.commit()
+
+        claim = claim_next_judge_job(session)
+        assert claim is not None
+        assert apply_judge_result(
+            session,
+            job.id,
+            claim.claim_token,
+            JudgeResult(status="accepted", score=150),
+        )
+        session.commit()
+        saved = session.get(Submission, submission.id)
+        assert saved is not None
+        assert saved.score == 150
+    engine.dispose()
