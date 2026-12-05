@@ -30,14 +30,13 @@ class RequestBodyLimitMiddleware:
             await self._reject(send, 400, "Invalid Content-Length header.")
             return
         if content_lengths:
-            try:
-                declared_length = int(content_lengths[0])
-            except ValueError:
+            raw_content_length = content_lengths[0]
+            # RFC Content-Length uses one or more ASCII decimal digits only.
+            # int() alone would also accept whitespace and a leading plus sign.
+            if not raw_content_length or any(byte < 48 or byte > 57 for byte in raw_content_length):
                 await self._reject(send, 400, "Invalid Content-Length header.")
                 return
-            if declared_length < 0:
-                await self._reject(send, 400, "Invalid Content-Length header.")
-                return
+            declared_length = int(raw_content_length)
             if declared_length > self.max_body_bytes:
                 await self._reject(send, 413, "Request body too large.")
                 return
