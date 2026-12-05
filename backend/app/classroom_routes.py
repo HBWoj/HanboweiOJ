@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -372,8 +372,8 @@ def read_assignment_progress(
     if assignment is None or assignment.classroom_id != classroom.id:
         raise HTTPException(status_code=404, detail="Assignment not found.")
 
-    students = db.scalars(
-        select(User)
+    students = db.execute(
+        select(User.id, User.username, User.display_name)
         .join(ClassroomMembership, ClassroomMembership.student_id == User.id)
         .where(
             ClassroomMembership.classroom_id == classroom.id,
@@ -381,44 +381,88 @@ def read_assignment_progress(
             User.role == "student",
             User.is_active.is_(True),
         )
-        .order_by(User.display_name, User.username)
+        .order_by(User.display_name, User.username, User.id)
     ).all()
-    submissions = db.scalars(
-        select(Submission)
-        .where(Submission.assignment_id == assignment.id)
-        .order_by(Submission.created_at)
-    ).all()
-    by_student: dict[UUID, list[Submission]] = {}
-    for submission in submissions:
-        by_student.setdefault(submission.user_id, []).append(submission)
 
-    pending_statuses = {"queued", "compiling", "judging"}
-    completed_statuses = {
+    pending_statuses = ("queued", "compiling", "judging")
+    completed_statuses = (
         "accepted",
         "wrong_answer",
         "time_limit_exceeded",
         "memory_limit_exceeded",
         "runtime_error",
         "compile_error",
+    )
+    aggregates = db.execute(
+        select(
+            Submission.user_id,
+            func.count(Submission.id).label("submission_count"),
+            func.max(
+                case(
+                    (Submission.status.in_(completed_statuses), Submission.score),
+                    else_=None,
+                )
+            ).label("best_score"),
+            func.max(case((Submission.status == "accepted", 1), else_=0)).label(
+                "accepted"
+            ),
+            func.max(
+                case((Submission.status.in_(pending_statuses), 1), else_=0)
+            ).label("pending"),
+            func.sum(case((Submission.status == "system_error", 1), else_=0)).label(
+                "system_error_count"
+            ),
+        )
+        .where(Submission.assignment_id == assignment.id)
+        .group_by(Submission.user_id)
+    ).all()
+    aggregate_by_student = {row.user_id: row for row in aggregates}
+
+    latest_submissions = (
+        select(
+            Submission.user_id.label("user_id"),
+            Submission.status.label("status"),
+            Submission.score.label("score"),
+            Submission.created_at.label("created_at"),
+            func.row_number()
+            .over(
+                partition_by=Submission.user_id,
+                order_by=(Submission.created_at.desc(), Submission.id.desc()),
+            )
+            .label("row_number"),
+        )
+        .where(Submission.assignment_id == assignment.id)
+        .subquery()
+    )
+    latest_by_student = {
+        row.user_id: row
+        for row in db.execute(
+            select(
+                latest_submissions.c.user_id,
+                latest_submissions.c.status,
+                latest_submissions.c.score,
+                latest_submissions.c.created_at,
+            ).where(latest_submissions.c.row_number == 1)
+        ).all()
     }
+
     results = []
-    for student in students:
-        attempts = by_student.get(student.id, [])
-        latest = attempts[-1] if attempts else None
-        completed = [item for item in attempts if item.status in completed_statuses]
+    for student_id, username, display_name in students:
+        aggregate = aggregate_by_student.get(student_id)
+        latest = latest_by_student.get(student_id)
         results.append(
             AssignmentStudentProgress(
-                student_id=student.id,
-                username=student.username,
-                display_name=student.display_name,
-                submission_count=len(attempts),
-                latest_status=latest.status if latest is not None else None,
-                latest_score=latest.score if latest is not None else None,
-                latest_submitted_at=latest.created_at if latest is not None else None,
-                best_score=max((item.score for item in completed), default=None),
-                accepted=any(item.status == "accepted" for item in completed),
-                pending=any(item.status in pending_statuses for item in attempts),
-                system_error_count=sum(item.status == "system_error" for item in attempts),
+                student_id=student_id,
+                username=username,
+                display_name=display_name,
+                submission_count=aggregate.submission_count if aggregate else 0,
+                latest_status=latest.status if latest else None,
+                latest_score=latest.score if latest else None,
+                latest_submitted_at=latest.created_at if latest else None,
+                best_score=aggregate.best_score if aggregate else None,
+                accepted=bool(aggregate.accepted) if aggregate else False,
+                pending=bool(aggregate.pending) if aggregate else False,
+                system_error_count=aggregate.system_error_count if aggregate else 0,
             )
         )
     return results
