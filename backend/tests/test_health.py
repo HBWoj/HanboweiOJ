@@ -1,5 +1,6 @@
 import asyncio
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -55,3 +56,32 @@ def test_request_body_limit_rejects_oversized_streamed_body() -> None:
 
     assert sent[0]["status"] == 413
     assert b"Request body too large." in sent[1]["body"]
+
+
+@pytest.mark.parametrize("content_length", [b"", b"+10", b" 10", b"10 ", b"1, 1"])
+def test_request_body_limit_rejects_non_digit_content_length(content_length: bytes) -> None:
+    sent = []
+    app_called = False
+
+    async def app(scope, receive, send):
+        nonlocal app_called
+        app_called = True
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = RequestBodyLimitMiddleware(app, max_body_bytes=10)
+    asyncio.run(
+        middleware(
+            {"type": "http", "headers": [(b"content-length", content_length)]},
+            receive,
+            send,
+        )
+    )
+
+    assert not app_called
+    assert sent[0]["status"] == 400
+    assert b"Invalid Content-Length header." in sent[1]["body"]
