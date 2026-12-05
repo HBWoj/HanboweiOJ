@@ -346,9 +346,7 @@ def apply_judge_result(
         if contest_max_score is None:
             raise ValueError("contest submission has no matching contest problem")
         max_score = contest_max_score
-    if result.score > max_score or any(
-        item.score > max_score for item in result.test_results
-    ):
+    if result.score > max_score or any(item.score > max_score for item in result.test_results):
         raise ValueError("judge result score exceeds the configured maximum")
 
     submission.status = result.status
