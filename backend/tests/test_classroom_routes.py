@@ -198,11 +198,24 @@ def test_assignment_requires_published_problem_and_student_membership(monkeypatc
         assert response.json()["instructions"] == "独立完成"
         assert db.query(Assignment).count() == 1
 
+        future = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/assignments",
+            json={
+                "problem_version_id": str(version.id),
+                "title": "即将开放的作业",
+                "available_at": (now + timedelta(days=1)).isoformat(),
+                "due_at": (now + timedelta(days=2)).isoformat(),
+            },
+        )
+        assert future.status_code == 201
+        assert db.query(Assignment).count() == 2
+
         app.dependency_overrides[get_authenticated_user] = lambda: student
         listing = client.get("/api/v1/assignments")
         assert listing.status_code == 200
-        assert len(listing.json()) == 1
-        assert listing.json()[0]["title"] == "第一份作业"
+        assert len(listing.json()) == 2
+        listed_titles = {item["title"] for item in listing.json()}
+        assert listed_titles == {"第一份作业", "即将开放的作业"}
     finally:
         cleanup(engine, db)
 
