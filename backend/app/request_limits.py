@@ -33,7 +33,9 @@ class RequestBodyLimitMiddleware:
             raw_content_length = content_lengths[0]
             # RFC Content-Length uses one or more ASCII decimal digits only.
             # int() alone would also accept whitespace and a leading plus sign.
-            if not raw_content_length or any(byte < 48 or byte > 57 for byte in raw_content_length):
+            if not raw_content_length or any(
+                byte < 48 or byte > 57 for byte in raw_content_length
+            ):
                 await self._reject(send, 400, "Invalid Content-Length header.")
                 return
             declared_length = int(raw_content_length)
