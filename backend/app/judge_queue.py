@@ -279,8 +279,10 @@ class JudgeResult:
             item.status != "accepted" for item in self.test_results
         ):
             raise ValueError("an accepted result cannot contain a failed test case")
-        if self.status == "system_error" and self.score != 0:
-            raise ValueError("system errors cannot award a student score")
+        if self.status == "system_error" and (self.score != 0 or self.test_results):
+            raise ValueError("system errors cannot award scores or contain test results")
+        if self.status == "compile_error" and self.test_results:
+            raise ValueError("compile errors cannot contain executed test results")
         if self.public_message is not None and (
             not isinstance(self.public_message, str) or len(self.public_message) > 2000
         ):
