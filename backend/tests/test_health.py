@@ -18,11 +18,15 @@ def test_request_body_limit_rejects_oversized_declared_content_length() -> None:
     response = client.post(
         "/api/v1/auth/login",
         content=b"x" * (MAX_REQUEST_BODY_BYTES + 1),
-        headers={"content-type": "application/json"},
+        headers={
+            "content-type": "application/json",
+            "origin": "http://localhost:3000",
+        },
     )
 
     assert response.status_code == 413
     assert response.json()["detail"] == "Request body too large."
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
 
 
 def test_request_body_limit_rejects_oversized_streamed_body() -> None:
