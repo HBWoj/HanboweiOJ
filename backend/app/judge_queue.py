@@ -224,16 +224,24 @@ class JudgeTestCaseResult:
     public_message: str | None = None
 
     def __post_init__(self) -> None:
-        if self.test_index < 1 or self.status not in _FINAL_STATUSES:
-            raise ValueError("invalid test index or terminal test status")
-        if self.score < 0:
-            raise ValueError("test score cannot be negative")
-        if self.time_used_ms is not None and self.time_used_ms < 0:
-            raise ValueError("test time cannot be negative")
-        if self.memory_used_kb is not None and self.memory_used_kb < 0:
-            raise ValueError("test memory cannot be negative")
-        if self.public_message is not None and len(self.public_message) > 2000:
-            raise ValueError("test public message is too long")
+        if type(self.test_index) is not int or self.test_index < 1:
+            raise ValueError("test index must be a positive integer")
+        if self.status not in _FINAL_STATUSES:
+            raise ValueError("invalid terminal test status")
+        if type(self.score) is not int or self.score < 0:
+            raise ValueError("test score must be a nonnegative integer")
+        if self.time_used_ms is not None and (
+            type(self.time_used_ms) is not int or self.time_used_ms < 0
+        ):
+            raise ValueError("test time must be a nonnegative integer")
+        if self.memory_used_kb is not None and (
+            type(self.memory_used_kb) is not int or self.memory_used_kb < 0
+        ):
+            raise ValueError("test memory must be a nonnegative integer")
+        if self.public_message is not None and (
+            not isinstance(self.public_message, str) or len(self.public_message) > 2000
+        ):
+            raise ValueError("test public message must be a string of at most 2000 characters")
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,17 +258,33 @@ class JudgeResult:
     def __post_init__(self) -> None:
         if self.status not in _FINAL_STATUSES:
             raise ValueError("judge result must use a terminal status")
-        if self.score < 0:
-            raise ValueError("judge score cannot be negative")
-        if self.time_used_ms is not None and self.time_used_ms < 0:
-            raise ValueError("judge time cannot be negative")
-        if self.memory_used_kb is not None and self.memory_used_kb < 0:
-            raise ValueError("judge memory cannot be negative")
+        if type(self.score) is not int or self.score < 0:
+            raise ValueError("judge score must be a nonnegative integer")
+        if self.time_used_ms is not None and (
+            type(self.time_used_ms) is not int or self.time_used_ms < 0
+        ):
+            raise ValueError("judge time must be a nonnegative integer")
+        if self.memory_used_kb is not None and (
+            type(self.memory_used_kb) is not int or self.memory_used_kb < 0
+        ):
+            raise ValueError("judge memory must be a nonnegative integer")
+        if not isinstance(self.test_results, tuple) or any(
+            not isinstance(item, JudgeTestCaseResult) for item in self.test_results
+        ):
+            raise ValueError("test results must be a tuple of validated test results")
         indexes = [item.test_index for item in self.test_results]
         if len(indexes) != len(set(indexes)):
             raise ValueError("test result indexes must be unique")
-        if self.public_message is not None and len(self.public_message) > 2000:
-            raise ValueError("public judge message is too long")
+        if self.status == "accepted" and any(
+            item.status != "accepted" for item in self.test_results
+        ):
+            raise ValueError("an accepted result cannot contain a failed test case")
+        if self.status == "system_error" and self.score != 0:
+            raise ValueError("system errors cannot award a student score")
+        if self.public_message is not None and (
+            not isinstance(self.public_message, str) or len(self.public_message) > 2000
+        ):
+            raise ValueError("public judge message must be a string of at most 2000 characters")
 
 
 def apply_judge_result(
