@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.domain_models import JudgeJob, Submission, SubmissionTestResult
+from app.domain_models import ContestProblem, JudgeJob, Submission, SubmissionTestResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,7 +226,7 @@ class JudgeTestCaseResult:
     def __post_init__(self) -> None:
         if type(self.test_index) is not int or self.test_index < 1:
             raise ValueError("test index must be a positive integer")
-        if self.status not in _FINAL_STATUSES:
+        if not isinstance(self.status, str) or self.status not in _FINAL_STATUSES:
             raise ValueError("invalid terminal test status")
         if type(self.score) is not int or self.score < 0:
             raise ValueError("test score must be a nonnegative integer")
@@ -256,7 +256,7 @@ class JudgeResult:
     test_results: tuple[JudgeTestCaseResult, ...] = ()
 
     def __post_init__(self) -> None:
-        if self.status not in _FINAL_STATUSES:
+        if not isinstance(self.status, str) or self.status not in _FINAL_STATUSES:
             raise ValueError("judge result must use a terminal status")
         if type(self.score) is not int or self.score < 0:
             raise ValueError("judge score must be a nonnegative integer")
@@ -332,6 +332,22 @@ def apply_judge_result(
         job.claim_token = None
         session.flush()
         return False
+
+    max_score = 100
+    if submission.contest_id is not None:
+        contest_max_score = session.scalar(
+            select(ContestProblem.max_score).where(
+                ContestProblem.contest_id == submission.contest_id,
+                ContestProblem.problem_version_id == submission.problem_version_id,
+            )
+        )
+        if contest_max_score is None:
+            raise ValueError("contest submission has no matching contest problem")
+        max_score = contest_max_score
+    if result.score > max_score or any(
+        item.score > max_score for item in result.test_results
+    ):
+        raise ValueError("judge result score exceeds the configured maximum")
 
     submission.status = result.status
     submission.score = result.score
