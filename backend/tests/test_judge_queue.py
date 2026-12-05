@@ -368,6 +368,18 @@ def test_judge_results_reject_non_integer_metrics_and_inconsistent_acceptance():
         )
     with pytest.raises(ValueError):
         JudgeResult(status="system_error", score=1)
+    with pytest.raises(ValueError):
+        JudgeResult(
+            status="system_error",
+            score=0,
+            test_results=(JudgeTestCaseResult(test_index=1, status="accepted"),),
+        )
+    with pytest.raises(ValueError):
+        JudgeResult(
+            status="compile_error",
+            score=0,
+            test_results=(JudgeTestCaseResult(test_index=1, status="accepted"),),
+        )
 
 
 
