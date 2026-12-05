@@ -85,3 +85,65 @@ def test_request_body_limit_rejects_non_digit_content_length(content_length: byt
     assert not app_called
     assert sent[0]["status"] == 400
     assert b"Invalid Content-Length header." in sent[1]["body"]
+
+
+def test_request_body_limit_accepts_zero_content_length() -> None:
+    sent = []
+    app_called = False
+
+    async def app(scope, receive, send):
+        nonlocal app_called
+        app_called = True
+        await send({"type": "http.response.start", "status": 204, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = RequestBodyLimitMiddleware(app, max_body_bytes=10)
+    asyncio.run(
+        middleware(
+            {"type": "http", "headers": [(b"content-length", b"0")]},
+            receive,
+            send,
+        )
+    )
+
+    assert app_called
+    assert sent[0]["status"] == 204
+
+
+def test_request_body_limit_rejects_duplicate_content_length_headers() -> None:
+    sent = []
+    app_called = False
+
+    async def app(scope, receive, send):
+        nonlocal app_called
+        app_called = True
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = RequestBodyLimitMiddleware(app, max_body_bytes=10)
+    asyncio.run(
+        middleware(
+            {
+                "type": "http",
+                "headers": [
+                    (b"content-length", b"1"),
+                    (b"content-length", b"1"),
+                ],
+            },
+            receive,
+            send,
+        )
+    )
+
+    assert not app_called
+    assert sent[0]["status"] == 400
