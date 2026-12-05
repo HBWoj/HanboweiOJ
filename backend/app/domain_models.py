@@ -281,6 +281,13 @@ class Submission(Base):
         Index("ix_submissions_problem_created", "problem_version_id", "created_at"),
         Index("ix_submissions_status_created", "status", "created_at"),
         Index("ix_submissions_contest_user", "contest_id", "user_id"),
+        Index(
+            "ix_submissions_assignment_user_created",
+            "assignment_id",
+            "user_id",
+            "created_at",
+            "id",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
