@@ -347,6 +347,7 @@ def test_judge_result_rejects_nonterminal_status_and_duplicate_test_indexes():
             ),
         )
 
+
 def test_judge_results_reject_non_integer_metrics_and_inconsistent_acceptance():
     with pytest.raises(ValueError):
         JudgeTestCaseResult(test_index=True, status="accepted")
@@ -379,6 +380,7 @@ def test_judge_results_reject_non_integer_metrics_and_inconsistent_acceptance():
             test_results=(JudgeTestCaseResult(test_index=1, status="accepted"),),
         )
 
+
 def test_apply_judge_result_rejects_score_above_default_problem_maximum():
     engine = setup_database()
     with Session(engine) as session:
@@ -395,6 +397,7 @@ def test_apply_judge_result_rejects_score_above_default_problem_maximum():
             )
         session.rollback()
     engine.dispose()
+
 
 def test_apply_judge_result_uses_contest_problem_score_ceiling():
     engine = setup_database()
