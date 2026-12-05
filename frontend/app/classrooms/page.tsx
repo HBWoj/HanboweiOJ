@@ -315,6 +315,12 @@ export default function ClassroomsPage() {
                       <div className="assignmentRow" key={assignment.id}>
                         <span>{assignment.title}</span>
                         <small>题目版本 {assignment.problem_version_id.slice(0, 8)}</small>
+                        <Link
+                          className="quietButton"
+                          href={`/classrooms/${encodeURIComponent(classroom.id)}/assignments/${encodeURIComponent(assignment.id)}`}
+                        >
+                          查看进度
+                        </Link>
                       </div>
                     )) : <p className="cardDescription">还没有发布作业。</p>}
                   </div>
