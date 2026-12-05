@@ -1,7 +1,9 @@
+import asyncio
+
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.request_limits import MAX_REQUEST_BODY_BYTES
+from app.request_limits import MAX_REQUEST_BODY_BYTES, RequestBodyLimitMiddleware
 
 client = TestClient(app)
 
@@ -24,16 +26,28 @@ def test_request_body_limit_rejects_oversized_declared_content_length() -> None:
 
 
 def test_request_body_limit_rejects_oversized_streamed_body() -> None:
-    def chunks():
-        yield b'{"username":"student","password":"'
-        yield b"x" * MAX_REQUEST_BODY_BYTES
-        yield b'"}'
+    sent = []
+    messages = [
+        {"type": "http.request", "body": b"123456", "more_body": True},
+        {"type": "http.request", "body": b"78901", "more_body": True},
+    ]
 
-    response = client.post(
-        "/api/v1/auth/login",
-        content=chunks(),
-        headers={"content-type": "application/json"},
-    )
+    async def app(scope, receive, send):
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if not message.get("more_body", False):
+                break
 
-    assert response.status_code == 413
-    assert response.json()["detail"] == "Request body too large."
+    async def receive():
+        return messages.pop(0)
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = RequestBodyLimitMiddleware(app, max_body_bytes=10)
+    asyncio.run(middleware({"type": "http", "headers": []}, receive, send))
+
+    assert sent[0]["status"] == 413
+    assert b"Request body too large." in sent[1]["body"]
