@@ -354,7 +354,6 @@ def list_assignments(
     ]
 
 
-
 @router.get(
     "/api/v1/teacher/classrooms/{classroom_id}/assignments/{assignment_id}/progress",
     response_model=list[AssignmentStudentProgress],
@@ -367,10 +366,7 @@ def read_assignment_progress(
 ) -> list[AssignmentStudentProgress]:
     """Return a teacher-safe progress summary without exposing student source code."""
     classroom = db.get(Classroom, classroom_id)
-    if (
-        classroom is None
-        or (actor.role != "admin" and classroom.teacher_id != actor.id)
-    ):
+    if classroom is None or (actor.role != "admin" and classroom.teacher_id != actor.id):
         raise HTTPException(status_code=404, detail="Assignment not found.")
     assignment = db.get(Assignment, assignment_id)
     if assignment is None or assignment.classroom_id != classroom.id:
