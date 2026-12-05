@@ -19,6 +19,7 @@ from app.domain_models import (
     ClassroomMembership,
     Problem,
     ProblemVersion,
+    Submission,
 )
 from app.models import User
 
@@ -68,6 +69,20 @@ class AssignmentSummary(BaseModel):
     status: str
     available_at: datetime | None
     due_at: datetime | None
+
+
+class AssignmentStudentProgress(BaseModel):
+    student_id: UUID
+    username: str
+    display_name: str
+    submission_count: int
+    latest_status: str | None
+    latest_score: int | None
+    latest_submitted_at: datetime | None
+    best_score: int | None
+    accepted: bool
+    pending: bool
+    system_error_count: int
 
 
 def _get_owned_classroom(db: Session, classroom_id: UUID, actor: User) -> Classroom:
@@ -337,3 +352,77 @@ def list_assignments(
         )
         for assignment, _version, problem in rows
     ]
+
+
+
+@router.get(
+    "/api/v1/teacher/classrooms/{classroom_id}/assignments/{assignment_id}/progress",
+    response_model=list[AssignmentStudentProgress],
+)
+def read_assignment_progress(
+    classroom_id: UUID,
+    assignment_id: UUID,
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[AssignmentStudentProgress]:
+    """Return a teacher-safe progress summary without exposing student source code."""
+    classroom = db.get(Classroom, classroom_id)
+    if (
+        classroom is None
+        or (actor.role != "admin" and classroom.teacher_id != actor.id)
+    ):
+        raise HTTPException(status_code=404, detail="Assignment not found.")
+    assignment = db.get(Assignment, assignment_id)
+    if assignment is None or assignment.classroom_id != classroom.id:
+        raise HTTPException(status_code=404, detail="Assignment not found.")
+
+    students = db.scalars(
+        select(User)
+        .join(ClassroomMembership, ClassroomMembership.student_id == User.id)
+        .where(
+            ClassroomMembership.classroom_id == classroom.id,
+            ClassroomMembership.status == "active",
+            User.role == "student",
+            User.is_active.is_(True),
+        )
+        .order_by(User.display_name, User.username)
+    ).all()
+    submissions = db.scalars(
+        select(Submission)
+        .where(Submission.assignment_id == assignment.id)
+        .order_by(Submission.created_at)
+    ).all()
+    by_student: dict[UUID, list[Submission]] = {}
+    for submission in submissions:
+        by_student.setdefault(submission.user_id, []).append(submission)
+
+    pending_statuses = {"queued", "compiling", "judging"}
+    completed_statuses = {
+        "accepted",
+        "wrong_answer",
+        "time_limit_exceeded",
+        "memory_limit_exceeded",
+        "runtime_error",
+        "compile_error",
+    }
+    results = []
+    for student in students:
+        attempts = by_student.get(student.id, [])
+        latest = attempts[-1] if attempts else None
+        completed = [item for item in attempts if item.status in completed_statuses]
+        results.append(
+            AssignmentStudentProgress(
+                student_id=student.id,
+                username=student.username,
+                display_name=student.display_name,
+                submission_count=len(attempts),
+                latest_status=latest.status if latest is not None else None,
+                latest_score=latest.score if latest is not None else None,
+                latest_submitted_at=latest.created_at if latest is not None else None,
+                best_score=max((item.score for item in completed), default=None),
+                accepted=any(item.status == "accepted" for item in completed),
+                pending=any(item.status in pending_statuses for item in attempts),
+                system_error_count=sum(item.status == "system_error" for item in attempts),
+            )
+        )
+    return results
