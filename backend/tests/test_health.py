@@ -12,7 +12,6 @@ def test_health_check() -> None:
     assert response.json()["status"] == "ok"
 
 
-
 def test_request_body_limit_rejects_oversized_declared_content_length() -> None:
     response = client.post(
         "/api/v1/auth/login",
