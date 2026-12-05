@@ -338,3 +338,25 @@ def test_judge_result_rejects_nonterminal_status_and_duplicate_test_indexes():
                 JudgeTestCaseResult(test_index=1, status="accepted"),
             ),
         )
+
+
+
+def test_judge_results_reject_non_integer_metrics_and_inconsistent_acceptance():
+    with pytest.raises(ValueError):
+        JudgeTestCaseResult(test_index=True, status="accepted")
+    with pytest.raises(ValueError):
+        JudgeTestCaseResult(test_index=1, status="accepted", score=1.5)
+    with pytest.raises(ValueError):
+        JudgeTestCaseResult(test_index=1, status="accepted", time_used_ms=True)
+    with pytest.raises(ValueError):
+        JudgeResult(status="accepted", score=True)
+    with pytest.raises(ValueError):
+        JudgeResult(status="accepted", score=100, test_results=[])
+    with pytest.raises(ValueError):
+        JudgeResult(
+            status="accepted",
+            score=100,
+            test_results=(JudgeTestCaseResult(test_index=1, status="wrong_answer"),),
+        )
+    with pytest.raises(ValueError):
+        JudgeResult(status="system_error", score=1)
