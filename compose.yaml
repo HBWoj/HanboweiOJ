@@ -28,6 +28,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       CSRF_SECRET: ${CSRF_SECRET:?Set CSRF_SECRET in .env}
       RATE_LIMIT_SECRET: ${RATE_LIMIT_SECRET:?Set RATE_LIMIT_SECRET in .env}
+      TEST_PACKAGE_STORAGE_ROOT: /var/lib/hanbowei/test-packages
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       SESSION_COOKIE_SAMESITE: ${SESSION_COOKIE_SAMESITE:-lax}
@@ -37,6 +38,7 @@ services:
       LOGIN_RATE_WINDOW_SECONDS: ${LOGIN_RATE_WINDOW_SECONDS:-300}
       SUBMISSION_USER_LIMIT: ${SUBMISSION_USER_LIMIT:-10}
       SUBMISSION_RATE_WINDOW_SECONDS: ${SUBMISSION_RATE_WINDOW_SECONDS:-60}
+    volumes: ["test_packages_data:/var/lib/hanbowei/test-packages"]
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:
       test:
@@ -73,3 +75,4 @@ services:
       api: {condition: service_healthy}
 volumes:
   postgres_data:
+  test_packages_data:
