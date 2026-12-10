@@ -97,13 +97,14 @@ Implemented today:
 - Strict ZIP manifest validation bound to an immutable problem-version UUID, with archive-size, expanded-size, file-count, compression-ratio and path checks.
 - Private content-addressed POSIX filesystem storage with digest verification, symlink refusal and restrictive directory/file permissions.
 - Teacher-owned test-package upload, independent reviewer audit history, and version review/publication state gates.
-- A worker orchestration module that claims jobs, validates the approved package before handing a task to an injected Runner contract, renews leases, updates compile/judge stages and persists results only under the current lease.
+- A worker orchestration module that claims jobs, validates the approved package before handing a task to an injected Runner contract, renews and recovers leases, updates compile/judge stages and persists results only under the current lease.
+- An HTTPS Runner client with HMAC-signed requests, claim-token propagation, bounded polling, cancellation on lease loss and strict result-shape validation.
 - Automated tests for storage, validation, upload/review/publication gates, request-size limits, worker claims, lease recovery and result persistence.
 
 Not implemented today:
 
 - A production long-running worker service and deployment lifecycle.
-- The actual isolated C++17 Runner, sandbox supervisor and disposable execution environment.
+- The actual isolated C++17 Runner service, HMAC verification/replay protection on the server side, sandbox supervisor and disposable execution environment.
 - Worker identity authentication for a remote Runner gateway, if the Runner is deployed as a separate network service.
 - Independent score recomputation against the trusted manifest and end-to-end result provenance.
 - Sandbox escape/resource-exhaustion testing and independent security review of a real execution boundary.
