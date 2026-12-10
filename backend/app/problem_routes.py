@@ -4,10 +4,13 @@ Publishing is intentionally not exposed yet: it must be gated by a real test-pac
 integrity verifier and independent review, not by a client-supplied status flag.
 """
 
-from typing import Annotated
+from datetime import UTC, datetime
+import os
+from pathlib import Path
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
@@ -17,7 +20,9 @@ from app.auth_routes import _require_origin_and_csrf
 from app.authorization import get_authenticated_user, require_roles
 from app.curriculum_catalog import get_knowledge_point
 from app.db import get_db
-from app.domain_models import Problem, ProblemVersion
+from app.domain_models import Problem, ProblemVersion, TestPackage, TestPackageReview
+from app.test_package_manifest import validate_test_package_archive
+from app.test_package_storage import FilesystemTestPackageStorage
 from app.models import User
 
 router = APIRouter(prefix="/api/v1/problems", tags=["problems"])
@@ -58,6 +63,28 @@ class ProblemVersionCreateRequest(BaseModel):
     tags: list[str] = Field(default_factory=list, max_length=30)
     difficulty: str | None = Field(default=None, max_length=32)
     source_license: str = Field(default="original", min_length=1, max_length=200)
+
+
+class TestPackageReviewRequest(BaseModel):
+    decision: Literal["approved", "rejected"]
+    notes: str = Field(default="", max_length=4_000)
+
+
+class TestPackageResponse(BaseModel):
+    id: UUID
+    problem_version_id: UUID
+    sha256: str
+    status: str
+    review_status: str
+    test_count: int
+
+
+class TestPackageReviewResponse(BaseModel):
+    id: UUID
+    test_package_id: UUID
+    reviewer_id: UUID
+    decision: str
+    created_at: datetime
 
 
 class ProblemSummary(BaseModel):
@@ -294,4 +321,176 @@ def create_problem_version(
         title=problem.title,
         status=problem.status,
         latest_version=version.version,
+    )
+
+
+def _test_package_storage() -> FilesystemTestPackageStorage:
+    root = os.environ.get("TEST_PACKAGE_STORAGE_ROOT")
+    if not root:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Private test-package storage is not configured.",
+        )
+    try:
+        return FilesystemTestPackageStorage(Path(root))
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Private test-package storage is unavailable.",
+        ) from exc
+
+
+@router.put(
+    "/{slug}/versions/{version_id}/test-package",
+    response_model=TestPackageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_test_package(
+    slug: str,
+    version_id: UUID,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    sha256: Annotated[str, Header(alias="X-Content-SHA256")],
+) -> TestPackageResponse:
+    """Store and validate a version-bound ZIP package; independent review remains required."""
+    _require_origin_and_csrf(request)
+    problem = db.scalar(select(Problem).where(Problem.slug == slug))
+    if problem is None or (actor.role != "admin" and problem.owner_id != actor.id):
+        raise HTTPException(status_code=404, detail="Problem not found.")
+    version = db.get(ProblemVersion, version_id)
+    if version is None or version.problem_id != problem.id or version.status == "archived":
+        raise HTTPException(status_code=404, detail="Problem version not found.")
+    existing = db.scalar(
+        select(TestPackage).where(TestPackage.problem_version_id == version.id)
+    )
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A test package already exists for this problem version.",
+        )
+
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if content_type not in {"application/zip", "application/octet-stream"}:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Test packages must be uploaded as a ZIP archive.",
+        )
+    content_length = request.headers.get("content-length")
+    if content_length is not None:
+        try:
+            if int(content_length) > 64 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Test package exceeds 64 MiB.")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid Content-Length header.") from exc
+
+    chunks: list[bytes] = []
+    total_size = 0
+    async for chunk in request.stream():
+        total_size += len(chunk)
+        if total_size > 64 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Test package exceeds 64 MiB.")
+        chunks.append(chunk)
+    archive_bytes = b"".join(chunks)
+
+    try:
+        manifest = validate_test_package_archive(
+            archive_bytes,
+            expected_sha256=sha256,
+            expected_problem_version_id=version.id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    storage = _test_package_storage()
+    try:
+        storage_key = storage.put(archive_bytes, expected_sha256=sha256)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Test package could not be stored safely.",
+        ) from exc
+
+    package = TestPackage(
+        problem_version_id=version.id,
+        storage_key=storage_key,
+        sha256=sha256,
+        manifest={
+            "schema_version": manifest.schema_version,
+            "test_count": len(manifest.tests),
+            "total_score": sum(test.score for test in manifest.tests),
+        },
+        status="verified",
+        review_status="pending",
+        verified_at=datetime.now(UTC),
+    )
+    db.add(package)
+    try:
+        db.commit()
+        db.refresh(package)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A test package was concurrently attached to this problem version.",
+        ) from exc
+    return TestPackageResponse(
+        id=package.id,
+        problem_version_id=package.problem_version_id,
+        sha256=package.sha256,
+        status=package.status,
+        review_status=package.review_status,
+        test_count=len(manifest.tests),
+    )
+
+
+@router.post(
+    "/{slug}/versions/{version_id}/test-package/reviews",
+    response_model=TestPackageReviewResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def review_test_package(
+    slug: str,
+    version_id: UUID,
+    payload: TestPackageReviewRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> TestPackageReviewResponse:
+    """Record an independent review; authors cannot approve their own test package."""
+    _require_origin_and_csrf(request)
+    problem = db.scalar(select(Problem).where(Problem.slug == slug))
+    if problem is None:
+        raise HTTPException(status_code=404, detail="Problem not found.")
+    version = db.get(ProblemVersion, version_id)
+    if version is None or version.problem_id != problem.id:
+        raise HTTPException(status_code=404, detail="Problem version not found.")
+    if problem.owner_id == actor.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Problem authors cannot review their own test packages.",
+        )
+    package = db.scalar(
+        select(TestPackage)
+        .where(TestPackage.problem_version_id == version.id)
+        .with_for_update()
+    )
+    if package is None or package.status != "verified":
+        raise HTTPException(status_code=409, detail="A verified test package is required.")
+    review = TestPackageReview(
+        test_package_id=package.id,
+        reviewer_id=actor.id,
+        decision=payload.decision,
+        notes=payload.notes.strip(),
+    )
+    package.review_status = payload.decision
+    db.add(review)
+    db.commit()
+    db.refresh(review)
+    return TestPackageReviewResponse(
+        id=review.id,
+        test_package_id=review.test_package_id,
+        reviewer_id=review.reviewer_id,
+        decision=review.decision,
+        created_at=review.created_at,
     )
