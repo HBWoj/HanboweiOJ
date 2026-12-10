@@ -71,7 +71,8 @@ services:
     mem_limit: 512m
     cpus: 1.0
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hanbowei}:${POSTGRES_PASSWORD:-local_dev_only}@db:5432/${POSTGRES_DB:-hanbowei}
+      JUDGE_WORKER_DATABASE_URL: ${JUDGE_WORKER_DATABASE_URL:-}
+      APP_DATABASE_USERNAME: ${POSTGRES_USER:-hanbowei}
       TEST_PACKAGE_STORAGE_ROOT: /var/lib/hanbowei/test-packages
       RUNNER_BASE_URL: ${RUNNER_BASE_URL:-}
       RUNNER_SHARED_SECRET: ${RUNNER_SHARED_SECRET:-}

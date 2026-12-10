@@ -34,10 +34,11 @@ Docker 容器不是充分的安全边界。正式开放前需要独立主机/虚
 
 Worker 控制进程与 API 分开运行，不接收来自学生浏览器的请求，也不在本地执行 C++：
 
-1. 配置 `.env` 中的 `RUNNER_BASE_URL`（HTTPS）和独立随机 `RUNNER_SHARED_SECRET`（至少 32 字节）。
-2. 只有在外部 Runner 已完成独立沙箱安全评审后，才启动：`docker compose --profile judge-worker up -d judge-worker`。
-3. Worker 使用单独的 Compose 网络连接 PostgreSQL 和外部 Runner；不加入 API/Redis/Web 网络；测试包卷以只读方式挂载。
-4. 容器启用只读根文件系统、非 root 用户、丢弃 Linux capabilities、禁止提权并限制 CPU、内存和进程数。部署环境仍须用主机防火墙/网络策略将出站流量限制到指定 Runner。
-5. 未配置 Runner 时，Worker 会拒绝启动；默认 Compose profile 不会启动 Worker。
+1. 按 [Worker 数据库最小权限配置](sql/judge_worker_role.sql) 创建独立 PostgreSQL 登录角色；配置 `.env` 中的 `JUDGE_WORKER_DATABASE_URL`，并确保用户名不同于 API 的 `POSTGRES_USER`。
+2. 配置 `RUNNER_BASE_URL`（HTTPS）和独立随机 `RUNNER_SHARED_SECRET`（至少 32 字节）。
+3. 只有在外部 Runner 已完成独立沙箱安全评审后，才启动：`docker compose --profile judge-worker up -d judge-worker`。
+4. Worker 使用单独的 Compose 网络连接 PostgreSQL 和外部 Runner；不加入 API/Redis/Web 网络；测试包卷以只读方式挂载。
+5. 容器启用只读根文件系统、非 root 用户、丢弃 Linux capabilities、禁止提权并限制 CPU、内存和进程数。部署环境仍须用主机防火墙/网络策略将出站流量限制到指定 Runner。
+6. 未配置专用数据库角色或 Runner 时，Worker 会拒绝启动；默认 Compose profile 不会启动 Worker。
 
 该 Worker 入口只是调度和控制面，不代表 Runner 已交付。当前仓库仍没有编译器沙箱、Runner 服务端、沙箱监督器或真实 C++ 执行能力。

@@ -14,7 +14,10 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from sqlalchemy.orm import Session
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.judge_worker import Runner, process_one_judge_job
 from app.runner_client import HTTPRunner
@@ -28,6 +31,20 @@ def _required_environment(name: str) -> str:
     if not value:
         raise RuntimeError(f"Required worker setting {name} is missing")
     return value
+
+
+def _worker_database_url() -> str:
+    raw = _required_environment("JUDGE_WORKER_DATABASE_URL")
+    try:
+        parsed = make_url(raw)
+    except ArgumentError as exc:
+        raise RuntimeError("JUDGE_WORKER_DATABASE_URL is invalid") from exc
+    if parsed.get_backend_name() != "postgresql" or not parsed.username:
+        raise RuntimeError("Judge worker requires a PostgreSQL URL with a dedicated login role")
+    app_username = os.environ.get("APP_DATABASE_USERNAME", "hanbowei")
+    if parsed.username == app_username:
+        raise RuntimeError("Judge worker database role must be separate from the API role")
+    return raw
 
 
 def _integer_environment(name: str, default: int, *, minimum: int) -> int:
@@ -85,9 +102,7 @@ def run_worker_loop(
 
 
 def main() -> None:
-    database_url = _required_environment("DATABASE_URL")
-    if not database_url.startswith(("postgresql://", "postgresql+psycopg://")):
-        raise RuntimeError("Judge worker requires a PostgreSQL DATABASE_URL")
+    database_url = _worker_database_url()
 
     storage_root = Path(_required_environment("TEST_PACKAGE_STORAGE_ROOT"))
     runner_url = _required_environment("RUNNER_BASE_URL")
@@ -98,14 +113,19 @@ def main() -> None:
     max_attempts = _integer_environment("JUDGE_WORKER_MAX_ATTEMPTS", 3, minimum=1)
     retry_delay_seconds = _integer_environment("JUDGE_WORKER_RETRY_DELAY_SECONDS", 15, minimum=0)
 
-    from app.db import SessionLocal
-
     storage = FilesystemTestPackageStorage(storage_root, read_only=True)
     runner = HTTPRunner(
         runner_url,
         runner_secret,
         poll_interval_seconds=runner_poll_seconds,
         max_wait_seconds=runner_max_wait_seconds,
+    )
+    engine = create_engine(database_url, pool_pre_ping=True)
+    session_factory = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
     )
     stop_event = threading.Event()
     signal.signal(signal.SIGTERM, lambda _signum, _frame: stop_event.set())
@@ -115,7 +135,7 @@ def main() -> None:
     LOGGER.info("HanboweiOJ judge worker started")
     try:
         run_worker_loop(
-            SessionLocal,
+            session_factory,
             storage,
             runner,
             should_stop=stop_event.is_set,
@@ -126,6 +146,7 @@ def main() -> None:
         )
     finally:
         runner.close()
+        engine.dispose()
         LOGGER.info("HanboweiOJ judge worker stopped")
 
 
