@@ -103,6 +103,17 @@ export default function SubmissionDetailPage() {
     ? ["queued", "compiling", "judging"].includes(submission.status)
     : false;
 
+  // Pending submissions refresh automatically so students do not need to poll manually.
+  // The interval is intentionally modest because a deployment may keep jobs queued
+  // while the separately isolated Runner is not yet enabled.
+  useEffect(() => {
+    if (!isPending) return;
+    const timer = window.setTimeout(() => {
+      void loadSubmission();
+    }, 10_000);
+    return () => window.clearTimeout(timer);
+  }, [isPending, loadSubmission, submission?.status]);
+
   return (
     <main className="dashboardShell">
       <header className="dashboardTopbar">
@@ -138,7 +149,7 @@ export default function SubmissionDetailPage() {
             </div>
             {isPending ? (
               <p className="smallNotice">
-                当前提交仍在队列中。隔离评测服务启用前，系统不会执行学生代码。
+                当前提交仍在队列中。隔离评测服务启用前，系统不会执行学生代码；本页面每 10 秒自动刷新状态。
               </p>
             ) : null}
             <button className="secondaryButton" type="button" onClick={refresh} disabled={refreshing}>
