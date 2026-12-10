@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import hmac
 import json
@@ -219,7 +220,7 @@ def test_http_runner_caps_decompressed_response_size():
         return httpx.Response(
             200,
             headers={"content-encoding": "gzip"},
-            content=__import__("gzip").compress(b"x" * (1024 * 1024 + 1)),
+            content=gzip.compress(b"x" * (1024 * 1024 + 1)),
         )
 
     client = httpx.Client(
