@@ -1,0 +1,178 @@
+import hashlib
+import hmac
+import json
+from uuid import uuid4
+
+import httpx
+import pytest
+
+from app.judge_queue import JudgeTestCaseResult
+from app.judge_worker import JudgeTask, LeaseLostError, RunnerExecutionError
+from app.runner_client import HTTPRunner
+from app.test_package_manifest import TestCaseFile, TestPackageManifest
+from app.test_package_service import VerifiedTestPackage
+
+
+def make_task():
+    version_id = uuid4()
+    archive = b"opaque-test-package-bytes"
+    manifest = TestPackageManifest(
+        schema_version=1,
+        problem_version_id=version_id,
+        tests=(
+            TestCaseFile(
+                index=1,
+                input_path="tests/1.in",
+                answer_path="tests/1.out",
+                score=100,
+            ),
+        ),
+    )
+    package = VerifiedTestPackage(
+        storage_key="sha256/aa/" + "a" * 64 + ".zip",
+        sha256="a" * 64,
+        manifest=manifest,
+        archive_bytes=archive,
+    )
+    return JudgeTask(
+        job_id=uuid4(),
+        submission_id=uuid4(),
+        source_code="int main() {}",
+        language="cpp17",
+        time_limit_ms=1000,
+        memory_limit_mb=128,
+        test_package=package,
+    )
+
+
+def test_http_runner_authenticates_requests_and_polls_for_result():
+    task = make_task()
+    requests = []
+    states = iter(
+        [
+            {"status": "compiling"},
+            {"status": "judging"},
+            {
+                "status": "completed",
+                "result": {
+                    "status": "accepted",
+                    "score": 100,
+                    "time_used_ms": 10,
+                    "memory_used_kb": 1024,
+                    "test_results": [
+                        {
+                            "test_index": 1,
+                            "status": "accepted",
+                            "score": 100,
+                            "time_used_ms": 10,
+                            "memory_used_kb": 1024,
+                        }
+                    ],
+                },
+            },
+        ]
+    )
+    execution_id = uuid4()
+
+    def handler(request):
+        requests.append(request)
+        if request.method == "POST":
+            payload = json.loads(request.content)
+            assert payload["source_code"] == task.source_code
+            assert payload["package_sha256"] == task.test_package.sha256
+            return httpx.Response(202, json={"execution_id": str(execution_id)})
+        return httpx.Response(200, json=next(states))
+
+    client = httpx.Client(
+        base_url="https://runner.example.test",
+        transport=httpx.MockTransport(handler),
+    )
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        "runner-shared-secret-that-is-at-least-32-bytes",
+        poll_interval_seconds=0.001,
+        client=client,
+    )
+    stages = []
+    try:
+        result = runner.judge(task, heartbeat=lambda stage: stages.append(stage) or True)
+    finally:
+        client.close()
+
+    assert result.status == "accepted"
+    assert result.score == 100
+    assert stages == ["compiling", "judging"]
+    assert len(requests) == 4
+    for request in requests:
+        timestamp = request.headers["X-Runner-Timestamp"]
+        nonce = request.headers["X-Runner-Nonce"]
+        body = request.content if request.method == "POST" else b""
+        signed = b".".join(
+            (
+                request.method.encode(),
+                request.url.path.encode(),
+                timestamp.encode(),
+                nonce.encode(),
+                body,
+            )
+        )
+        expected = hmac.new(
+            b"runner-shared-secret-that-is-at-least-32-bytes",
+            signed,
+            hashlib.sha256,
+        ).hexdigest()
+        assert hmac.compare_digest(request.headers["X-Runner-Signature"], expected)
+
+
+def test_http_runner_cancels_when_worker_lease_is_lost():
+    execution_id = uuid4()
+
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(202, json={"execution_id": str(execution_id)})
+        if request.method == "GET":
+            return httpx.Response(200, json={"status": "judging"})
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        raise AssertionError("unexpected request")
+
+    client = httpx.Client(
+        base_url="https://runner.example.test",
+        transport=httpx.MockTransport(handler),
+    )
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        "runner-shared-secret-that-is-at-least-32-bytes",
+        client=client,
+    )
+    try:
+        with pytest.raises(LeaseLostError):
+            runner.judge(make_task(), heartbeat=lambda _stage: False)
+    finally:
+        client.close()
+
+
+def test_http_runner_rejects_insecure_or_malformed_configuration():
+    with pytest.raises(ValueError, match="HTTPS"):
+        HTTPRunner("http://runner.example.test", "runner-shared-secret-that-is-at-least-32-bytes")
+    with pytest.raises(ValueError, match="32"):
+        HTTPRunner("https://runner.example.test", "short")
+
+
+def test_http_runner_rejects_malformed_result_fields():
+    with pytest.raises(RunnerExecutionError):
+        HTTPRunner._parse_result({"status": "accepted", "score": 100, "secret": "not-allowed"})
+    with pytest.raises(RunnerExecutionError):
+        HTTPRunner._parse_result(
+            {
+                "status": "accepted",
+                "score": 100,
+                "test_results": [
+                    {
+                        "test_index": 1,
+                        "status": "accepted",
+                        "hidden_input": "x",
+                    }
+                ],
+            }
+        )
