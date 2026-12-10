@@ -44,6 +44,8 @@ def _worker_database_url() -> str:
     app_username = os.environ.get("APP_DATABASE_USERNAME", "hanbowei")
     if parsed.username == app_username:
         raise RuntimeError("Judge worker database role must be separate from the API role")
+    if parsed.username != "hanbowei_judge_worker":
+        raise RuntimeError("Judge worker must use the dedicated hanbowei_judge_worker role")
     return raw
 
 

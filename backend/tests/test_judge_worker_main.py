@@ -201,3 +201,13 @@ def test_worker_database_url_rejects_sqlite(monkeypatch):
     monkeypatch.setenv("JUDGE_WORKER_DATABASE_URL", "sqlite:///./worker.db")
     with pytest.raises(RuntimeError, match="PostgreSQL"):
         _worker_database_url()
+
+
+def test_worker_database_url_rejects_an_unrestricted_database_role(monkeypatch):
+    monkeypatch.setenv(
+        "JUDGE_WORKER_DATABASE_URL",
+        "postgresql+psycopg://postgres:secret@db:5432/hanbowei",
+    )
+    monkeypatch.setenv("APP_DATABASE_USERNAME", "hanbowei")
+    with pytest.raises(RuntimeError, match="dedicated hanbowei_judge_worker role"):
+        _worker_database_url()
