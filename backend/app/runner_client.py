@@ -29,6 +29,9 @@ from app.judge_worker import (
 )
 
 
+MAX_RUNNER_RESPONSE_BYTES = 1024 * 1024
+
+
 class HTTPRunner:
     """Submit jobs to a trusted HTTPS Runner gateway and poll for bounded results."""
 
@@ -99,14 +102,29 @@ class HTTPRunner:
 
     def _request(self, method: str, path: str, body: bytes = b"") -> httpx.Response:
         try:
-            response = self.client.request(
+            with self.client.stream(
                 method,
                 path,
                 content=body if body else None,
                 headers=self._headers(method, path, body),
-            )
-            response.raise_for_status()
-            return response
+            ) as response:
+                response.raise_for_status()
+                content_length = response.headers.get("content-length")
+                if content_length is not None and int(content_length) > MAX_RUNNER_RESPONSE_BYTES:
+                    raise RunnerExecutionError("Runner gateway response exceeds the size limit")
+                chunks: list[bytes] = []
+                total_bytes = 0
+                for chunk in response.iter_bytes():
+                    total_bytes += len(chunk)
+                    if total_bytes > MAX_RUNNER_RESPONSE_BYTES:
+                        raise RunnerExecutionError("Runner gateway response exceeds the size limit")
+                    chunks.append(chunk)
+                return httpx.Response(
+                    status_code=response.status_code,
+                    headers=response.headers,
+                    content=b"".join(chunks),
+                    request=response.request,
+                )
         except httpx.HTTPError as exc:
             raise RunnerExecutionError("Runner gateway request failed") from exc
 

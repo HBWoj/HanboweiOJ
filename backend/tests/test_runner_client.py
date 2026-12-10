@@ -212,3 +212,27 @@ def test_http_runner_rejects_extra_fields_in_active_job_state():
             runner.judge(make_task(), heartbeat=lambda _stage: True)
     finally:
         client.close()
+
+
+def test_http_runner_caps_decompressed_response_size():
+    def handler(_request):
+        return httpx.Response(
+            200,
+            headers={"content-encoding": "gzip"},
+            content=__import__("gzip").compress(b"x" * (1024 * 1024 + 1)),
+        )
+
+    client = httpx.Client(
+        base_url="https://runner.example.test",
+        transport=httpx.MockTransport(handler),
+    )
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        "runner-shared-secret-that-is-at-least-32-bytes",
+        client=client,
+    )
+    try:
+        with pytest.raises(RunnerExecutionError, match="exceeds the size limit"):
+            runner._request("GET", "/v1/jobs/example")
+    finally:
+        client.close()
