@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir . \
     && addgroup --system app \
     && adduser --system --ingroup app app \
     && mkdir -p /var/lib/hanbowei/test-packages \
+    && chmod 700 /var/lib/hanbowei/test-packages \
     && chown -R app:app /app /var/lib/hanbowei
 USER app
 EXPOSE 8000
