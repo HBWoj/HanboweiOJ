@@ -63,6 +63,10 @@ class LeaseLostError(RuntimeError):
     """Raised when the current worker no longer owns its job lease."""
 
 
+class RunnerExecutionError(RuntimeError):
+    """Raised when the isolated Runner cannot safely complete a task."""
+
+
 def _load_task(
     session: Session,
     claim: ClaimedJudgeJob,

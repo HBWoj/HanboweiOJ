@@ -46,14 +46,20 @@ class HTTPRunner:
             or not parsed.hostname
             or parsed.username is not None
             or parsed.password is not None
+            or parsed.path not in {"", "/"}
             or parsed.query
             or parsed.fragment
         ):
             raise ValueError("Runner base URL must be an HTTPS origin without credentials or query")
         if not isinstance(shared_secret, str) or len(shared_secret.encode("utf-8")) < 32:
             raise ValueError("Runner shared secret must contain at least 32 UTF-8 bytes")
-        if poll_interval_seconds <= 0 or max_wait_seconds < 1:
-            raise ValueError("Runner polling and deadline settings must be positive")
+        if (
+            not math.isfinite(poll_interval_seconds)
+            or not math.isfinite(max_wait_seconds)
+            or poll_interval_seconds <= 0
+            or max_wait_seconds < 1
+        ):
+            raise ValueError("Runner polling and deadline settings must be finite and positive")
 
         self.base_url = base_url.rstrip("/")
         self._secret = shared_secret.encode("utf-8")
@@ -230,9 +236,13 @@ class HTTPRunner:
                     raise RunnerExecutionError("Runner completion response has an invalid shape")
                 return self._parse_result(state["result"])
             if runner_status == "failed":
+                if set(state) != {"status"}:
+                    raise RunnerExecutionError("Runner failure response has an invalid shape")
                 raise RunnerExecutionError("Isolated Runner reported an execution failure")
             if runner_status not in {"queued", "compiling", "judging"}:
                 raise RunnerExecutionError("Runner returned an unknown execution state")
+            if set(state) != {"status"}:
+                raise RunnerExecutionError("Runner state response has an invalid shape")
 
             stage: WorkerStage | None = (
                 runner_status if runner_status in {"compiling", "judging"} else None
