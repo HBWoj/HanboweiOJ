@@ -11,7 +11,11 @@ from app.curriculum_routes import router as curriculum_router
 from app.learning_routes import router as learning_router
 from app.lesson_routes import router as lesson_router
 from app.problem_routes import router as problem_router
-from app.request_limits import MAX_REQUEST_BODY_BYTES, RequestBodyLimitMiddleware
+from app.request_limits import (
+    MAX_REQUEST_BODY_BYTES,
+    MAX_TEST_PACKAGE_UPLOAD_BYTES,
+    RequestBodyLimitMiddleware,
+)
 from app.submission_routes import router as submission_router
 
 # 从环境变量读取允许跨域访问的前端地址。
@@ -38,6 +42,7 @@ app = FastAPI(
 app.add_middleware(
     RequestBodyLimitMiddleware,
     max_body_bytes=MAX_REQUEST_BODY_BYTES,
+    path_limits={("PUT", "/test-package"): MAX_TEST_PACKAGE_UPLOAD_BYTES},
 )
 
 app.add_middleware(
@@ -45,7 +50,7 @@ app.add_middleware(
     allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Content-SHA256"],
 )
 
 app.include_router(auth_router)
