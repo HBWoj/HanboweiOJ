@@ -11,9 +11,7 @@ from app.test_package_manifest import validate_test_package_archive
 
 def make_archive(version_id=None, *, tests=None, extra_files=None):
     version_id = version_id or uuid4()
-    tests = tests or [
-        {"index": 1, "input": "tests/1.in", "answer": "tests/1.out", "score": 100}
-    ]
+    tests = tests or [{"index": 1, "input": "tests/1.in", "answer": "tests/1.out", "score": 100}]
     manifest = {
         "schema_version": 1,
         "problem_version_id": str(version_id),
@@ -112,7 +110,7 @@ def test_archive_symlink_is_rejected():
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w") as archive:
         info = zipfile.ZipInfo("link")
-        info.external_attr = (0o120777 << 16)
+        info.external_attr = 0o120777 << 16
         archive.writestr(info, "target")
     with pytest.raises(ValueError, match="link or special"):
         validate(output.getvalue(), version_id)
