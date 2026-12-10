@@ -73,7 +73,7 @@ def run_worker_loop(
                 max_attempts=max_attempts,
                 retry_delay_seconds=retry_delay_seconds,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - keep the long-running worker alive.
             # Do not log exception text: it may contain paths, URLs or request details.
             LOGGER.error("Judge worker iteration failed (%s)", type(exc).__name__)
             wait(idle_poll_seconds)

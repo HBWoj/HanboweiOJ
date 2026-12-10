@@ -126,7 +126,7 @@ def process_one_judge_job(
     try:
         with session_factory() as session:
             task = _load_task(session, claim, storage)
-    except Exception:
+    except Exception:  # noqa: BLE001 - release the lease on any adapter/storage failure.
         with session_factory() as session:
             fail_judge_job(
                 session,
