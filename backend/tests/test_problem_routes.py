@@ -290,3 +290,115 @@ def test_teacher_cannot_create_revision_for_another_teachers_problem(monkeypatch
         assert response.status_code == 404
     finally:
         cleanup(engine, db)
+
+
+def _test_package_archive(version_id):
+    import io
+    import json
+    import zipfile
+
+    manifest = {
+        "schema_version": 1,
+        "problem_version_id": str(version_id),
+        "tests": [{"index": 1, "input": "tests/1.in", "answer": "tests/1.out", "score": 100}],
+    }
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("manifest.json", json.dumps(manifest).encode())
+        archive.writestr("tests/1.in", b"1 2\\n")
+        archive.writestr("tests/1.out", b"3\\n")
+    return output.getvalue()
+
+
+def test_test_package_upload_requires_owner_and_independent_review(tmp_path, monkeypatch):
+    import hashlib
+
+    from app.domain_models import TestPackage, TestPackageReview
+
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    monkeypatch.setenv("TEST_PACKAGE_STORAGE_ROOT", str(tmp_path / "private-tests"))
+    engine, db, owner, client = setup_client("teacher", "packageowner")
+    try:
+        created = client.post("/api/v1/problems", json=payload("package-review-problem"))
+        assert created.status_code == 201
+        problem = db.scalar(
+            select(Problem).where(Problem.slug == "package-review-problem")
+        )
+        version = db.scalar(
+            select(ProblemVersion).where(ProblemVersion.problem_id == problem.id)
+        )
+        archive = _test_package_archive(version.id)
+        checksum = hashlib.sha256(archive).hexdigest()
+        url = f"/api/v1/problems/{problem.slug}/versions/{version.id}/test-package"
+        uploaded = client.put(
+            url,
+            content=archive,
+            headers={
+                "Content-Type": "application/zip",
+                "X-Content-SHA256": checksum,
+            },
+        )
+        assert uploaded.status_code == 201
+        assert uploaded.json()["status"] == "verified"
+        assert uploaded.json()["review_status"] == "pending"
+        package = db.scalar(
+            select(TestPackage).where(TestPackage.problem_version_id == version.id)
+        )
+        assert package is not None
+        assert package.storage_key.startswith("sha256/")
+
+        own_review = client.post(
+            f"{url}/reviews",
+            json={"decision": "approved", "notes": "作者不能审核自己的数据"},
+        )
+        assert own_review.status_code == 403
+
+        reviewer = create_actor(db, "independentreviewer", "teacher")
+        app.dependency_overrides[get_authenticated_user] = lambda: reviewer
+        reviewed = client.post(
+            f"{url}/reviews",
+            json={"decision": "approved", "notes": "已独立检查边界数据"},
+        )
+        assert reviewed.status_code == 201
+        assert reviewed.json()["decision"] == "approved"
+        db.refresh(package)
+        assert package.review_status == "approved"
+        review = db.scalar(
+            select(TestPackageReview).where(TestPackageReview.test_package_id == package.id)
+        )
+        assert review is not None
+        assert review.reviewer_id == reviewer.id
+        assert review.notes == "已独立检查边界数据"
+        assert owner.id != reviewer.id
+    finally:
+        cleanup(engine, db)
+
+
+def test_test_package_upload_rejects_invalid_digest_without_persisting(tmp_path, monkeypatch):
+    from app.domain_models import TestPackage
+
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    monkeypatch.setenv("TEST_PACKAGE_STORAGE_ROOT", str(tmp_path / "private-tests"))
+    engine, db, _owner, client = setup_client("teacher", "invalidpackagedigest")
+    try:
+        created = client.post("/api/v1/problems", json=payload("invalid-package-problem"))
+        assert created.status_code == 201
+        problem = db.scalar(
+            select(Problem).where(Problem.slug == "invalid-package-problem")
+        )
+        version = db.scalar(
+            select(ProblemVersion).where(ProblemVersion.problem_id == problem.id)
+        )
+        archive = _test_package_archive(version.id)
+        response = client.put(
+            f"/api/v1/problems/{problem.slug}/versions/{version.id}/test-package",
+            content=archive,
+            headers={
+                "Content-Type": "application/zip",
+                "X-Content-SHA256": "0" * 64,
+            },
+        )
+        assert response.status_code == 422
+        assert db.query(TestPackage).count() == 0
+    finally:
+        cleanup(engine, db)
