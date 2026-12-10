@@ -143,3 +143,48 @@ def test_learning_profile_is_student_only():
         assert response.status_code == 403
     finally:
         cleanup(engine, db)
+
+
+def test_learning_profile_counts_pending_and_system_errors_beyond_analysis_window():
+    engine, db, student, client = setup_client()
+    try:
+        version = db.query(ProblemVersion).one()
+        base_time = datetime.now(UTC) + timedelta(days=1)
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="queued",
+                    score=0,
+                    created_at=base_time + timedelta(seconds=index),
+                )
+                for index in range(501)
+            ]
+            + [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="system_error",
+                    score=0,
+                    created_at=base_time + timedelta(seconds=600 + index),
+                )
+                for index in range(2)
+            ]
+        )
+        db.commit()
+
+        response = client.get("/api/v1/learning/profile")
+        assert response.status_code == 200
+        payload = response.json()
+
+        assert payload["total_submission_count"] == 508
+        assert payload["analysis_limit_reached"] is True
+        assert payload["pending_submission_count"] == 502
+        assert payload["system_error_count"] == 3
+    finally:
+        cleanup(engine, db)
