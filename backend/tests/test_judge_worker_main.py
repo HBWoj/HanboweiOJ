@@ -4,7 +4,6 @@ import json
 import zipfile
 
 import pytest
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -12,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 from app.db import Base
 from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission, TestPackage
 from app.judge_worker import LeaseLostError
-from app.judge_worker_main import run_worker_loop
+from app.judge_worker_main import _worker_database_url, run_worker_loop
 from app.models import User
 
 
@@ -185,8 +184,6 @@ def test_worker_database_url_requires_a_dedicated_postgres_role(monkeypatch):
         "postgresql+psycopg://hanbowei_judge_worker:secret@db:5432/hanbowei",
     )
     monkeypatch.setenv("APP_DATABASE_USERNAME", "hanbowei")
-    from app.judge_worker_main import _worker_database_url
-
     assert _worker_database_url().startswith("postgresql+psycopg://")
 
 
@@ -205,8 +202,6 @@ def test_worker_database_url_rejects_the_api_database_role(monkeypatch):
 def test_worker_database_url_rejects_sqlite(monkeypatch):
     monkeypatch.setenv("JUDGE_WORKER_DATABASE_URL", "sqlite:///./worker.db")
     from app.judge_worker_main import _worker_database_url
-
-    import pytest
 
     with pytest.raises(RuntimeError, match="PostgreSQL"):
         _worker_database_url()
