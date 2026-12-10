@@ -1,14 +1,22 @@
+from datetime import UTC, datetime, timedelta
 import hashlib
 import io
 import json
 import zipfile
+from uuid import uuid4
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.db import Base
-from app.domain_models import JudgeJob, Problem, ProblemVersion, Submission, TestPackage
+from app.domain_models import (
+    JudgeJob,
+    Problem,
+    ProblemVersion,
+    Submission,
+    TestPackage as ProblemTestPackage,
+)
 from app.judge_queue import JudgeResult, JudgeTestCaseResult
 from app.judge_worker import process_one_judge_job
 from app.models import User
@@ -111,7 +119,7 @@ def setup_worker_database():
     session.flush()
     archive = make_test_package(version.id)
     checksum = hashlib.sha256(archive).hexdigest()
-    package = TestPackage(
+    package = ProblemTestPackage(
         problem_version_id=version.id,
         storage_key=f"sha256/{checksum[:2]}/{checksum}.zip",
         sha256=checksum,
@@ -175,7 +183,7 @@ def test_worker_returns_false_when_queue_is_empty():
 def test_worker_does_not_run_without_an_approved_test_package():
     engine, session, submission_id, job_id, archive = setup_worker_database()
     try:
-        package = session.scalar(select(TestPackage))
+        package = session.scalar(select(ProblemTestPackage))
         package.review_status = "rejected"
         session.commit()
         runner = SuccessfulRunner()
@@ -191,6 +199,32 @@ def test_worker_does_not_run_without_an_approved_test_package():
         assert saved_submission.status == "system_error"
         assert saved_job.status == "failed"
         assert runner.stages == []
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_worker_recovers_expired_lease_before_claiming_next_job():
+    engine, session, submission_id, job_id, archive = setup_worker_database()
+    try:
+        job = session.get(JudgeJob, job_id)
+        job.status = "claimed"
+        job.attempts = 1
+        job.locked_at = datetime.now(UTC) - timedelta(minutes=5)
+        job.claim_token = uuid4()
+        session.commit()
+
+        runner = SuccessfulRunner()
+        assert process_one_judge_job(
+            lambda: Session(engine),
+            MemoryStorage(archive),
+            runner,
+        )
+        saved_submission = session.get(Submission, submission_id)
+        saved_job = session.get(JudgeJob, job_id)
+        assert saved_submission.status == "accepted"
+        assert saved_job.status == "completed"
+        assert saved_job.attempts == 2
     finally:
         session.close()
         engine.dispose()
