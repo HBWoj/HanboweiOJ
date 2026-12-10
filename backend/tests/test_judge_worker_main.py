@@ -193,15 +193,11 @@ def test_worker_database_url_rejects_the_api_database_role(monkeypatch):
         "postgresql+psycopg://hanbowei:secret@db:5432/hanbowei",
     )
     monkeypatch.setenv("APP_DATABASE_USERNAME", "hanbowei")
-    from app.judge_worker_main import _worker_database_url
-
     with pytest.raises(RuntimeError, match="separate from the API role"):
         _worker_database_url()
 
 
 def test_worker_database_url_rejects_sqlite(monkeypatch):
     monkeypatch.setenv("JUDGE_WORKER_DATABASE_URL", "sqlite:///./worker.db")
-    from app.judge_worker_main import _worker_database_url
-
     with pytest.raises(RuntimeError, match="PostgreSQL"):
         _worker_database_url()
