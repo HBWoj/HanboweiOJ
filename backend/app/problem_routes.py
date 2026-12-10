@@ -369,7 +369,9 @@ async def upload_test_package(
     if version is None or version.problem_id != problem.id:
         raise HTTPException(status_code=404, detail="Problem version not found.")
     if problem.status == "archived" or version.status in {"published", "archived"}:
-        raise HTTPException(status_code=409, detail="Archived or published versions cannot be changed.")
+        raise HTTPException(
+            status_code=409, detail="Archived or published versions cannot be changed."
+        )
     existing = db.scalar(select(TestPackage).where(TestPackage.problem_version_id == version.id))
     if existing is not None:
         raise HTTPException(
@@ -473,7 +475,9 @@ def review_test_package(
     if version is None or version.problem_id != problem.id:
         raise HTTPException(status_code=404, detail="Problem version not found.")
     if version.status in {"published", "archived"} or problem.status == "archived":
-        raise HTTPException(status_code=409, detail="Published or archived versions cannot be reviewed.")
+        raise HTTPException(
+            status_code=409, detail="Published or archived versions cannot be reviewed."
+        )
     if problem.owner_id is None:
         raise HTTPException(status_code=409, detail="Problem author identity is unavailable.")
     if problem.owner_id == actor.id:
