@@ -12,7 +12,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -211,22 +211,42 @@ def list_problems(
     else:
         query = query.where(Problem.status == "published")
 
-    results: list[ProblemSummary] = []
-    for problem in db.scalars(query):
-        published_only = actor.role == "student" or (
-            actor.role == "teacher" and problem.owner_id != actor.id
+    problems = list(db.scalars(query))
+    if not problems:
+        return []
+
+    # Fetch the visible latest version for every listed problem in one grouped query.
+    # Teachers may see all revisions of their own problems, but only published
+    # revisions of other teachers' problems. Students only see published revisions.
+    versions_query = (
+        select(ProblemVersion.problem_id, func.max(ProblemVersion.version))
+        .join(Problem, Problem.id == ProblemVersion.problem_id)
+        .group_by(ProblemVersion.problem_id)
+    )
+    if actor.role == "student":
+        versions_query = versions_query.where(
+            Problem.status == "published",
+            ProblemVersion.status == "published",
         )
-        version = _latest_version(db, problem.id, published_only=published_only)
-        results.append(
-            ProblemSummary(
-                id=problem.id,
-                slug=problem.slug,
-                title=problem.title,
-                status=problem.status,
-                latest_version=version.version if version else None,
+    elif actor.role == "teacher":
+        versions_query = versions_query.where(
+            or_(
+                Problem.owner_id == actor.id,
+                ProblemVersion.status == "published",
             )
         )
-    return results
+
+    latest_versions = dict(db.execute(versions_query).all())
+    return [
+        ProblemSummary(
+            id=problem.id,
+            slug=problem.slug,
+            title=problem.title,
+            status=problem.status,
+            latest_version=latest_versions.get(problem.id),
+        )
+        for problem in problems
+    ]
 
 
 @router.get("/{slug}", response_model=ProblemDetail)
