@@ -299,7 +299,7 @@ def test_stale_worker_cannot_persist_result_after_lease_changes():
         saved_submission = session.get(Submission, submission_id)
         saved_job = session.get(JudgeJob, job_id)
         assert saved_submission.status == "judging"
-        assert saved_submission.score is None
+        assert saved_submission.score == 0
         assert saved_job.status == "claimed"
         assert saved_job.claim_token == runner.new_token
     finally:
