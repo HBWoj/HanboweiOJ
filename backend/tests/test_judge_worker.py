@@ -15,8 +15,8 @@ from app.domain_models import (
     Problem,
     ProblemVersion,
     Submission,
-    TestPackage as ProblemTestPackage,
 )
+from app.domain_models import TestPackage as ProblemTestPackage
 from app.judge_queue import JudgeResult, JudgeTestCaseResult
 from app.judge_worker import process_one_judge_job
 from app.models import User
