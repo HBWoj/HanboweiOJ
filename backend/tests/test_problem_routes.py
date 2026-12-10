@@ -517,17 +517,13 @@ def test_problem_publication_is_disabled_until_runner_release_gates_pass(monkeyp
     try:
         created = client.post("/api/v1/problems", json=payload("publication-disabled-problem"))
         assert created.status_code == 201
-        problem = db.scalar(
-            select(Problem).where(Problem.slug == "publication-disabled-problem")
-        )
+        problem = db.scalar(select(Problem).where(Problem.slug == "publication-disabled-problem"))
         version = db.scalar(select(ProblemVersion).where(ProblemVersion.problem_id == problem.id))
         problem.status = "review"
         version.status = "review"
         db.commit()
 
-        response = client.post(
-            f"/api/v1/problems/{problem.slug}/versions/{version.id}/publish"
-        )
+        response = client.post(f"/api/v1/problems/{problem.slug}/versions/{version.id}/publish")
         assert response.status_code == 503
         assert "isolated Runner" in response.json()["detail"]
     finally:
