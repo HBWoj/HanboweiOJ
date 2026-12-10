@@ -6,7 +6,6 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from app.judge_queue import JudgeTestCaseResult
 from app.judge_worker import JudgeTask, LeaseLostError, RunnerExecutionError
 from app.runner_client import HTTPRunner
 from app.test_package_manifest import TestCaseFile, TestPackageManifest
