@@ -178,6 +178,7 @@ class HTTPRunner:
         payload = {
             "job_id": str(task.job_id),
             "submission_id": str(task.submission_id),
+            "claim_token": str(task.claim_token),
             "language": task.language,
             "source_code": task.source_code,
             "time_limit_ms": task.time_limit_ms,
