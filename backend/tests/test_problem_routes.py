@@ -321,12 +321,8 @@ def test_test_package_upload_requires_owner_and_independent_review(tmp_path, mon
     try:
         created = client.post("/api/v1/problems", json=payload("package-review-problem"))
         assert created.status_code == 201
-        problem = db.scalar(
-            select(Problem).where(Problem.slug == "package-review-problem")
-        )
-        version = db.scalar(
-            select(ProblemVersion).where(ProblemVersion.problem_id == problem.id)
-        )
+        problem = db.scalar(select(Problem).where(Problem.slug == "package-review-problem"))
+        version = db.scalar(select(ProblemVersion).where(ProblemVersion.problem_id == problem.id))
         archive = _test_package_archive(version.id)
         checksum = hashlib.sha256(archive).hexdigest()
         url = f"/api/v1/problems/{problem.slug}/versions/{version.id}/test-package"
@@ -341,9 +337,7 @@ def test_test_package_upload_requires_owner_and_independent_review(tmp_path, mon
         assert uploaded.status_code == 201
         assert uploaded.json()["status"] == "verified"
         assert uploaded.json()["review_status"] == "pending"
-        package = db.scalar(
-            select(TestPackage).where(TestPackage.problem_version_id == version.id)
-        )
+        package = db.scalar(select(TestPackage).where(TestPackage.problem_version_id == version.id))
         assert package is not None
         assert package.storage_key.startswith("sha256/")
 
@@ -383,12 +377,8 @@ def test_test_package_upload_rejects_invalid_digest_without_persisting(tmp_path,
     try:
         created = client.post("/api/v1/problems", json=payload("invalid-package-problem"))
         assert created.status_code == 201
-        problem = db.scalar(
-            select(Problem).where(Problem.slug == "invalid-package-problem")
-        )
-        version = db.scalar(
-            select(ProblemVersion).where(ProblemVersion.problem_id == problem.id)
-        )
+        problem = db.scalar(select(Problem).where(Problem.slug == "invalid-package-problem"))
+        version = db.scalar(select(ProblemVersion).where(ProblemVersion.problem_id == problem.id))
         archive = _test_package_archive(version.id)
         response = client.put(
             f"/api/v1/problems/{problem.slug}/versions/{version.id}/test-package",
