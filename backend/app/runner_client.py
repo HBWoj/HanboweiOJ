@@ -74,8 +74,13 @@ class HTTPRunner:
         timestamp = str(int(time.time()))
         nonce = secrets.token_hex(16)
         signed = b".".join(
-            (method.upper().encode("ascii"), path.encode("utf-8"), timestamp.encode("ascii"),
-             nonce.encode("ascii"), body)
+            (
+                method.upper().encode("ascii"),
+                path.encode("utf-8"),
+                timestamp.encode("ascii"),
+                nonce.encode("ascii"),
+                body,
+            )
         )
         signature = hmac.new(self._secret, signed, hashlib.sha256).hexdigest()
         return {
