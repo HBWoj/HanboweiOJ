@@ -39,6 +39,7 @@ WorkerStage = Literal["compiling", "judging"]
 class JudgeTask:
     job_id: UUID
     submission_id: UUID
+    claim_token: UUID
     source_code: str
     language: str
     time_limit_ms: int
@@ -93,6 +94,7 @@ def _load_task(
     return JudgeTask(
         job_id=claim.job_id,
         submission_id=submission.id,
+        claim_token=claim.claim_token,
         source_code=submission.source_code,
         language=submission.language,
         time_limit_ms=version.time_limit_ms,
