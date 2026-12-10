@@ -533,9 +533,7 @@ def submit_problem_version_for_review(
     if version.status != "draft":
         raise HTTPException(status_code=409, detail="Only draft versions can enter review.")
 
-    package = db.scalar(
-        select(TestPackage).where(TestPackage.problem_version_id == version.id)
-    )
+    package = db.scalar(select(TestPackage).where(TestPackage.problem_version_id == version.id))
     if package is None or package.status != "verified" or package.review_status != "approved":
         raise HTTPException(
             status_code=409,
