@@ -80,11 +80,7 @@ def _load_task(
     package = session.scalar(
         select(TestPackage).where(TestPackage.problem_version_id == version.id)
     )
-    if (
-        package is None
-        or package.status != "verified"
-        or package.review_status != "approved"
-    ):
+    if package is None or package.status != "verified" or package.review_status != "approved":
         raise ValueError("problem version has no approved verified test package")
 
     verified_package = load_verified_test_package(
