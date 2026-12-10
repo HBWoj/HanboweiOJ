@@ -178,3 +178,38 @@ def test_http_runner_rejects_malformed_result_fields():
                 ],
             }
         )
+
+
+
+def test_http_runner_rejects_base_url_paths_and_non_finite_deadlines():
+    secret = "runner-shared-secret-that-is-at-least-32-bytes"
+    with pytest.raises(ValueError, match="HTTPS"):
+        HTTPRunner("https://runner.example.test/prefix", secret)
+    with pytest.raises(ValueError, match="finite"):
+        HTTPRunner("https://runner.example.test", secret, max_wait_seconds=float("inf"))
+    with pytest.raises(ValueError, match="finite"):
+        HTTPRunner("https://runner.example.test", secret, poll_interval_seconds=float("nan"))
+
+
+def test_http_runner_rejects_extra_fields_in_active_job_state():
+    execution_id = uuid4()
+
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(202, json={"execution_id": str(execution_id)})
+        return httpx.Response(200, json={"status": "judging", "private_debug": "not allowed"})
+
+    client = httpx.Client(
+        base_url="https://runner.example.test",
+        transport=httpx.MockTransport(handler),
+    )
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        "runner-shared-secret-that-is-at-least-32-bytes",
+        client=client,
+    )
+    try:
+        with pytest.raises(RunnerExecutionError, match="state response"):
+            runner.judge(make_task(), heartbeat=lambda _stage: True)
+    finally:
+        client.close()
