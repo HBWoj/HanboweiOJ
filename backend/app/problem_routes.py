@@ -361,9 +361,7 @@ async def upload_test_package(
     version = db.get(ProblemVersion, version_id)
     if version is None or version.problem_id != problem.id or version.status == "archived":
         raise HTTPException(status_code=404, detail="Problem version not found.")
-    existing = db.scalar(
-        select(TestPackage).where(TestPackage.problem_version_id == version.id)
-    )
+    existing = db.scalar(select(TestPackage).where(TestPackage.problem_version_id == version.id))
     if existing is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -471,9 +469,7 @@ def review_test_package(
             detail="Problem authors cannot review their own test packages.",
         )
     package = db.scalar(
-        select(TestPackage)
-        .where(TestPackage.problem_version_id == version.id)
-        .with_for_update()
+        select(TestPackage).where(TestPackage.problem_version_id == version.id).with_for_update()
     )
     if package is None or package.status != "verified":
         raise HTTPException(status_code=409, detail="A verified test package is required.")
