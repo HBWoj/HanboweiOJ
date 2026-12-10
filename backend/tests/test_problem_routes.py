@@ -1,5 +1,5 @@
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -526,5 +526,84 @@ def test_problem_publication_is_disabled_until_runner_release_gates_pass(monkeyp
         response = client.post(f"/api/v1/problems/{problem.slug}/versions/{version.id}/publish")
         assert response.status_code == 503
         assert "isolated Runner" in response.json()["detail"]
+    finally:
+        cleanup(engine, db)
+
+
+def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
+    engine, db, teacher, client = setup_client("teacher", "batchedproblemteacher")
+    try:
+        own = Problem(
+            slug="owned-draft",
+            title="自己的草稿",
+            owner_id=teacher.id,
+            status="draft",
+        )
+        other_owner = create_actor(db, "otherproblemteacher", "teacher")
+        other = Problem(
+            slug="other-published",
+            title="其他教师的已发布题目",
+            owner_id=other_owner.id,
+            status="published",
+        )
+        db.add_all([own, other])
+        db.flush()
+        db.add_all(
+            [
+                ProblemVersion(
+                    problem_id=own.id,
+                    version=1,
+                    statement_md="自己的旧版本",
+                    input_format="输入",
+                    output_format="输出",
+                    constraints_text="范围",
+                    status="draft",
+                ),
+                ProblemVersion(
+                    problem_id=own.id,
+                    version=2,
+                    statement_md="自己的最新草稿",
+                    input_format="输入",
+                    output_format="输出",
+                    constraints_text="范围",
+                    status="draft",
+                ),
+                ProblemVersion(
+                    problem_id=other.id,
+                    version=1,
+                    statement_md="其他教师的已发布版本",
+                    input_format="输入",
+                    output_format="输出",
+                    constraints_text="范围",
+                    status="published",
+                ),
+                ProblemVersion(
+                    problem_id=other.id,
+                    version=2,
+                    statement_md="其他教师尚未发布的版本",
+                    input_format="输入",
+                    output_format="输出",
+                    constraints_text="范围",
+                    status="draft",
+                ),
+            ]
+        )
+        db.commit()
+
+        version_queries = []
+
+        def record_version_query(_conn, _cursor, statement, _parameters, _context, _many):
+            normalized = statement.lower()
+            if "from problem_versions" in normalized:
+                version_queries.append(statement)
+
+        event.listen(engine, "before_cursor_execute", record_version_query)
+        response = client.get("/api/v1/problems")
+        event.remove(engine, "before_cursor_execute", record_version_query)
+
+        assert response.status_code == 200
+        versions = {item["slug"]: item["latest_version"] for item in response.json()}
+        assert versions == {"other-published": 1, "owned-draft": 2}
+        assert len(version_queries) == 1
     finally:
         cleanup(engine, db)
