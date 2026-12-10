@@ -1,6 +1,6 @@
 # Isolated Judge Runner: Security Design and Release Gates
 
-**Status:** design specification only; no executable Runner or worker is implemented.
+**Status:** design specification plus tested worker orchestration boundary; no production Runner or sandbox supervisor is implemented.
 
 This document defines the minimum architecture required before HanboweiOJ may execute student-submitted C++ code. The API and database queue currently store submissions and durable judge jobs only. A successful queue claim is not permission to execute code on the API host.
 
@@ -91,8 +91,23 @@ Do not enable execution or problem publishing until all gates have evidence atta
 
 ## 8. Current implementation boundary
 
-Implemented today: transactional submission/outbox creation, database-backed claiming, lease renewal/recovery, stale-token fencing and atomic persistence of validated result metadata.
+Implemented today:
 
-Not implemented today: worker service, sandbox supervisor, test-package object-storage adapter, archive verifier, trusted manifest parser, worker authentication/gateway, score recomputation and security test suite for a real execution boundary.
+- Transactional submission/outbox creation, database-backed claims, lease renewal/recovery, stale-token fencing and atomic persistence of validated result metadata.
+- Strict ZIP manifest validation bound to an immutable problem-version UUID, with archive-size, expanded-size, file-count, compression-ratio and path checks.
+- Private content-addressed POSIX filesystem storage with digest verification, symlink refusal and restrictive directory/file permissions.
+- Teacher-owned test-package upload, independent reviewer audit history, and version review/publication state gates.
+- A worker orchestration module that claims jobs, validates the approved package before handing a task to an injected Runner contract, renews leases, updates compile/judge stages and persists results only under the current lease.
+- Automated tests for storage, validation, upload/review/publication gates, request-size limits, worker claims, lease recovery and result persistence.
 
-Until these missing components are implemented and independently reviewed, the UI and API must continue to state clearly that submissions are queued but not executed.
+Not implemented today:
+
+- A production long-running worker service and deployment lifecycle.
+- The actual isolated C++17 Runner, sandbox supervisor and disposable execution environment.
+- Worker identity authentication for a remote Runner gateway, if the Runner is deployed as a separate network service.
+- Independent score recomputation against the trusted manifest and end-to-end result provenance.
+- Sandbox escape/resource-exhaustion testing and independent security review of a real execution boundary.
+
+Problem publication is disabled by default through `ALLOW_PROBLEM_PUBLICATION=false`. Do not enable it until the isolated Runner, score validation and security release gates have passed. Existing API submission records remain durable queue entries; they are not proof that source code has been compiled or executed.
+
+Until the missing execution components are implemented and independently reviewed, the UI and API must state clearly that submissions are queued but not executed.
