@@ -579,6 +579,15 @@ def publish_problem_version(
 ) -> ProblemVersionWorkflowResponse:
     """Publish a reviewed version only after an independent test-package approval."""
     _require_origin_and_csrf(request)
+    if os.getenv("ALLOW_PROBLEM_PUBLICATION", "false").strip().lower() not in {
+        "1",
+        "true",
+        "yes",
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Problem publication is disabled until the isolated Runner passes release gates.",
+        )
     problem = db.scalar(select(Problem).where(Problem.slug == slug))
     if problem is None:
         raise HTTPException(status_code=404, detail="Problem not found.")
