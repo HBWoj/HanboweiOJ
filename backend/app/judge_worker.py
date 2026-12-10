@@ -46,6 +46,30 @@ class JudgeTask:
     test_package: VerifiedTestPackage
 
 
+def _validate_result_for_task(task: JudgeTask, result: JudgeResult) -> None:
+    """Fence authenticated Runner output against the immutable test manifest."""
+    if result.status in {"compile_error", "system_error"}:
+        if result.score != 0 or result.test_results:
+            raise ValueError("pre-execution failures cannot award scores or include test results")
+        return
+
+    expected_scores = {test.index: test.score for test in task.test_package.manifest.tests}
+    actual_indexes = {item.test_index for item in result.test_results}
+    if actual_indexes != set(expected_scores):
+        raise ValueError("Runner result must contain exactly one result for every test case")
+    if any(item.score > expected_scores[item.test_index] for item in result.test_results):
+        raise ValueError("Runner awarded more than the configured score for a test case")
+    if result.score != sum(item.score for item in result.test_results):
+        raise ValueError("aggregate score does not equal the sum of per-test scores")
+    if result.status == "accepted":
+        if any(item.status != "accepted" for item in result.test_results):
+            raise ValueError("accepted result contains a non-accepted test case")
+        if result.score != sum(expected_scores.values()):
+            raise ValueError("accepted result does not award the full configured score")
+    elif all(item.status == "accepted" for item in result.test_results):
+        raise ValueError("non-accepted result cannot contain only accepted test cases")
+
+
 class Runner(Protocol):
     """Trusted adapter to a separately isolated C++ execution service."""
 
@@ -168,6 +192,7 @@ def process_one_judge_job(
         result = runner.judge(task, heartbeat=heartbeat)
         if not isinstance(result, JudgeResult):
             raise TypeError("Runner returned an invalid result type")
+        _validate_result_for_task(task, result)
         with session_factory() as session:
             apply_judge_result(
                 session,
