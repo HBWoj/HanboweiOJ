@@ -13,7 +13,6 @@ from typing import Literal, Protocol
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.domain_models import ProblemVersion, Submission, TestPackage
@@ -62,10 +61,6 @@ class Runner(Protocol):
 
 class LeaseLostError(RuntimeError):
     """Raised when the current worker no longer owns its job lease."""
-
-
-class RunnerExecutionError(RuntimeError):
-    """Expected operational failure reported by the isolated Runner adapter."""
 
 
 def _load_task(
@@ -127,7 +122,7 @@ def process_one_judge_job(
     try:
         with session_factory() as session:
             task = _load_task(session, claim, storage)
-    except (OSError, RuntimeError, ValueError, SQLAlchemyError):
+    except Exception:
         with session_factory() as session:
             fail_judge_job(
                 session,
@@ -180,7 +175,9 @@ def process_one_judge_job(
     except LeaseLostError:
         # The newer lease holder owns the job. Never overwrite its state.
         return True
-    except (OSError, RuntimeError, ValueError, TypeError, TimeoutError, SQLAlchemyError):
+    except Exception:
+        # Do not leak compiler output, paths, tokens, or exception text to the queue.
+        # Unexpected adapter errors must still release the lease for retry/recovery.
         with session_factory() as session:
             fail_judge_job(
                 session,

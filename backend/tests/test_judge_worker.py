@@ -228,3 +228,31 @@ def test_worker_recovers_expired_lease_before_claiming_next_job():
     finally:
         session.close()
         engine.dispose()
+
+
+
+class UnexpectedFailureRunner:
+    def judge(self, task, *, heartbeat):
+        assert heartbeat("judging")
+        raise KeyError("private runner implementation detail")
+
+
+def test_unexpected_runner_exception_releases_lease_without_leaking_details():
+    engine, session, submission_id, job_id, archive = setup_worker_database()
+    try:
+        assert process_one_judge_job(
+            lambda: Session(engine),
+            MemoryStorage(archive),
+            UnexpectedFailureRunner(),
+        )
+        saved_submission = session.get(Submission, submission_id)
+        saved_job = session.get(JudgeJob, job_id)
+        assert saved_submission.status == "judging"
+        assert saved_job.status == "pending"
+        assert saved_job.attempts == 1
+        assert saved_job.claim_token is None
+        assert saved_job.last_error == "Isolated Runner failed to complete the judge task."
+        assert "private runner" not in saved_job.last_error
+    finally:
+        session.close()
+        engine.dispose()
