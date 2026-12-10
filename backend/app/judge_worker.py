@@ -24,6 +24,7 @@ from app.judge_queue import (
     claim_next_judge_job,
     fail_judge_job,
     renew_judge_job_lease,
+    requeue_expired_judge_jobs,
 )
 from app.test_package_service import (
     TestPackageStorage,
@@ -115,11 +116,11 @@ def process_one_judge_job(
     the visible submission stage. A stale worker cannot persist a result.
     """
     with session_factory() as session:
+        requeue_expired_judge_jobs(session, max_attempts=max_attempts)
         claim = claim_next_judge_job(session)
-        if claim is None:
-            session.rollback()
-            return False
         session.commit()
+        if claim is None:
+            return False
 
     try:
         with session_factory() as session:
