@@ -91,6 +91,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Validate Docker Compose configuration
         run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose config --quiet
+      - name: Validate optional isolated judge worker profile
+        run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose --profile judge-worker config --quiet
       - name: Build application images
         run: CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose build
       - name: Verify application images run as non-root
