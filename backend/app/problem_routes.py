@@ -366,8 +366,10 @@ async def upload_test_package(
     if problem is None or (actor.role != "admin" and problem.owner_id != actor.id):
         raise HTTPException(status_code=404, detail="Problem not found.")
     version = db.get(ProblemVersion, version_id)
-    if version is None or version.problem_id != problem.id or version.status == "archived":
+    if version is None or version.problem_id != problem.id:
         raise HTTPException(status_code=404, detail="Problem version not found.")
+    if problem.status == "archived" or version.status in {"published", "archived"}:
+        raise HTTPException(status_code=409, detail="Archived or published versions cannot be changed.")
     existing = db.scalar(select(TestPackage).where(TestPackage.problem_version_id == version.id))
     if existing is not None:
         raise HTTPException(
@@ -470,6 +472,10 @@ def review_test_package(
     version = db.get(ProblemVersion, version_id)
     if version is None or version.problem_id != problem.id:
         raise HTTPException(status_code=404, detail="Problem version not found.")
+    if version.status in {"published", "archived"} or problem.status == "archived":
+        raise HTTPException(status_code=409, detail="Published or archived versions cannot be reviewed.")
+    if problem.owner_id is None:
+        raise HTTPException(status_code=409, detail="Problem author identity is unavailable.")
     if problem.owner_id == actor.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -496,18 +502,6 @@ def review_test_package(
         reviewer_id=review.reviewer_id,
         decision=review.decision,
         created_at=review.created_at,
-    )
-
-
-def _latest_test_package_review(
-    db: Session,
-    package_id: UUID,
-) -> TestPackageReview | None:
-    return db.scalar(
-        select(TestPackageReview)
-        .where(TestPackageReview.test_package_id == package_id)
-        .order_by(desc(TestPackageReview.created_at), desc(TestPackageReview.id))
-        .limit(1)
     )
 
 
@@ -539,15 +533,21 @@ def submit_problem_version_for_review(
             status_code=409,
             detail="A verified and independently approved test package is required.",
         )
-    latest_review = _latest_test_package_review(db, package.id)
-    if (
-        latest_review is None
-        or latest_review.decision != "approved"
-        or latest_review.reviewer_id == problem.owner_id
-    ):
+    if problem.owner_id is None:
+        raise HTTPException(status_code=409, detail="Problem author identity is unavailable.")
+    approved_review_id = db.scalar(
+        select(TestPackageReview.id)
+        .where(
+            TestPackageReview.test_package_id == package.id,
+            TestPackageReview.decision == "approved",
+            TestPackageReview.reviewer_id != problem.owner_id,
+        )
+        .limit(1)
+    )
+    if approved_review_id is None:
         raise HTTPException(
             status_code=409,
-            detail="The latest independent test-package review must be approved.",
+            detail="An independent test-package approval record is required.",
         )
 
     version.status = "review"
@@ -590,15 +590,21 @@ def publish_problem_version(
             status_code=409,
             detail="A verified and approved test package is required before publication.",
         )
-    latest_review = _latest_test_package_review(db, package.id)
-    if (
-        latest_review is None
-        or latest_review.decision != "approved"
-        or latest_review.reviewer_id == problem.owner_id
-    ):
+    if problem.owner_id is None:
+        raise HTTPException(status_code=409, detail="Problem author identity is unavailable.")
+    approved_review_id = db.scalar(
+        select(TestPackageReview.id)
+        .where(
+            TestPackageReview.test_package_id == package.id,
+            TestPackageReview.decision == "approved",
+            TestPackageReview.reviewer_id != problem.owner_id,
+        )
+        .limit(1)
+    )
+    if approved_review_id is None:
         raise HTTPException(
             status_code=409,
-            detail="An independent approval record is required before publication.",
+            detail="An independent test-package approval record is required.",
         )
 
     version.status = "published"
