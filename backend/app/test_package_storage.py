@@ -2,7 +2,8 @@
 
 The configured root must be an administrator-controlled directory outside the web root.
 Only digest-derived keys are accepted. Files are created with restrictive permissions,
-without following symlinks, and are never extracted.
+without following symlinks, and are never extracted. Worker instances can use read-only
+mode so they cannot create, replace, or change permissions on stored test packages.
 """
 
 from __future__ import annotations
@@ -32,11 +33,16 @@ def _storage_key(digest: str) -> str:
 class FilesystemTestPackageStorage:
     """Store immutable ZIP bytes below a private root using digest-derived keys."""
 
-    def __init__(self, root: str | Path) -> None:
+    def __init__(self, root: str | Path, *, read_only: bool = False) -> None:
         if os.name != "posix":
             raise RuntimeError("filesystem test-package storage currently requires POSIX")
         configured_root = Path(root).expanduser()
-        configured_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.read_only = read_only
+        if read_only:
+            if not configured_root.is_dir():
+                raise FileNotFoundError("read-only test-package storage root does not exist")
+        else:
+            configured_root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.root = configured_root.resolve(strict=True)
         if not self.root.is_dir():
             raise ValueError("test-package storage root must be a directory")
@@ -44,28 +50,30 @@ class FilesystemTestPackageStorage:
     def _open_root(self) -> int:
         flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
         directory_fd = os.open(self.root, flags)
-        os.fchmod(directory_fd, 0o700)
+        if not self.read_only:
+            os.fchmod(directory_fd, 0o700)
         return directory_fd
 
-    @staticmethod
-    def _open_child_directory(parent_fd: int, name: str) -> int:
+    def _open_child_directory(self, parent_fd: int, name: str, *, create: bool) -> int:
         flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-        try:
-            os.mkdir(name, mode=0o700, dir_fd=parent_fd)
-        except FileExistsError:
-            pass
+        if create:
+            try:
+                os.mkdir(name, mode=0o700, dir_fd=parent_fd)
+            except FileExistsError:
+                pass
         directory_fd = os.open(name, flags, dir_fd=parent_fd)
-        os.fchmod(directory_fd, 0o700)
+        if not self.read_only:
+            os.fchmod(directory_fd, 0o700)
         return directory_fd
 
     def _open_digest_directory(self, digest: str) -> int:
         root_fd = self._open_root()
         try:
-            first = self._open_child_directory(root_fd, "sha256")
+            first = self._open_child_directory(root_fd, "sha256", create=not self.read_only)
         finally:
             os.close(root_fd)
         try:
-            return self._open_child_directory(first, digest[:2])
+            return self._open_child_directory(first, digest[:2], create=not self.read_only)
         finally:
             os.close(first)
 
@@ -98,6 +106,8 @@ class FilesystemTestPackageStorage:
 
     def put(self, archive_bytes: bytes, *, expected_sha256: str) -> str:
         """Persist bytes only when their digest matches; return an immutable storage key."""
+        if self.read_only:
+            raise PermissionError("test-package storage is read-only")
         digest = _validate_digest(expected_sha256)
         if not isinstance(archive_bytes, bytes) or not archive_bytes:
             raise ValueError("test package must be non-empty bytes")

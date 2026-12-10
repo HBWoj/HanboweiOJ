@@ -18,7 +18,8 @@
 
 - 本目录目前不包含可执行 Runner。
 - 没有启用真实的学生代码编译或运行。
-- 没有正式部署的 worker 进程或隔离执行节点。
+- Worker 进程入口和可选 Compose profile 已实现，但默认不启动；必须显式配置外部 HTTPS Runner 地址和至少 32 字节共享密钥。
+- 没有随本仓库交付的 Runner 服务或隔离执行节点。
 - 没有对象存储适配器、隐藏测试文件校验器和题目发布审核工作流。
 
 ## Runner 上线前的强制要求
@@ -28,3 +29,15 @@ Worker 负责领取任务与保存结果；Runner 必须位于独立、可销毁
 Docker 容器不是充分的安全边界。正式开放前需要独立主机/虚拟机隔离、安全评审和对抗测试。任何 Runner 故障都不能影响 API、数据库或其他学生的评测任务。
 
 隐藏测试数据与标准输出不得由普通题目 API 读取。对外仅返回允许公开的判题状态、分数和经过审核的诊断信息。
+
+## 可选 Worker 进程
+
+Worker 控制进程与 API 分开运行，不接收来自学生浏览器的请求，也不在本地执行 C++：
+
+1. 配置 `.env` 中的 `RUNNER_BASE_URL`（HTTPS）和独立随机 `RUNNER_SHARED_SECRET`（至少 32 字节）。
+2. 只有在外部 Runner 已完成独立沙箱安全评审后，才启动：`docker compose --profile judge-worker up -d judge-worker`。
+3. Worker 使用单独的 Compose 网络连接 PostgreSQL 和外部 Runner；不加入 API/Redis/Web 网络；测试包卷以只读方式挂载。
+4. 容器启用只读根文件系统、非 root 用户、丢弃 Linux capabilities、禁止提权并限制 CPU、内存和进程数。部署环境仍须用主机防火墙/网络策略将出站流量限制到指定 Runner。
+5. 未配置 Runner 时，Worker 会拒绝启动；默认 Compose profile 不会启动 Worker。
+
+该 Worker 入口只是调度和控制面，不代表 Runner 已交付。当前仓库仍没有编译器沙箱、Runner 服务端、沙箱监督器或真实 C++ 执行能力。

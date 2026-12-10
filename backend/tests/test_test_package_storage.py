@@ -82,3 +82,30 @@ def test_get_refuses_symlinked_object(tmp_path):
 
     with pytest.raises(OSError):
         storage.get(key, expected_sha256=checksum)
+
+
+def test_read_only_storage_reads_without_changing_permissions(tmp_path):
+    storage_root = tmp_path / "private"
+    writable = FilesystemTestPackageStorage(storage_root)
+    payload = b"read-only worker package"
+    checksum = digest(payload)
+    key = writable.put(payload, expected_sha256=checksum)
+
+    (storage_root / "sha256" / checksum[:2]).chmod(0o500)
+    (storage_root / "sha256").chmod(0o500)
+    storage_root.chmod(0o500)
+    object_path = storage_root / "sha256" / checksum[:2] / f"{checksum}.zip"
+    object_path.chmod(0o400)
+
+    readonly = FilesystemTestPackageStorage(storage_root, read_only=True)
+    assert readonly.get(key, expected_sha256=checksum) == payload
+    assert storage_root.stat().st_mode & 0o777 == 0o500
+    assert (storage_root / "sha256").stat().st_mode & 0o777 == 0o500
+    assert (storage_root / "sha256" / checksum[:2]).stat().st_mode & 0o777 == 0o500
+    with pytest.raises(PermissionError, match="read-only"):
+        readonly.put(payload, expected_sha256=checksum)
+
+
+def test_read_only_storage_requires_existing_root(tmp_path):
+    with pytest.raises(FileNotFoundError, match="root does not exist"):
+        FilesystemTestPackageStorage(tmp_path / "missing", read_only=True)

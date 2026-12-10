@@ -7,6 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["postgres_data:/var/lib/postgresql/data"]
+    networks: [default, judge_control]
     healthcheck:
       test: ["CMD-SHELL","pg_isready -U ${POSTGRES_USER:-hanbowei} -d ${POSTGRES_DB:-hanbowei}"]
       interval: 5s
@@ -54,6 +55,37 @@ services:
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
+  judge-worker:
+    profiles: ["judge-worker"]
+    image: hanbowei-oj-api:local
+    build: ./backend
+    command: ["python", "-m", "app.judge_worker_main"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hanbowei}:${POSTGRES_PASSWORD:-local_dev_only}@db:5432/${POSTGRES_DB:-hanbowei}
+      TEST_PACKAGE_STORAGE_ROOT: /var/lib/hanbowei/test-packages
+      RUNNER_BASE_URL: ${RUNNER_BASE_URL:-}
+      RUNNER_SHARED_SECRET: ${RUNNER_SHARED_SECRET:-}
+      JUDGE_WORKER_IDLE_POLL_SECONDS: ${JUDGE_WORKER_IDLE_POLL_SECONDS:-1}
+      JUDGE_WORKER_MAX_ATTEMPTS: ${JUDGE_WORKER_MAX_ATTEMPTS:-3}
+      JUDGE_WORKER_RETRY_DELAY_SECONDS: ${JUDGE_WORKER_RETRY_DELAY_SECONDS:-15}
+      RUNNER_POLL_INTERVAL_SECONDS: ${RUNNER_POLL_INTERVAL_SECONDS:-1}
+      RUNNER_MAX_WAIT_SECONDS: ${RUNNER_MAX_WAIT_SECONDS:-300}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes: ["test_packages_data:/var/lib/hanbowei/test-packages:ro"]
+    networks: [judge_control]
+    depends_on:
+      db: {condition: service_healthy}
+      api: {condition: service_healthy}
   web:
     image: hanbowei-oj-web:local
     build:
@@ -77,3 +109,7 @@ services:
 volumes:
   postgres_data:
   test_packages_data:
+
+networks:
+  judge_control:
+    driver: bridge
