@@ -80,6 +80,7 @@ def test_http_runner_authenticates_requests_and_polls_for_result():
         if request.method == "POST":
             payload = json.loads(request.content)
             assert payload["source_code"] == task.source_code
+            assert payload["claim_token"] == str(task.claim_token)
             assert payload["package_sha256"] == task.test_package.sha256
             return httpx.Response(202, json={"execution_id": str(execution_id)})
         return httpx.Response(200, json=next(states))
