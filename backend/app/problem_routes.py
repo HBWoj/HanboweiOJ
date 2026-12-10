@@ -584,9 +584,7 @@ def publish_problem_version(
     if version.status != "review":
         raise HTTPException(status_code=409, detail="Only reviewed versions can be published.")
 
-    package = db.scalar(
-        select(TestPackage).where(TestPackage.problem_version_id == version.id)
-    )
+    package = db.scalar(select(TestPackage).where(TestPackage.problem_version_id == version.id))
     if package is None or package.status != "verified" or package.review_status != "approved":
         raise HTTPException(
             status_code=409,
