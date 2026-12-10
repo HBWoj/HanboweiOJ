@@ -8,10 +8,8 @@ import pytest
 
 from app.judge_worker import JudgeTask, LeaseLostError, RunnerExecutionError
 from app.runner_client import HTTPRunner
-from app.test_package_manifest import (
-    TestCaseFile as ManifestTestCaseFile,
-    TestPackageManifest as VerifiedManifest,
-)
+from app.test_package_manifest import TestCaseFile as ManifestTestCaseFile
+from app.test_package_manifest import TestPackageManifest as VerifiedManifest
 from app.test_package_service import VerifiedTestPackage
 
 
