@@ -78,6 +78,22 @@ def read_learning_profile(
         )
         or 0
     )
+    # Queue/system counts describe the student's complete history, not only the
+    # bounded 500-row sample used for knowledge-point analysis.
+    status_counts = dict(
+        db.execute(
+            select(Submission.status, func.count())
+            .where(Submission.user_id == actor.id)
+            .group_by(Submission.status)
+        ).all()
+    )
+    pending_count = sum(
+        count
+        for verdict, count in status_counts.items()
+        if verdict not in _TERMINAL_STUDENT_VERDICTS and verdict != "system_error"
+    )
+    system_error_count = status_counts.get("system_error", 0)
+
     rows = db.execute(
         select(Submission, ProblemVersion, Problem)
         .join(ProblemVersion, Submission.problem_version_id == ProblemVersion.id)
@@ -90,16 +106,12 @@ def read_learning_profile(
     aggregates: dict[str, dict] = {}
     recent_failures: list[RecentLearningFailure] = []
     analyzed_count = 0
-    pending_count = 0
-    system_error_count = 0
     point_cache: dict[str, dict | None] = {}
 
     for submission, version, problem in rows:
         if submission.status == "system_error":
-            system_error_count += 1
             continue
         if submission.status not in _TERMINAL_STUDENT_VERDICTS:
-            pending_count += 1
             continue
 
         analyzed_count += 1
