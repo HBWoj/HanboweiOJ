@@ -392,3 +392,118 @@ def test_test_package_upload_rejects_invalid_digest_without_persisting(tmp_path,
         assert db.query(TestPackage).count() == 0
     finally:
         cleanup(engine, db)
+
+
+def test_problem_publication_requires_independent_package_approval(tmp_path, monkeypatch):
+    from app.domain_models import TestPackage, TestPackageReview
+
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, owner, client = setup_client("teacher", "publicationowner")
+    try:
+        created = client.post("/api/v1/problems", json=payload("publication-gate-problem"))
+        assert created.status_code == 201
+        problem = db.scalar(select(Problem).where(Problem.slug == "publication-gate-problem"))
+        version = db.scalar(select(ProblemVersion).where(ProblemVersion.problem_id == problem.id))
+        package = TestPackage(
+            problem_version_id=version.id,
+            storage_key="sha256/aa/" + "a" * 64 + ".zip",
+            sha256="a" * 64,
+            manifest={"schema_version": 1, "test_count": 1, "total_score": 100},
+            status="verified",
+            review_status="pending",
+        )
+        db.add(package)
+        db.commit()
+
+        submit_url = f"/api/v1/problems/{problem.slug}/versions/{version.id}/submit-review"
+        publish_url = f"/api/v1/problems/{problem.slug}/versions/{version.id}/publish"
+        pending = client.post(submit_url)
+        assert pending.status_code == 409
+
+        reviewer = create_actor(db, "publicationreviewer", "teacher")
+        db.add(
+            TestPackageReview(
+                test_package_id=package.id,
+                reviewer_id=reviewer.id,
+                decision="approved",
+                notes="独立审核通过",
+            )
+        )
+        package.review_status = "approved"
+        db.commit()
+
+        submitted = client.post(submit_url)
+        assert submitted.status_code == 200
+        assert submitted.json()["version_status"] == "review"
+        assert submitted.json()["problem_status"] == "review"
+
+        student = create_actor(db, "publicationstudent", "student")
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        hidden = client.get(f"/api/v1/problems/{problem.slug}")
+        assert hidden.status_code == 404
+
+        app.dependency_overrides[get_authenticated_user] = lambda: owner
+        denied = client.post(publish_url)
+        assert denied.status_code == 403
+
+        admin = create_actor(db, "publicationadmin", "admin")
+        app.dependency_overrides[get_authenticated_user] = lambda: admin
+        published = client.post(publish_url)
+        assert published.status_code == 200
+        assert published.json()["version_status"] == "published"
+        assert published.json()["problem_status"] == "published"
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        visible = client.get(f"/api/v1/problems/{problem.slug}")
+        assert visible.status_code == 200
+        assert visible.json()["version_id"] == str(version.id)
+    finally:
+        cleanup(engine, db)
+
+
+def test_rejected_latest_package_review_blocks_submission_for_publication(monkeypatch):
+    from app.domain_models import TestPackage, TestPackageReview
+
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _owner, client = setup_client("teacher", "rejectedpackageowner")
+    try:
+        created = client.post("/api/v1/problems", json=payload("rejected-package-problem"))
+        assert created.status_code == 201
+        problem = db.scalar(select(Problem).where(Problem.slug == "rejected-package-problem"))
+        version = db.scalar(select(ProblemVersion).where(ProblemVersion.problem_id == problem.id))
+        package = TestPackage(
+            problem_version_id=version.id,
+            storage_key="sha256/bb/" + "b" * 64 + ".zip",
+            sha256="b" * 64,
+            manifest={"schema_version": 1, "test_count": 1, "total_score": 100},
+            status="verified",
+            review_status="rejected",
+        )
+        reviewer = create_actor(db, "rejectedpackagereviewer", "teacher")
+        db.add(package)
+        db.flush()
+        db.add(
+            TestPackageReview(
+                test_package_id=package.id,
+                reviewer_id=reviewer.id,
+                decision="approved",
+                notes="先前审核",
+            )
+        )
+        db.add(
+            TestPackageReview(
+                test_package_id=package.id,
+                reviewer_id=reviewer.id,
+                decision="rejected",
+                notes="后续复核发现问题",
+            )
+        )
+        db.commit()
+
+        response = client.post(
+            f"/api/v1/problems/{problem.slug}/versions/{version.id}/submit-review"
+        )
+        assert response.status_code == 409
+        assert db.get(ProblemVersion, version.id).status == "draft"
+    finally:
+        cleanup(engine, db)
