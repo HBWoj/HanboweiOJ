@@ -180,7 +180,6 @@ def test_http_runner_rejects_malformed_result_fields():
         )
 
 
-
 def test_http_runner_rejects_base_url_paths_and_non_finite_deadlines():
     secret = "runner-shared-secret-that-is-at-least-32-bytes"
     with pytest.raises(ValueError, match="HTTPS"):

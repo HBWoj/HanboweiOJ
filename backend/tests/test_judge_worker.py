@@ -230,7 +230,6 @@ def test_worker_recovers_expired_lease_before_claiming_next_job():
         engine.dispose()
 
 
-
 class UnexpectedFailureRunner:
     def judge(self, task, *, heartbeat):
         assert heartbeat("judging")

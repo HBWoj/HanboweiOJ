@@ -92,19 +92,11 @@ def main() -> None:
     storage_root = Path(_required_environment("TEST_PACKAGE_STORAGE_ROOT"))
     runner_url = _required_environment("RUNNER_BASE_URL")
     runner_secret = _required_environment("RUNNER_SHARED_SECRET")
-    idle_poll_seconds = _float_environment(
-        "JUDGE_WORKER_IDLE_POLL_SECONDS", 1.0, minimum=0.1
-    )
-    runner_poll_seconds = _float_environment(
-        "RUNNER_POLL_INTERVAL_SECONDS", 1.0, minimum=0.05
-    )
-    runner_max_wait_seconds = _float_environment(
-        "RUNNER_MAX_WAIT_SECONDS", 300.0, minimum=1.0
-    )
+    idle_poll_seconds = _float_environment("JUDGE_WORKER_IDLE_POLL_SECONDS", 1.0, minimum=0.1)
+    runner_poll_seconds = _float_environment("RUNNER_POLL_INTERVAL_SECONDS", 1.0, minimum=0.05)
+    runner_max_wait_seconds = _float_environment("RUNNER_MAX_WAIT_SECONDS", 300.0, minimum=1.0)
     max_attempts = _integer_environment("JUDGE_WORKER_MAX_ATTEMPTS", 3, minimum=1)
-    retry_delay_seconds = _integer_environment(
-        "JUDGE_WORKER_RETRY_DELAY_SECONDS", 15, minimum=0
-    )
+    retry_delay_seconds = _integer_environment("JUDGE_WORKER_RETRY_DELAY_SECONDS", 15, minimum=0)
 
     from app.db import SessionLocal
 
