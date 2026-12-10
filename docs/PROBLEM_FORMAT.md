@@ -125,3 +125,30 @@
 - 当前适配器限制单包最大 64 MiB，要求 POSIX 环境。Windows 开发环境应通过 Linux 容器运行该适配器。
 
 该适配器只负责私有字节存储，不负责身份鉴权、上传 API、对象生命周期策略、数据库事务、题目审核或发布。部署前还必须验证挂载卷权限、备份恢复、磁盘配额和运维监控。正式上线可在保持同一存储接口契约的前提下替换为私有对象存储实现。
+
+
+## 3.3 上传与独立审核 API
+
+教师（仅限题目所有者）或管理员可将 ZIP 原始字节上传到指定题目版本：
+
+- `PUT /api/v1/problems/{slug}/versions/{version_id}/test-package`
+- `Content-Type: application/zip`（也接受 `application/octet-stream`）。
+- 必须提供 `X-Content-SHA256`，值为上传字节的 64 位小写 SHA-256。
+- 单包最大 64 MiB；请求体中间件仅对该上传路径放宽上限，其他 API 仍保持 1 MiB 限制。
+- 服务器先验证摘要、ZIP 清单和题目版本绑定，再写入私有存储并保存数据库元数据。
+- 每个题目版本当前只允许绑定一个测试包；重复上传返回冲突，不静默覆盖。
+- 上传成功仅表示数据包结构和完整性校验通过，`status=verified`、`review_status=pending`，不代表题目已经可以发布。
+
+独立审核接口：
+
+- `POST /api/v1/problems/{slug}/versions/{version_id}/test-package/reviews`
+- 请求字段：`decision` 为 `approved` 或 `rejected`，`notes` 为可选审核说明。
+- 仅管理员或教师可以审核；题目作者不能审核自己负责的题目。
+- 每次审核都追加一条 `test_package_reviews` 审计记录，当前审核结论写入 `test_packages.review_status`。
+- 审核通过仍不自动发布题目。正式发布仍需独立的题目内容审核、参考程序验证和发布授权流程。
+
+部署配置：
+
+- API 环境变量 `TEST_PACKAGE_STORAGE_ROOT` 必须指向 Web 根目录之外的私有目录。
+- Docker Compose 使用独立的 `test_packages_data` 持久卷，容器内目录为 `/var/lib/hanbowei/test-packages`。
+- 该卷必须纳入备份、恢复演练、容量监控和访问审计；不得通过静态文件服务或学生 API 暴露。
