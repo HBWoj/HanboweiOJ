@@ -87,6 +87,13 @@ class TestPackageReviewResponse(BaseModel):
     created_at: datetime
 
 
+class ProblemVersionWorkflowResponse(BaseModel):
+    problem_id: UUID
+    version_id: UUID
+    problem_status: str
+    version_status: str
+
+
 class ProblemSummary(BaseModel):
     id: UUID
     slug: str
@@ -489,4 +496,121 @@ def review_test_package(
         reviewer_id=review.reviewer_id,
         decision=review.decision,
         created_at=review.created_at,
+    )
+
+
+def _latest_test_package_review(
+    db: Session,
+    package_id: UUID,
+) -> TestPackageReview | None:
+    return db.scalar(
+        select(TestPackageReview)
+        .where(TestPackageReview.test_package_id == package_id)
+        .order_by(desc(TestPackageReview.created_at), desc(TestPackageReview.id))
+        .limit(1)
+    )
+
+
+@router.post(
+    "/{slug}/versions/{version_id}/submit-review",
+    response_model=ProblemVersionWorkflowResponse,
+)
+def submit_problem_version_for_review(
+    slug: str,
+    version_id: UUID,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> ProblemVersionWorkflowResponse:
+    """Submit a draft version only after its test package has independent approval."""
+    _require_origin_and_csrf(request)
+    problem = db.scalar(select(Problem).where(Problem.slug == slug))
+    if problem is None or (actor.role != "admin" and problem.owner_id != actor.id):
+        raise HTTPException(status_code=404, detail="Problem not found.")
+    version = db.get(ProblemVersion, version_id)
+    if version is None or version.problem_id != problem.id:
+        raise HTTPException(status_code=404, detail="Problem version not found.")
+    if version.status != "draft":
+        raise HTTPException(status_code=409, detail="Only draft versions can enter review.")
+
+    package = db.scalar(
+        select(TestPackage).where(TestPackage.problem_version_id == version.id)
+    )
+    if package is None or package.status != "verified" or package.review_status != "approved":
+        raise HTTPException(
+            status_code=409,
+            detail="A verified and independently approved test package is required.",
+        )
+    latest_review = _latest_test_package_review(db, package.id)
+    if (
+        latest_review is None
+        or latest_review.decision != "approved"
+        or latest_review.reviewer_id == problem.owner_id
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="The latest independent test-package review must be approved.",
+        )
+
+    version.status = "review"
+    if problem.status != "published":
+        problem.status = "review"
+    db.commit()
+    return ProblemVersionWorkflowResponse(
+        problem_id=problem.id,
+        version_id=version.id,
+        problem_status=problem.status,
+        version_status=version.status,
+    )
+
+
+@router.post(
+    "/{slug}/versions/{version_id}/publish",
+    response_model=ProblemVersionWorkflowResponse,
+)
+def publish_problem_version(
+    slug: str,
+    version_id: UUID,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin"))],
+) -> ProblemVersionWorkflowResponse:
+    """Publish a reviewed version only after an independent test-package approval."""
+    _require_origin_and_csrf(request)
+    problem = db.scalar(select(Problem).where(Problem.slug == slug))
+    if problem is None:
+        raise HTTPException(status_code=404, detail="Problem not found.")
+    version = db.get(ProblemVersion, version_id)
+    if version is None or version.problem_id != problem.id:
+        raise HTTPException(status_code=404, detail="Problem version not found.")
+    if version.status != "review":
+        raise HTTPException(status_code=409, detail="Only reviewed versions can be published.")
+
+    package = db.scalar(
+        select(TestPackage).where(TestPackage.problem_version_id == version.id)
+    )
+    if package is None or package.status != "verified" or package.review_status != "approved":
+        raise HTTPException(
+            status_code=409,
+            detail="A verified and approved test package is required before publication.",
+        )
+    latest_review = _latest_test_package_review(db, package.id)
+    if (
+        latest_review is None
+        or latest_review.decision != "approved"
+        or latest_review.reviewer_id == problem.owner_id
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="An independent approval record is required before publication.",
+        )
+
+    version.status = "published"
+    problem.status = "published"
+    db.commit()
+    return ProblemVersionWorkflowResponse(
+        problem_id=problem.id,
+        version_id=version.id,
+        problem_status=problem.status,
+        version_status=version.status,
     )
