@@ -7,6 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["postgres_data:/var/lib/postgresql/data"]
+    networks: [default, judge_control]
     healthcheck:
       test: ["CMD-SHELL","pg_isready -U ${POSTGRES_USER:-hanbowei} -d ${POSTGRES_DB:-hanbowei}"]
       interval: 5s
@@ -21,12 +22,15 @@ services:
       timeout: 3s
       retries: 10
   api:
+    image: hanbowei-oj-api:local
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hanbowei}:${POSTGRES_PASSWORD:-local_dev_only}@db:5432/${POSTGRES_DB:-hanbowei}
       REDIS_URL: redis://redis:6379/0
       CSRF_SECRET: ${CSRF_SECRET:?Set CSRF_SECRET in .env}
       RATE_LIMIT_SECRET: ${RATE_LIMIT_SECRET:?Set RATE_LIMIT_SECRET in .env}
+      TEST_PACKAGE_STORAGE_ROOT: /var/lib/hanbowei/test-packages
+      ALLOW_PROBLEM_PUBLICATION: ${ALLOW_PROBLEM_PUBLICATION:-false}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       SESSION_COOKIE_SAMESITE: ${SESSION_COOKIE_SAMESITE:-lax}
@@ -34,17 +38,80 @@ services:
       LOGIN_USERNAME_LIMIT: ${LOGIN_USERNAME_LIMIT:-5}
       LOGIN_IP_LIMIT: ${LOGIN_IP_LIMIT:-20}
       LOGIN_RATE_WINDOW_SECONDS: ${LOGIN_RATE_WINDOW_SECONDS:-300}
+      SUBMISSION_USER_LIMIT: ${SUBMISSION_USER_LIMIT:-10}
+      SUBMISSION_RATE_WINDOW_SECONDS: ${SUBMISSION_RATE_WINDOW_SECONDS:-60}
+    volumes: ["test_packages_data:/var/lib/hanbowei/test-packages"]
     ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
+  judge-worker:
+    profiles: ["judge-worker"]
+    image: hanbowei-oj-api:local
+    build: ./backend
+    command: ["python", "-m", "app.judge_worker_main"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      JUDGE_WORKER_DATABASE_URL: ${JUDGE_WORKER_DATABASE_URL:-}
+      APP_DATABASE_USERNAME: ${POSTGRES_USER:-hanbowei}
+      TEST_PACKAGE_STORAGE_ROOT: /var/lib/hanbowei/test-packages
+      RUNNER_BASE_URL: ${RUNNER_BASE_URL:-}
+      RUNNER_SHARED_SECRET: ${RUNNER_SHARED_SECRET:-}
+      JUDGE_WORKER_IDLE_POLL_SECONDS: ${JUDGE_WORKER_IDLE_POLL_SECONDS:-1}
+      JUDGE_WORKER_MAX_ATTEMPTS: ${JUDGE_WORKER_MAX_ATTEMPTS:-3}
+      JUDGE_WORKER_RETRY_DELAY_SECONDS: ${JUDGE_WORKER_RETRY_DELAY_SECONDS:-15}
+      RUNNER_POLL_INTERVAL_SECONDS: ${RUNNER_POLL_INTERVAL_SECONDS:-1}
+      RUNNER_MAX_WAIT_SECONDS: ${RUNNER_MAX_WAIT_SECONDS:-300}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes: ["test_packages_data:/var/lib/hanbowei/test-packages:ro"]
+    networks: [judge_control]
+    depends_on:
+      db: {condition: service_healthy}
+      api: {condition: service_healthy}
   web:
+    image: hanbowei-oj-web:local
     build:
       context: ./frontend
       args:
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
     environment: {NODE_ENV: production}
     ports: ["127.0.0.1:3000:3000"]
-    depends_on: [api]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      api: {condition: service_healthy}
 volumes:
   postgres_data:
+  test_packages_data:
+
+networks:
+  judge_control:
+    driver: bridge

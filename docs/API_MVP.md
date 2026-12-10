@@ -1,0 +1,81 @@
+# MVP API Surface
+
+All endpoints are under `/api/v1`. Authentication and role checks use the existing server-side session system. State-changing browser requests must satisfy the existing Origin/CSRF checks.
+
+## Problems
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/problems` | Teacher/Admin | Create a draft problem and version 1 |
+| GET | `/problems` | Authenticated | List published problems; teachers also see their drafts; admins see all |
+| GET | `/problems/{slug}` | Authenticated | Read the latest visible version |
+| POST | `/problems/{slug}/versions` | Owner Teacher/Admin | Create a new immutable draft revision |
+
+Problem publishing is deliberately unavailable until a restricted test-package verifier and independent review process are implemented.
+Problem creation and revisions accept only unique knowledge-point IDs present in the current NOI curriculum catalog; unknown or duplicate IDs are rejected before persistence.
+
+## Classrooms and assignments
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/teacher/classrooms` | Teacher/Admin | Create a classroom |
+| GET | `/classrooms` | Authenticated | List owned or joined active classrooms |
+| POST | `/teacher/classrooms/{id}/students` | Owning Teacher/Admin | Add or reactivate a student membership |
+| POST | `/teacher/classrooms/{id}/assignments` | Owning Teacher/Admin | Publish an assignment using a published problem version |
+| GET | `/assignments` | Authenticated | List assignments visible to the actor, including scheduled future assignments for active students |
+| GET | `/teacher/classrooms/{classroom_id}/assignments/{assignment_id}/progress` | Owning Teacher/Admin | Read student-level progress summaries without source code |
+
+Students can see published assignments, including those scheduled to open later, while they are active members of the class. The submission API rejects attempts made before the configured opening time or after the deadline. Teachers can read an assignment progress report only for classrooms they own; it lists active students, submission counts, latest verdict, best completed score, pending state and system-error count without exposing source code.
+
+## Contests
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/contests` | Teacher/Admin | Create a draft contest |
+| POST | `/contests/{id}/problems` | Contest Owner/Admin | Add a published problem version and scoring configuration |
+| POST | `/contests/{id}/schedule` | Contest Owner/Admin | Schedule a draft with at least one problem |
+| GET | `/contests` | Authenticated | List public contests, owned contests and private contests the student was invited to |
+| POST | `/contests/{id}/register` | Student | Register for a public scheduled contest |
+| POST | `/contests/{id}/participants` | Contest Owner/Admin | Invite a student to a private contest |
+| POST | `/contests/{id}/classrooms` | Contest Owner/Admin | Invite all active students from an owned classroom |
+
+Bulk invitation is idempotent: withdrawn students may be re-registered, already registered students remain unchanged, and disqualified students are never silently reinstated. The response reports newly invited, already registered and disqualified counts.
+| GET | `/contests/{id}/participants` | Contest Owner/Admin | List contest participants |
+| GET | `/contests/{id}/problems` | Owner or registered participant | Read contest statements; participants only after start |
+| GET | `/contests/{id}/leaderboard` | Owner or registered participant | Read OI, ACM/ICPC or custom standings, including per-problem breakdown |
+
+Scoring supports OI best-score aggregation and partial scores, ACM/ICPC solved-count and penalty ordering, and custom ordered ranking fields. Contest statements and participant visibility are access-controlled. Public drafts are visible only to their owners/admins; other teachers see public contests only after scheduling. Standings include only currently registered participants, excluding withdrawn and disqualified accounts. Participant standings respect the configured freeze window; owners/admins can inspect the full scoreboard.
+
+## Learning profile
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/learning/profile` | Student | Read evidence-based learning signals from the student's own completed verdicts |
+
+The profile aggregates accepted and student-visible failed verdicts by the immutable problem-version knowledge-point mapping. Queued/running submissions and system errors are reported separately and are not counted as student mistakes. A review signal requires at least three completed attempts; it is a prompt to review, not a diagnosis of the student's ability. The API analyzes the latest 500 submissions and indicates when that limit is reached. It never exposes source code or hidden test data in this summary.
+
+## Submissions
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/submissions` | Student | Save a C++17 source snapshot and atomically create a pending judge job |
+| GET | `/submissions` | Authenticated | List the actor's submissions or teaching-context submissions |
+| GET | `/submissions/{id}` | Owner, relevant Teacher or Admin | Read a submission, source snapshot and safe per-test result metadata |
+
+Submission creation returns HTTP 202 with a queued status. The API stores code and an outbox record in one database transaction. It does not compile or execute the code. Until an isolated Runner and worker deployment exist, jobs remain queued.
+
+Per-test detail may include test index, verdict, score, time/memory use and approved public diagnostics. It never includes hidden test inputs, expected outputs or private test-package storage references.
+
+## Security notes
+
+- Student-facing problem APIs expose public statements and samples, never hidden test files or expected outputs.
+- Submission APIs do not expose queue internals or hidden judge data.
+- Contest statements are unavailable to participants before contest start.
+- Teacher access is constrained by classroom ownership or contest ownership.
+- Student submissions are rate-limited per account through Redis; Redis failures fail closed rather than silently bypassing the limit.
+- A production release requires a separately isolated Runner, private test storage, operational monitoring and security/load testing.
+
+
+## Request size limits
+
+- The API rejects HTTP request bodies larger than 1 MiB before JSON parsing. The limit is enforced against both declared Content-Length and streamed body bytes; C++ source code also retains its stricter 64 KiB UTF-8 byte limit.

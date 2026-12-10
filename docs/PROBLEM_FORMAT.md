@@ -14,6 +14,7 @@
 - time_limit_ms / memory_limit_mb。
 - language_policy：允许语言与编译标准。
 - knowledge_point_ids：关联知识点。
+- knowledge_point_ids 必须使用系统 NOI 知识体系中的稳定 ID；未知 ID 和重复 ID 会被 API 拒绝，避免学习统计产生错误归因。
 - level、difficulty、tags。
 - source：原创、经授权改编或公开来源信息。
 - version、status、reviewer。
@@ -77,3 +78,101 @@
 
 ## 6. 版权原则
 优先原创题目。对外部题目只在获得授权或适用许可后导入，并保留来源、许可和修改记录。不得批量复制其他 OJ 的题面、测试数据、题解或隐藏用例。
+
+
+## 3.1 当前机器可验证的 ZIP 清单格式（schema 1）
+
+当前新增的纯校验模块接受以下严格 JSON 结构，文件名固定为压缩包根目录下的 `manifest.json`：
+
+```json
+{
+  "schema_version": 1,
+  "problem_version_id": "不可变题目版本 UUID",
+  "tests": [
+    {
+      "index": 1,
+      "input": "tests/1.in",
+      "answer": "tests/1.out",
+      "score": 100
+    }
+  ]
+}
+```
+
+约束：
+
+- 只允许上述字段，不接受未知字段或重复 JSON 键。
+- `problem_version_id` 必须与待验证的不可变题目版本完全一致。
+- 测试点从 1 开始连续编号，索引不得重复；分数必须是非负整数。
+- 文件路径必须是规范化的相对 POSIX 路径，不允许绝对路径、反斜杠、空路径段或 `..`。
+- 压缩包中的普通文件必须与清单引用的输入、答案文件完全一致；不允许额外文件。
+- 输入和答案文件必须是非空普通文件；符号链接、硬链接及其他特殊文件均拒绝。
+- 当前校验边界：压缩包最大 64 MiB、解压后最大 256 MiB、最多 2,000 个 ZIP 条目、单文件最大 16 MiB、清单最大 1 MiB、单文件压缩比最大 100:1。
+- 调用方必须提供从可信来源取得的预期 SHA-256；校验器不接受压缩包自带摘要作为信任依据。
+
+`backend/app/test_package_manifest.py` 只校验内存中的压缩包字节和清单，不负责上传、对象存储、数据库状态变更或题目发布。只有可信存储适配器、独立审核流程和发布授权完成后，才可以将验证结果用于发布决策。该模块不构成 Runner 或沙箱，也不会执行学生代码。
+
+
+## 3.2 私有文件系统存储适配器（首版）
+
+`backend/app/test_package_storage.py` 提供 POSIX 文件系统适配器，供后续题目数据导入服务调用：
+
+- 存储根目录必须由管理员配置，并放在 Web 静态目录之外；服务进程只获得该目录所需的最小权限。
+- 存储键由 SHA-256 摘要生成，格式为 `sha256/{摘要前两位}/{完整摘要}.zip`，不接受客户端指定的文件路径。
+- 写入前重新计算摘要；临时文件使用独占创建和仅所有者可读写权限，完成写入后执行 fsync，再以硬链接方式发布不可变对象。
+- 目录和文件打开时拒绝跟随符号链接；读取时检查普通文件类型、大小和内容摘要。
+- 相同内容重复写入是幂等操作；同一摘要键对应的既有对象若校验失败则拒绝覆盖。
+- 当前适配器限制单包最大 64 MiB，要求 POSIX 环境。Windows 开发环境应通过 Linux 容器运行该适配器。
+
+该适配器只负责私有字节存储，不负责身份鉴权、上传 API、对象生命周期策略、数据库事务、题目审核或发布。部署前还必须验证挂载卷权限、备份恢复、磁盘配额和运维监控。正式上线可在保持同一存储接口契约的前提下替换为私有对象存储实现。
+
+
+## 3.3 上传与独立审核 API
+
+教师（仅限题目所有者）或管理员可将 ZIP 原始字节上传到指定题目版本：
+
+- `PUT /api/v1/problems/{slug}/versions/{version_id}/test-package`
+- `Content-Type: application/zip`（也接受 `application/octet-stream`）。
+- 必须提供 `X-Content-SHA256`，值为上传字节的 64 位小写 SHA-256。
+- 单包最大 64 MiB；请求体中间件仅对该上传路径放宽上限，其他 API 仍保持 1 MiB 限制。
+- 服务器先验证摘要、ZIP 清单和题目版本绑定，再写入私有存储并保存数据库元数据。
+- 每个题目版本当前只允许绑定一个测试包；重复上传返回冲突，不静默覆盖。
+- 上传成功仅表示数据包结构和完整性校验通过，`status=verified`、`review_status=pending`，不代表题目已经可以发布。
+
+独立审核接口：
+
+- `POST /api/v1/problems/{slug}/versions/{version_id}/test-package/reviews`
+- 请求字段：`decision` 为 `approved` 或 `rejected`，`notes` 为可选审核说明。
+- 仅管理员或教师可以审核；题目作者不能审核自己负责的题目。
+- 每次审核都追加一条 `test_package_reviews` 审计记录，当前审核结论写入 `test_packages.review_status`。
+- 审核通过仍不自动发布题目。正式发布仍需独立的题目内容审核、参考程序验证和发布授权流程。
+
+部署配置：
+
+- API 环境变量 `TEST_PACKAGE_STORAGE_ROOT` 必须指向 Web 根目录之外的私有目录。
+- Docker Compose 使用独立的 `test_packages_data` 持久卷，容器内目录为 `/var/lib/hanbowei/test-packages`。
+- 该卷必须纳入备份、恢复演练、容量监控和访问审计；不得通过静态文件服务或学生 API 暴露。
+
+
+## 3.4 题目版本审核与发布门禁
+
+在测试包独立审核通过后，题目作者可提交版本审核：
+
+- `POST /api/v1/problems/{slug}/versions/{version_id}/submit-review`
+- 仅题目所有者或管理员可操作。
+- 版本必须处于 draft 状态，且绑定的测试包完整性验证通过、审核状态为 approved。
+- 必须存在由非题目作者完成的 approved 审核记录。
+- 首次发布前，题目和版本进入 review 状态；已有公开版本时，旧版本继续保持可访问。
+
+最终发布：
+
+- `POST /api/v1/problems/{slug}/versions/{version_id}/publish`
+- 仅管理员可操作。
+- 版本必须处于 review 状态，测试包必须仍为 verified 且 approved。
+- 缺少独立审核记录、题目作者身份无法确认、审核结论已驳回时，均拒绝发布。
+- 发布后将指定版本设为 published，并开放学生端读取。
+
+已发布或已归档的版本不能再上传或修改测试包，也不能重新走该版本的审核流程。需要修正时，应创建新的题目版本，重新上传和审核测试数据。
+
+
+发布接口还有一个独立的部署开关：`ALLOW_PROBLEM_PUBLICATION` 默认为 `false`。只有在生产隔离 Runner、结果校验和安全发布门禁全部完成并通过独立审查后，才允许运维人员显式启用。当前完成题目数据上传与审核，不代表可以在普通 API 容器中执行学生程序。
