@@ -37,6 +37,7 @@ def make_task():
     return JudgeTask(
         job_id=uuid4(),
         submission_id=uuid4(),
+        claim_token=uuid4(),
         source_code="int main() {}",
         language="cpp17",
         time_limit_ms=1000,
