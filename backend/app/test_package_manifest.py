@@ -222,9 +222,7 @@ def validate_test_package_archive(
         for test in manifest.tests:
             expected_files.add(test.input_path.casefold())
             expected_files.add(test.answer_path.casefold())
-        actual_files = {
-            name for name, entry in by_name.items() if not entry.is_dir()
-        }
+        actual_files = {name for name, entry in by_name.items() if not entry.is_dir()}
         if actual_files != expected_files:
             raise ValueError("archive files do not exactly match the manifest")
 
