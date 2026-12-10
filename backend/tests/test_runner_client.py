@@ -8,18 +8,21 @@ import pytest
 
 from app.judge_worker import JudgeTask, LeaseLostError, RunnerExecutionError
 from app.runner_client import HTTPRunner
-from app.test_package_manifest import TestCaseFile, TestPackageManifest
+from app.test_package_manifest import (
+    TestCaseFile as ManifestTestCaseFile,
+    TestPackageManifest as VerifiedManifest,
+)
 from app.test_package_service import VerifiedTestPackage
 
 
 def make_task():
     version_id = uuid4()
     archive = b"opaque-test-package-bytes"
-    manifest = TestPackageManifest(
+    manifest = VerifiedManifest(
         schema_version=1,
         problem_version_id=version_id,
         tests=(
-            TestCaseFile(
+            ManifestTestCaseFile(
                 index=1,
                 input_path="tests/1.in",
                 answer_path="tests/1.out",
