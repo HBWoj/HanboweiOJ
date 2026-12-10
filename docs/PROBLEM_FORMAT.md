@@ -152,3 +152,24 @@
 - API 环境变量 `TEST_PACKAGE_STORAGE_ROOT` 必须指向 Web 根目录之外的私有目录。
 - Docker Compose 使用独立的 `test_packages_data` 持久卷，容器内目录为 `/var/lib/hanbowei/test-packages`。
 - 该卷必须纳入备份、恢复演练、容量监控和访问审计；不得通过静态文件服务或学生 API 暴露。
+
+
+## 3.4 题目版本审核与发布门禁
+
+在测试包独立审核通过后，题目作者可提交版本审核：
+
+- `POST /api/v1/problems/{slug}/versions/{version_id}/submit-review`
+- 仅题目所有者或管理员可操作。
+- 版本必须处于 draft 状态，且绑定的测试包完整性验证通过、审核状态为 approved。
+- 必须存在由非题目作者完成的 approved 审核记录。
+- 首次发布前，题目和版本进入 review 状态；已有公开版本时，旧版本继续保持可访问。
+
+最终发布：
+
+- `POST /api/v1/problems/{slug}/versions/{version_id}/publish`
+- 仅管理员可操作。
+- 版本必须处于 review 状态，测试包必须仍为 verified 且 approved。
+- 缺少独立审核记录、题目作者身份无法确认、审核结论已驳回时，均拒绝发布。
+- 发布后将指定版本设为 published，并开放学生端读取。
+
+已发布或已归档的版本不能再上传或修改测试包，也不能重新走该版本的审核流程。需要修正时，应创建新的题目版本，重新上传和审核测试数据。
