@@ -18,7 +18,8 @@
 
 - 本目录目前不包含可执行 Runner。
 - 没有启用真实的学生代码编译或运行。
-- Worker 进程入口和可选 Compose profile 已实现，但默认不启动；必须显式配置外部 HTTPS Runner 地址和至少 32 字节共享密钥。
+- Worker 进程入口和可选 Compose profile 已实现，但默认不启动；必须显式配置外部 HTTPS Runner 地址、至少 32 字节共享密钥和独立最小权限数据库角色。
+- 收到 SIGTERM/SIGINT 后，Worker 会请求 Runner 取消当前执行，并在仍持有租约时释放任务以便重试；若租约已被其他 Worker 接管，则不会改写其状态。
 - 没有随本仓库交付的 Runner 服务或隔离执行节点。
 - 没有云对象存储或共享存储适配器；当前仅提供 POSIX 文件系统存储。
 

@@ -177,7 +177,17 @@ def process_one_judge_job(
             )
             session.commit()
     except LeaseLostError:
-        # The newer lease holder owns the job. Never overwrite its state.
+        # Release only if this token is still current. A newer lease holder is untouched.
+        with session_factory() as session:
+            fail_judge_job(
+                session,
+                claim.job_id,
+                claim.claim_token,
+                error="Worker lease was lost or shutdown was requested.",
+                max_attempts=max_attempts,
+                retry_delay_seconds=retry_delay_seconds,
+            )
+            session.commit()
         return True
     except Exception:  # noqa: BLE001 - release or recover the lease after any Runner failure.
         # Do not leak compiler output, paths, tokens, or exception text to the queue.

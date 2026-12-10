@@ -19,7 +19,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.judge_worker import Runner, process_one_judge_job
+from app.judge_worker import LeaseLostError, Runner, process_one_judge_job
 from app.runner_client import HTTPRunner
 from app.test_package_storage import FilesystemTestPackageStorage
 
@@ -69,6 +69,23 @@ def _float_environment(name: str, default: float, *, minimum: float) -> float:
     return value
 
 
+class _StopAwareRunner:
+    """Propagate worker shutdown into Runner polling and cancellation."""
+
+    def __init__(self, runner: Runner, should_stop: Callable[[], bool]) -> None:
+        self.runner = runner
+        self.should_stop = should_stop
+
+    def judge(self, task, *, heartbeat):
+        if self.should_stop():
+            raise LeaseLostError("worker shutdown requested")
+
+        def guarded_heartbeat(stage):
+            return not self.should_stop() and heartbeat(stage)
+
+        return self.runner.judge(task, heartbeat=guarded_heartbeat)
+
+
 def run_worker_loop(
     session_factory: Callable[[], Session],
     storage: FilesystemTestPackageStorage,
@@ -81,12 +98,13 @@ def run_worker_loop(
     retry_delay_seconds: int = 15,
 ) -> None:
     """Poll the durable queue until a shutdown signal is received."""
+    stop_aware_runner = _StopAwareRunner(runner, should_stop)
     while not should_stop():
         try:
             processed = process_one_judge_job(
                 session_factory,
                 storage,
-                runner,
+                stop_aware_runner,
                 max_attempts=max_attempts,
                 retry_delay_seconds=retry_delay_seconds,
             )
