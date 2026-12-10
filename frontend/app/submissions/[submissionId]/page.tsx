@@ -112,7 +112,7 @@ export default function SubmissionDetailPage() {
       void loadSubmission();
     }, 10_000);
     return () => window.clearTimeout(timer);
-  }, [isPending, loadSubmission, submission?.status]);
+  }, [isPending, loadSubmission, submission]);
 
   return (
     <main className="dashboardShell">
