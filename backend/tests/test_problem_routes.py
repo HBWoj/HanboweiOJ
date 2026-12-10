@@ -398,6 +398,7 @@ def test_problem_publication_requires_independent_package_approval(tmp_path, mon
     from app.domain_models import TestPackage, TestPackageReview
 
     monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    monkeypatch.setenv("ALLOW_PROBLEM_PUBLICATION", "true")
     engine, db, owner, client = setup_client("teacher", "publicationowner")
     try:
         created = client.post("/api/v1/problems", json=payload("publication-gate-problem"))
@@ -505,5 +506,29 @@ def test_rejected_latest_package_review_blocks_submission_for_publication(monkey
         )
         assert response.status_code == 409
         assert db.get(ProblemVersion, version.id).status == "draft"
+    finally:
+        cleanup(engine, db)
+
+
+def test_problem_publication_is_disabled_until_runner_release_gates_pass(monkeypatch):
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    monkeypatch.delenv("ALLOW_PROBLEM_PUBLICATION", raising=False)
+    engine, db, _admin, client = setup_client("admin", "publicationdisabledadmin")
+    try:
+        created = client.post("/api/v1/problems", json=payload("publication-disabled-problem"))
+        assert created.status_code == 201
+        problem = db.scalar(
+            select(Problem).where(Problem.slug == "publication-disabled-problem")
+        )
+        version = db.scalar(select(ProblemVersion).where(ProblemVersion.problem_id == problem.id))
+        problem.status = "review"
+        version.status = "review"
+        db.commit()
+
+        response = client.post(
+            f"/api/v1/problems/{problem.slug}/versions/{version.id}/publish"
+        )
+        assert response.status_code == 503
+        assert "isolated Runner" in response.json()["detail"]
     finally:
         cleanup(engine, db)
