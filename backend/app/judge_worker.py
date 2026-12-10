@@ -13,9 +13,10 @@ from typing import Literal, Protocol
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.domain_models import JudgeJob, ProblemVersion, Submission, TestPackage
+from app.domain_models import ProblemVersion, Submission, TestPackage
 from app.judge_queue import (
     ClaimedJudgeJob,
     JudgeResult,
@@ -59,6 +60,10 @@ class Runner(Protocol):
 
 class LeaseLostError(RuntimeError):
     """Raised when the current worker no longer owns its job lease."""
+
+
+class RunnerExecutionError(RuntimeError):
+    """Expected operational failure reported by the isolated Runner adapter."""
 
 
 def _load_task(
@@ -123,7 +128,7 @@ def process_one_judge_job(
     try:
         with session_factory() as session:
             task = _load_task(session, claim, storage)
-    except Exception:
+    except (OSError, RuntimeError, ValueError, SQLAlchemyError):
         with session_factory() as session:
             fail_judge_job(
                 session,
@@ -164,7 +169,7 @@ def process_one_judge_job(
             raise LeaseLostError("judge job lease is no longer current")
         result = runner.judge(task, heartbeat=heartbeat)
         if not isinstance(result, JudgeResult):
-            raise ValueError("Runner returned an invalid result type")
+            raise TypeError("Runner returned an invalid result type")
         with session_factory() as session:
             apply_judge_result(
                 session,
@@ -176,7 +181,7 @@ def process_one_judge_job(
     except LeaseLostError:
         # The newer lease holder owns the job. Never overwrite its state.
         return True
-    except Exception:
+    except (OSError, RuntimeError, ValueError, TypeError, TimeoutError, SQLAlchemyError):
         with session_factory() as session:
             fail_judge_job(
                 session,
