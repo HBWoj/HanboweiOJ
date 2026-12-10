@@ -305,3 +305,43 @@ def test_stale_worker_cannot_persist_result_after_lease_changes():
     finally:
         session.close()
         engine.dispose()
+
+
+class InconsistentRunner:
+    def judge(self, task, *, heartbeat):
+        assert heartbeat("judging")
+        return JudgeResult(
+            status="accepted",
+            score=100,
+            time_used_ms=1,
+            memory_used_kb=1024,
+            test_results=(
+                JudgeTestCaseResult(
+                    test_index=1,
+                    status="accepted",
+                    score=99,
+                    time_used_ms=1,
+                    memory_used_kb=1024,
+                ),
+            ),
+        )
+
+
+def test_worker_rejects_runner_score_inconsistent_with_test_manifest():
+    engine, session, submission_id, job_id, archive = setup_worker_database()
+    try:
+        assert process_one_judge_job(
+            lambda: Session(engine),
+            MemoryStorage(archive),
+            InconsistentRunner(),
+        )
+        saved_submission = session.get(Submission, submission_id)
+        saved_job = session.get(JudgeJob, job_id)
+        assert saved_submission.status == "judging"
+        assert saved_submission.score == 0
+        assert saved_job.status == "pending"
+        assert saved_job.claim_token is None
+        assert saved_job.last_error == "Isolated Runner failed to complete the judge task."
+    finally:
+        session.close()
+        engine.dispose()
