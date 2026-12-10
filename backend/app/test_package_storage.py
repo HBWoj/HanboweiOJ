@@ -43,7 +43,9 @@ class FilesystemTestPackageStorage:
 
     def _open_root(self) -> int:
         flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-        return os.open(self.root, flags)
+        directory_fd = os.open(self.root, flags)
+        os.fchmod(directory_fd, 0o700)
+        return directory_fd
 
     @staticmethod
     def _open_child_directory(parent_fd: int, name: str) -> int:
@@ -52,7 +54,9 @@ class FilesystemTestPackageStorage:
             os.mkdir(name, mode=0o700, dir_fd=parent_fd)
         except FileExistsError:
             pass
-        return os.open(name, flags, dir_fd=parent_fd)
+        directory_fd = os.open(name, flags, dir_fd=parent_fd)
+        os.fchmod(directory_fd, 0o700)
+        return directory_fd
 
     def _open_digest_directory(self, digest: str) -> int:
         root_fd = self._open_root()
@@ -71,8 +75,13 @@ class FilesystemTestPackageStorage:
         file_fd = os.open(name, flags, dir_fd=directory_fd)
         try:
             info = os.fstat(file_fd)
-            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_STORED_PACKAGE_BYTES:
-                raise ValueError("stored test package is not a valid regular file")
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_size > MAX_STORED_PACKAGE_BYTES
+                or stat.S_IMODE(info.st_mode) & 0o077
+                or info.st_nlink != 1
+            ):
+                raise ValueError("stored test package is not a private regular file")
             chunks: list[bytes] = []
             remaining = info.st_size
             while remaining:
