@@ -21,6 +21,9 @@ def test_storage_round_trip_uses_canonical_content_addressed_key(tmp_path):
     assert storage.get(key, expected_sha256=checksum) == payload
     stored = tmp_path / "private" / "sha256" / checksum[:2] / f"{checksum}.zip"
     assert stored.stat().st_mode & 0o777 == 0o600
+    assert (tmp_path / "private").stat().st_mode & 0o777 == 0o700
+    assert (tmp_path / "private" / "sha256").stat().st_mode & 0o777 == 0o700
+    assert (tmp_path / "private" / "sha256" / checksum[:2]).stat().st_mode & 0o777 == 0o700
 
 
 def test_put_rejects_digest_mismatch(tmp_path):
