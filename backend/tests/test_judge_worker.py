@@ -256,3 +256,53 @@ def test_unexpected_runner_exception_releases_lease_without_leaking_details():
     finally:
         session.close()
         engine.dispose()
+
+
+class StaleLeaseRunner:
+    def __init__(self, engine, job_id):
+        self.engine = engine
+        self.job_id = job_id
+        self.new_token = uuid4()
+
+    def judge(self, task, *, heartbeat):
+        assert heartbeat("judging")
+        with Session(self.engine) as session:
+            job = session.get(JudgeJob, self.job_id)
+            job.claim_token = self.new_token
+            job.locked_at = datetime.now(UTC)
+            session.commit()
+        return JudgeResult(
+            status="accepted",
+            score=100,
+            time_used_ms=1,
+            memory_used_kb=1024,
+            test_results=(
+                JudgeTestCaseResult(
+                    test_index=1,
+                    status="accepted",
+                    score=100,
+                    time_used_ms=1,
+                    memory_used_kb=1024,
+                ),
+            ),
+        )
+
+
+def test_stale_worker_cannot_persist_result_after_lease_changes():
+    engine, session, submission_id, job_id, archive = setup_worker_database()
+    try:
+        runner = StaleLeaseRunner(engine, job_id)
+        assert process_one_judge_job(
+            lambda: Session(engine),
+            MemoryStorage(archive),
+            runner,
+        )
+        saved_submission = session.get(Submission, submission_id)
+        saved_job = session.get(JudgeJob, job_id)
+        assert saved_submission.status == "judging"
+        assert saved_submission.score is None
+        assert saved_job.status == "claimed"
+        assert saved_job.claim_token == runner.new_token
+    finally:
+        session.close()
+        engine.dispose()
