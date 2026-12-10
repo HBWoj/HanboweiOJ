@@ -179,7 +179,7 @@ def process_one_judge_job(
     except LeaseLostError:
         # The newer lease holder owns the job. Never overwrite its state.
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 - release or recover the lease after any Runner failure.
         # Do not leak compiler output, paths, tokens, or exception text to the queue.
         # Unexpected adapter errors must still release the lease for retry/recovery.
         with session_factory() as session:
