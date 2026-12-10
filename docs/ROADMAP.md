@@ -54,8 +54,9 @@
 ## 2026-12-10 开发检查点
 
 - 当前集成分支：`feat/mvp-integration`。
-- 当前检查提交：`47ce532b48b29a8d0ff51d43cfe7a44537ae1e43`（题库批量查询最新版本的可见性与单次版本查询回归测试）。
-- GitHub Actions CI：该提交对应的 backend、frontend、container-images 三个 Job 均已成功完成。
+- 当前检查提交：`38f45529ad9e9efe0f0170316960b4261ef63fbc`（修正学习档案在超过 500 条记录时的待评测/系统异常总数统计，并补充超出分析窗口的回归测试）。
+- 同一开发批次还为学生提交详情增加了每 10 秒自动刷新待评测状态。
+- GitHub Actions CI：提交 `38f4552` 对应的 backend、frontend、container-images 三个 Job 均已成功完成；后端测试、数据库迁移、前端审计/构建、Docker 镜像构建和完整栈健康检查全部通过。
 - 已完成的测试包与 Worker 控制面能力见 Phase 2/3；这些能力不等于生产 Runner 已上线。
 - 仍然阻断真实 C++17 评测的工作：独立 Runner 服务与沙箱监督器、服务端 HMAC 防重放验证、独立计分复核、真实执行端到端验证及独立安全评估。
 - 题目发布开关默认关闭（`ALLOW_PROBLEM_PUBLICATION=false`）；不得为了演示而绕过发布门禁或将“已入队”描述为“已运行”。
