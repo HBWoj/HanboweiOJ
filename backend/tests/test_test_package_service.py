@@ -25,9 +25,7 @@ def make_package(version_id):
     manifest = {
         "schema_version": 1,
         "problem_version_id": str(version_id),
-        "tests": [
-            {"index": 1, "input": "tests/1.in", "answer": "tests/1.out", "score": 100}
-        ],
+        "tests": [{"index": 1, "input": "tests/1.in", "answer": "tests/1.out", "score": 100}],
     }
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
