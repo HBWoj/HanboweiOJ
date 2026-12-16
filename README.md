@@ -21,6 +21,7 @@
 - [MVP API](docs/API_MVP.md)
 - [安全与隐私](docs/SAFETY_AND_PRIVACY.md)
 - [判题服务边界](judge/README.md)
+- [隔离评测 Runner 安全设计与发布门禁](docs/ISOLATED_JUDGE_RUNNER_DESIGN.md)
 - [账号与认证配置](docs/AUTHENTICATION.md)
 - [开发路线图](docs/ROADMAP.md)
 
