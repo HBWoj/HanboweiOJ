@@ -72,14 +72,9 @@ def read_learning_profile(
     db: Annotated[Session, Depends(get_db)],
 ) -> LearningProfile:
     """Summarize only the authenticated student's own completed, student-visible verdicts."""
-    total_count = (
-        db.scalar(
-            select(func.count()).select_from(Submission).where(Submission.user_id == actor.id)
-        )
-        or 0
-    )
     # Queue/system counts describe the student's complete history, not only the
-    # bounded 500-row sample used for knowledge-point analysis.
+    # bounded 500-row sample used for knowledge-point analysis. The grouped
+    # counts also provide the total, avoiding a separate full-history count.
     status_counts = dict(
         db.execute(
             select(Submission.status, func.count())
@@ -87,6 +82,7 @@ def read_learning_profile(
             .group_by(Submission.status)
         ).all()
     )
+    total_count = sum(status_counts.values())
     pending_count = sum(
         count
         for verdict, count in status_counts.items()
