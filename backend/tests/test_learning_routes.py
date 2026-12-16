@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -97,8 +97,18 @@ def cleanup(engine, db):
 def test_learning_profile_uses_only_own_terminal_student_verdicts():
     engine, db, _student, client = setup_client()
     try:
+        statements = []
+
+        def capture_statement(_connection, _cursor, statement, _parameters, _context, _many):
+            if "FROM submissions" in statement and "JOIN problem_versions" in statement:
+                statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", capture_statement)
         response = client.get("/api/v1/learning/profile")
+        event.remove(engine, "before_cursor_execute", capture_statement)
         assert response.status_code == 200
+        assert len(statements) == 1
+        assert "source_code" not in statements[0]
         payload = response.json()
 
         assert payload["total_submission_count"] == 5
