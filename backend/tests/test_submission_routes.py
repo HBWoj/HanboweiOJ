@@ -499,4 +499,3 @@ def test_submission_list_does_not_load_source_code():
         assert all("source_code" not in item for item in response.json())
     finally:
         cleanup(engine, db)
-
