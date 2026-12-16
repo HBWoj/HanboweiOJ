@@ -237,3 +237,39 @@ def test_http_runner_caps_decompressed_response_size():
             runner._request("GET", "/v1/jobs/example")
     finally:
         client.close()
+
+
+def test_http_runner_rejects_duplicate_keys_and_non_finite_response_json():
+    duplicate = httpx.Response(
+        200,
+        content=b'{"status":"queued","status":"completed"}',
+    )
+    non_finite = httpx.Response(
+        200,
+        content=b'{"status":"completed","score":NaN}',
+    )
+    with pytest.raises(RunnerExecutionError, match="invalid JSON"):
+        HTTPRunner._json_object(duplicate)
+    with pytest.raises(RunnerExecutionError, match="invalid JSON"):
+        HTTPRunner._json_object(non_finite)
+
+
+def test_http_runner_rejects_invalid_content_length_and_boolean_deadlines():
+    secret = "runner-shared-secret-that-is-at-least-32-bytes"
+    with pytest.raises(ValueError, match="finite"):
+        HTTPRunner("https://runner.example.test", secret, poll_interval_seconds=True)
+    with pytest.raises(ValueError, match="finite"):
+        HTTPRunner("https://runner.example.test", secret, max_wait_seconds=True)
+
+    client = httpx.Client(
+        base_url="https://runner.example.test",
+        transport=httpx.MockTransport(
+            lambda _request: httpx.Response(200, headers={"content-length": "-1"}, content=b"{}")
+        ),
+    )
+    runner = HTTPRunner("https://runner.example.test", secret, client=client)
+    try:
+        with pytest.raises(RunnerExecutionError, match="invalid content length"):
+            runner._request("GET", "/v1/jobs/example")
+    finally:
+        client.close()
