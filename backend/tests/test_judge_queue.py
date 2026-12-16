@@ -195,10 +195,31 @@ def test_invalid_retry_policy_is_rejected():
             fail_judge_job(
                 session,
                 job_id=uuid.uuid4(),
-                claim_token=__import__("uuid").uuid4(),
+                claim_token=uuid.uuid4(),
                 error="x",
                 max_attempts=0,
             )
+        for invalid in (True, 1.5):
+            with pytest.raises(ValueError):
+                requeue_expired_judge_jobs(session, lease_seconds=invalid)
+            with pytest.raises(ValueError):
+                requeue_expired_judge_jobs(session, max_attempts=invalid)
+            with pytest.raises(ValueError):
+                fail_judge_job(
+                    session,
+                    job_id=uuid.uuid4(),
+                    claim_token=uuid.uuid4(),
+                    error="x",
+                    max_attempts=invalid,
+                )
+            with pytest.raises(ValueError):
+                fail_judge_job(
+                    session,
+                    job_id=uuid.uuid4(),
+                    claim_token=uuid.uuid4(),
+                    error="x",
+                    retry_delay_seconds=invalid,
+                )
     engine.dispose()
 
 
