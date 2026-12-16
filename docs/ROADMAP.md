@@ -54,13 +54,14 @@
 ## 2026-12-16 开发检查点
 
 - 当前集成分支：`feat/mvp-integration`；PR #24 保持开放，尚未合并。
-- 当前检查提交：`e0216787d49b38a0752bf3a13c37ff38fc07aa3a`。
-- GitHub Actions run 1124（该提交）backend、frontend、container-images 三个 Job 全部成功：后端风格检查、自动化测试、数据库迁移；前端依赖审计、类型检查和生产构建；Docker 镜像构建、非 root 验证、完整应用栈健康检查均通过。
-- 本轮进一步修复/加强：比赛 ACM 罚时保留亚秒提交顺序；排行榜选手标识按比赛范围匿名化；超长 Content-Length 在整数解析前先做长度边界检查；比赛提交界面明确说明目前只入队、不执行；首页与 README 的能力状态和真实 Runner 缺口保持一致。
-- Worker 控制面仍然 fail closed：必须使用独立的 `hanbowei_judge_worker` PostgreSQL 角色和 HTTPS Runner；当前仓库没有生产 Runner 服务端、沙箱监督器或服务端 HMAC nonce 防重放验证。
-- 题目发布开关默认关闭（`ALLOW_PROBLEM_PUBLICATION=false`）；学生代码不执行，提交入队不等于评测完成。
-- 下一阶段优先级：独立 Runner 服务及其服务端认证/防重放、独立沙箱监督器与隔离主机验收；随后补齐错题本、薄弱知识点复习任务和教师班级学习分析。
-
+- 当前检查提交：`1331348967ebf23c48743927f23661fa5e2b8d7a`。
+- GitHub Actions run 1136（该提交）backend、frontend、container-images 三个 Job 全部成功；后端 Ruff 检查、pytest 与迁移检查，前端格式/类型/生产构建，以及 Docker Compose 配置和应用镜像构建均通过。
+- 本轮进一步修复：请求体大小限制的扩展规则精确匹配题目版本测试包上传路径，避免其他以相同后缀结尾的路径意外获得 64 MiB 上限；同步修正相关测试和 Ruff 格式问题。
+- 比赛计分输入继续严格校验整数与布尔类型；ACM 同一秒内提交顺序保留亚秒精度，排行榜公开标识按比赛范围匿名化。
+- 学习档案现显示失败结果类型的次数分布；首页和 README 明确区分提交入队与真实代码执行，避免将尚未接通的评测能力描述为已可用。
+- 提交与 JudgeJob 在同一数据库事务中创建；Worker 使用独立最小权限数据库角色、租约 token 与结果 fencing。HTTP Runner 客户端使用 HMAC 请求签名，但服务端 nonce 防重放验证仍未实现。
+- 当前仓库仍没有生产 Runner 服务端和可验收的隔离执行环境；API/Worker 不得在本机执行学生代码。题目发布开关默认关闭（`ALLOW_PROBLEM_PUBLICATION=false`）。
+- 下一阶段优先级：完成独立 Runner 服务端认证与防重放、独立沙箱监督器和隔离主机对抗测试；随后完善错题归档、薄弱知识点复习任务及教师班级学习分析。
 ## Phase 3：评测队列与结果闭环
 - [x] Submission 与 JudgeJob 在同一事务中写入，避免提交与队列消息脱节。
 - [x] 数据库任务领取、SKIP LOCKED、租约 token、heartbeat、有限重试和过期恢复。
