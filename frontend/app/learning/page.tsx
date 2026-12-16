@@ -49,6 +49,13 @@ const verdictLabels: Record<string, string> = {
   memory_limit_exceeded: "内存超限",
 };
 
+function formatErrorTypes(errorTypes: Record<string, number>) {
+  return Object.entries(errorTypes)
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .map(([status, count]) => `${verdictLabels[status] ?? status} ${count} 次`)
+    .join(" · ");
+}
+
 function reviewSignalLabel(signal: KnowledgePointProgress["review_signal"]) {
   if (signal === "needs_review") return "建议复习";
   if (signal === "steady") return "当前表现稳定";
@@ -150,6 +157,11 @@ export default function LearningProfilePage() {
                         {point.attempts} 次已完成 · {point.accepted_attempts} 次通过 · {point.failed_attempts} 次未通过
                       </span>
                       <small>观察到的未通过比例：{Math.round(point.failure_rate * 100)}%</small>
+                      {point.failed_attempts > 0 ? (
+                        <small>
+                          常见未通过类型：{formatErrorTypes(point.error_types)}
+                        </small>
+                      ) : null}
                     </div>
                   </li>
                 ))}
