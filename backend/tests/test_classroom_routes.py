@@ -496,7 +496,7 @@ def test_classroom_list_batches_active_member_counts():
                 ClassroomMembership(
                     classroom_id=first.id,
                     student_id=student_two.id,
-                    status="inactive",
+                    status="left",
                 ),
                 ClassroomMembership(
                     classroom_id=second.id,
