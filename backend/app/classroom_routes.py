@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -337,6 +337,7 @@ def list_assignments(
             ClassroomMembership.status == "active",
             Assignment.status == "published",
             Classroom.status == "active",
+            or_(Assignment.available_at.is_(None), Assignment.available_at <= func.now()),
         )
     rows = db.execute(query.order_by(Assignment.created_at.desc())).all()
     return [
