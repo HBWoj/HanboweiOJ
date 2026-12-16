@@ -115,7 +115,9 @@ class HTTPRunner:
                 content_length = response.headers.get("content-length")
                 if content_length is not None:
                     if not content_length.isascii() or not content_length.isdecimal():
-                        raise RunnerExecutionError("Runner gateway returned an invalid content length")
+                        raise RunnerExecutionError(
+                            "Runner gateway returned an invalid content length"
+                        )
                     if int(content_length) > self.MAX_RESPONSE_BYTES:
                         raise RunnerExecutionError("Runner gateway response exceeds the size limit")
                 chunks: list[bytes] = []
