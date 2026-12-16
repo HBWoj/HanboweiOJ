@@ -371,7 +371,7 @@ def test_worker_rejects_submission_or_infrastructure_failures_as_test_verdicts()
         engine, session, submission_id, job_id, archive = setup_worker_database()
         try:
             assert process_one_judge_job(
-                lambda: Session(engine),
+                lambda engine=engine: Session(engine),
                 MemoryStorage(archive),
                 InfrastructureFailureAsTestVerdictRunner(verdict),
             )
