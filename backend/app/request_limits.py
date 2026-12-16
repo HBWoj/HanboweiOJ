@@ -35,8 +35,14 @@ class RequestBodyLimitMiddleware:
         effective_limit = self.max_body_bytes
         method = scope.get("method", "GET").upper()
         path = scope.get("path", "")
-        for (limited_method, suffix), limit in self.path_limits.items():
-            if method == limited_method.upper() and path.endswith(suffix):
+        path_segments = path.strip("/").split("/") if path.strip("/") else []
+        for (limited_method, pattern), limit in self.path_limits.items():
+            pattern_segments = pattern.strip("/").split("/") if pattern.strip("/") else []
+            matches_pattern = len(path_segments) == len(pattern_segments) and all(
+                expected == "*" and bool(actual) or expected == actual
+                for actual, expected in zip(path_segments, pattern_segments, strict=True)
+            )
+            if method == limited_method.upper() and matches_pattern:
                 effective_limit = limit
                 break
 
