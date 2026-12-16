@@ -4,6 +4,7 @@ These pure functions do not access the database or execute submitted programs. T
 consume finalized judge outcomes and can be called by a transactional score updater.
 """
 
+import math
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -15,7 +16,7 @@ class ScoringSubmission:
 
     user_id: str
     problem_id: str
-    elapsed_seconds: int
+    elapsed_seconds: float
     score: int
     accepted: bool
     penalty_eligible: bool = True
@@ -23,8 +24,13 @@ class ScoringSubmission:
     def __post_init__(self) -> None:
         if not self.user_id or not self.problem_id:
             raise ValueError("user_id and problem_id are required")
-        if self.elapsed_seconds < 0:
-            raise ValueError("elapsed_seconds cannot be negative")
+        if (
+            isinstance(self.elapsed_seconds, bool)
+            or not isinstance(self.elapsed_seconds, (int, float))
+            or not math.isfinite(self.elapsed_seconds)
+            or self.elapsed_seconds < 0
+        ):
+            raise ValueError("elapsed_seconds must be a finite non-negative number")
         if self.score < 0:
             raise ValueError("score cannot be negative")
 
@@ -121,7 +127,8 @@ def calculate_acm_standings(
             if attempt.accepted:
                 solved_by_user[user_id] += 1
                 penalty_by_user[user_id] += (
-                    attempt.elapsed_seconds + wrong_before_acceptance * penalty_seconds_per_wrong
+                    int(attempt.elapsed_seconds)
+                    + wrong_before_acceptance * penalty_seconds_per_wrong
                 )
                 break
             wrong_before_acceptance += 1
