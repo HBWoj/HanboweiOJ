@@ -458,7 +458,15 @@ def contest_leaderboard(
         and _aware(contest.starts_at) <= now < _aware(contest.ends_at)
         and now >= freeze_at
     )
-    query = select(Submission).where(
+    # Leaderboards need result metadata only; never hydrate source snapshots
+    # for every terminal submission in a contest.
+    query = select(
+        Submission.user_id,
+        Submission.problem_version_id,
+        Submission.created_at,
+        Submission.score,
+        Submission.status,
+    ).where(
         Submission.contest_id == contest.id,
         Submission.user_id.in_(participant_ids),
         Submission.status.in_(_TERMINAL_SUBMISSION_STATUSES),
@@ -467,7 +475,7 @@ def contest_leaderboard(
         query = query.where(Submission.created_at < freeze_at)
 
     attempts: list[ScoringSubmission] = []
-    for submission in db.scalars(query):
+    for submission in db.execute(query):
         contest_problem_id = version_to_contest_problem.get(submission.problem_version_id)
         if contest_problem_id is None:
             continue
