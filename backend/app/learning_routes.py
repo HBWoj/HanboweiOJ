@@ -83,6 +83,9 @@ def read_learning_profile(
         ).all()
     )
     total_count = sum(status_counts.values())
+    terminal_count = sum(
+        status_counts.get(verdict, 0) for verdict in _TERMINAL_STUDENT_VERDICTS
+    )
     pending_count = sum(
         count
         for verdict, count in status_counts.items()
@@ -105,7 +108,10 @@ def read_learning_profile(
         )
         .join(ProblemVersion, Submission.problem_version_id == ProblemVersion.id)
         .join(Problem, ProblemVersion.problem_id == Problem.id)
-        .where(Submission.user_id == actor.id)
+        .where(
+            Submission.user_id == actor.id,
+            Submission.status.in_(_TERMINAL_STUDENT_VERDICTS),
+        )
         .order_by(Submission.created_at.desc(), Submission.id.desc())
         .limit(_ANALYSIS_LIMIT)
     ).all()
@@ -217,7 +223,7 @@ def read_learning_profile(
         analyzed_submission_count=analyzed_count,
         pending_submission_count=pending_count,
         system_error_count=system_error_count,
-        analysis_limit_reached=total_count > _ANALYSIS_LIMIT,
+        analysis_limit_reached=terminal_count > _ANALYSIS_LIMIT,
         knowledge_points=progress,
         recent_failures=recent_failures,
     )
