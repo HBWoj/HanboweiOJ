@@ -13,6 +13,7 @@
 - **学习档案**：学生可查看个人已完成评测记录、按 NOI 知识点聚合的表现、近期失败提交和复习提示；系统异常与待评测任务不会误计为学生错误。
 
 ## 项目文档
+- [开发交接记录（新会话优先阅读）](docs/DEVELOPMENT_HANDOFF.md)
 - [产品需求](docs/PRODUCT_REQUIREMENTS.md)
 - [技术架构](docs/ARCHITECTURE.md)
 - [课程模型](docs/CURRICULUM_MODEL.md)
