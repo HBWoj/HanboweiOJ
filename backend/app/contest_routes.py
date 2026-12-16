@@ -523,6 +523,12 @@ def contest_leaderboard(
             participant_ids={str(user_id) for user_id in participant_ids},
         )
 
+    attempts_by_user_problem: dict[tuple[str, str], list[ScoringSubmission]] = {}
+    for attempt in attempts:
+        attempts_by_user_problem.setdefault((attempt.user_id, attempt.problem_id), []).append(
+            attempt
+        )
+
     user_ids = [UUID(row.user_id) for row in standings]
     users = (
         {
@@ -537,11 +543,9 @@ def contest_leaderboard(
         per_problem: list[ProblemStandingResponse] = []
         for contest_problem in contest_problems:
             problem_id = str(contest_problem.id)
-            problem_attempts = [
-                attempt
-                for attempt in attempts
-                if attempt.user_id == row.user_id and attempt.problem_id == problem_id
-            ]
+            problem_attempts = attempts_by_user_problem.get(
+                (row.user_id, problem_id), []
+            )
             if contest.mode in {"acm", "custom"}:
                 ordered_attempts = sorted(
                     problem_attempts,
