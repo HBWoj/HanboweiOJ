@@ -106,9 +106,13 @@ def test_http_runner_authenticates_requests_and_polls_for_result():
     assert result.score == 100
     assert stages == ["compiling", "judging"]
     assert len(requests) == 4
+    nonces = [request.headers["X-Runner-Nonce"] for request in requests]
+    assert len(set(nonces)) == len(nonces)
     for request in requests:
         timestamp = request.headers["X-Runner-Timestamp"]
         nonce = request.headers["X-Runner-Nonce"]
+        assert timestamp.isascii() and timestamp.isdecimal()
+        assert len(nonce) == 32 and all(char in "0123456789abcdef" for char in nonce)
         body = request.content if request.method == "POST" else b""
         signed = b".".join(
             (
