@@ -8,6 +8,41 @@ from app.contest_scoring import (
 )
 
 
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"score": True},
+        {"score": 1.5},
+        {"accepted": 1},
+        {"penalty_eligible": 0},
+    ],
+)
+def test_scoring_submission_rejects_invalid_score_and_boolean_flags(kwargs):
+    values = {
+        "user_id": "alice",
+        "problem_id": "A",
+        "elapsed_seconds": 10,
+        "score": 0,
+        "accepted": False,
+        "penalty_eligible": True,
+    }
+    values.update(kwargs)
+    with pytest.raises(ValueError):
+        ScoringSubmission(**values)
+
+
+@pytest.mark.parametrize("maximum", [True, 1.5, 0, -1])
+def test_oi_rejects_non_positive_or_non_integer_problem_maximum(maximum):
+    with pytest.raises(ValueError):
+        calculate_oi_standings([], {"A": maximum})
+
+
+@pytest.mark.parametrize("penalty", [True, 1.5, -1])
+def test_acm_rejects_non_integer_or_negative_penalty_minutes(penalty):
+    with pytest.raises(ValueError):
+        calculate_acm_standings([], {"A"}, penalty_minutes=penalty)
+
+
 def test_oi_uses_best_attempt_per_problem_and_sums_partial_scores():
     attempts = [
         ScoringSubmission("alice", "A", 10, 40, False),
