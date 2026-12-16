@@ -132,9 +132,7 @@ def read_learning_profile(
         analyzed_count += 1
         point_ids = list(
             dict.fromkeys(
-                point_id
-                for point_id in (knowledge_point_ids or [])
-                if isinstance(point_id, str)
+                point_id for point_id in (knowledge_point_ids or []) if isinstance(point_id, str)
             )
         )
         point_titles: list[str] = []
@@ -162,9 +160,7 @@ def read_learning_profile(
             else:
                 aggregate["failed_attempts"] += 1
                 aggregate["error_types"][status] += 1
-            aggregate["latest_attempt_at"] = max(
-                aggregate["latest_attempt_at"], created_at
-            )
+            aggregate["latest_attempt_at"] = max(aggregate["latest_attempt_at"], created_at)
 
         if status in _FAILURE_VERDICTS and len(recent_failures) < _RECENT_FAILURE_LIMIT:
             recent_failures.append(
