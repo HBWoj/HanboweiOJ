@@ -147,3 +147,29 @@ def test_missing_submission_returns_false():
             "compiling",
         )
     engine.dispose()
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("score", True),
+        ("time_used_ms", False),
+        ("memory_used_kb", True),
+    ],
+)
+def test_boolean_values_are_not_accepted_as_integer_result_metrics(field, value):
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as session:
+            submission = create_submission(session)
+            with pytest.raises(ValueError):
+                transition_submission(
+                    session,
+                    submission.id,
+                    "queued",
+                    "compiling",
+                    {field: value},
+                )
+    finally:
+        engine.dispose()
