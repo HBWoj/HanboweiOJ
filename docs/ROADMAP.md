@@ -51,15 +51,15 @@
 - [x] 学生题目浏览、C++17 提交入口和提交历史。
 - [x] 私有内容寻址测试包存储、SHA-256 完整性验证、不可变题目版本绑定和独立审核/发布流程（POSIX 文件系统实现；云对象存储适配器尚未实现）。
 
-## 2026-12-10 开发检查点
+## 2026-12-16 开发检查点
 
-- 当前集成分支：`feat/mvp-integration`。
-- 当前检查提交：`38f45529ad9e9efe0f0170316960b4261ef63fbc`（修正学习档案在超过 500 条记录时的待评测/系统异常总数统计，并补充超出分析窗口的回归测试）。
-- 同一开发批次还为学生提交详情增加了每 10 秒自动刷新待评测状态。
-- GitHub Actions CI：提交 `38f4552` 对应的 backend、frontend、container-images 三个 Job 均已成功完成；后端测试、数据库迁移、前端审计/构建、Docker 镜像构建和完整栈健康检查全部通过。
-- 已完成的测试包与 Worker 控制面能力见 Phase 2/3；这些能力不等于生产 Runner 已上线。
-- 仍然阻断真实 C++17 评测的工作：独立 Runner 服务与沙箱监督器、服务端 HMAC 防重放验证、独立计分复核、真实执行端到端验证及独立安全评估。
-- 题目发布开关默认关闭（`ALLOW_PROBLEM_PUBLICATION=false`）；不得为了演示而绕过发布门禁或将“已入队”描述为“已运行”。
+- 当前集成分支：`feat/mvp-integration`；PR #24 保持开放，尚未合并。
+- 当前检查提交：`e0216787d49b38a0752bf3a13c37ff38fc07aa3a`。
+- GitHub Actions run 1124（该提交）backend、frontend、container-images 三个 Job 全部成功：后端风格检查、自动化测试、数据库迁移；前端依赖审计、类型检查和生产构建；Docker 镜像构建、非 root 验证、完整应用栈健康检查均通过。
+- 本轮进一步修复/加强：比赛 ACM 罚时保留亚秒提交顺序；排行榜选手标识按比赛范围匿名化；超长 Content-Length 在整数解析前先做长度边界检查；比赛提交界面明确说明目前只入队、不执行；首页与 README 的能力状态和真实 Runner 缺口保持一致。
+- Worker 控制面仍然 fail closed：必须使用独立的 `hanbowei_judge_worker` PostgreSQL 角色和 HTTPS Runner；当前仓库没有生产 Runner 服务端、沙箱监督器或服务端 HMAC nonce 防重放验证。
+- 题目发布开关默认关闭（`ALLOW_PROBLEM_PUBLICATION=false`）；学生代码不执行，提交入队不等于评测完成。
+- 下一阶段优先级：独立 Runner 服务及其服务端认证/防重放、独立沙箱监督器与隔离主机验收；随后补齐错题本、薄弱知识点复习任务和教师班级学习分析。
 
 ## Phase 3：评测队列与结果闭环
 - [x] Submission 与 JudgeJob 在同一事务中写入，避免提交与队列消息脱节。
