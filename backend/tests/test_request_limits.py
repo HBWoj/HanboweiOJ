@@ -20,7 +20,7 @@ def make_client():
     app.add_middleware(
         RequestBodyLimitMiddleware,
         max_body_bytes=4,
-        path_limits={("PUT", "/test-package"): 8},
+        path_limits={("PUT", "/api/v1/problems/*/versions/*/test-package"): 8},
     )
     return TestClient(app)
 
@@ -62,3 +62,18 @@ def test_extremely_long_content_length_is_rejected_without_integer_conversion():
     )
 
     assert response.status_code == 413
+
+
+def test_large_upload_limit_does_not_match_unrelated_route_suffix():
+    client = make_client()
+    response = client.post("/other/test-package", content=b"12345")
+
+    assert response.status_code == 404
+
+
+def test_large_upload_limit_does_not_match_short_problem_route():
+    client = make_client()
+    response = client.put("/api/v1/problems/sample/test-package", content=b"12345")
+
+    assert response.status_code == 404
+\n
