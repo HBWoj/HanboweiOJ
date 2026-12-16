@@ -54,8 +54,8 @@
 ## 2026-12-16 开发检查点
 
 - 当前集成分支：`feat/mvp-integration`；PR #24 保持开放，尚未合并。
-- 当前检查提交：`384fe13e41d7b7c4e527af0f44fcc430237f9f38`。
-- GitHub Actions run 1142 对应当前提交；frontend、backend、container-images 三个 Job 正在完成最终检查。此前 run 1139（提交 `ca4df07580880236e22ffb6274f309a5e9105a01`）三个 Job 全部成功。**run 1142 尚未最终结束，不将其标记为通过。**
+- 当前检查提交：`c474b39392ead0412f6a2cdbc667711817ce25a8`。
+- GitHub Actions run 1143 对应当前提交；frontend、backend、container-images 三个 Job 均已成功。前序 run 1142（提交 `384fe13e41d7b7c4e527af0f44fcc430237f9f38`）三个 Job 也全部成功。
 - 请求体大小限制的扩展规则精确匹配题目版本测试包上传路径；比赛计分输入严格校验整数与布尔类型，ACM 同一秒内提交顺序保留亚秒精度，公开排行榜标识按比赛范围匿名化。
 - 学习档案展示失败结果类型分布；首页和 README 明确区分提交入队与真实代码执行。
 - Judge retry policy 拒绝 bool 和浮点数等非严格整数参数；Worker 使用独立最小权限数据库角色、租约 token 与结果 fencing。
