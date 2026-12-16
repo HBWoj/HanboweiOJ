@@ -57,11 +57,11 @@ def transition_submission(
     unknown = set(supplied) - _RESULT_FIELDS
     if unknown:
         raise ValueError(f"unsupported submission result fields: {', '.join(sorted(unknown))}")
-    if "score" in supplied and (not isinstance(supplied["score"], int) or supplied["score"] < 0):
+    if "score" in supplied and (type(supplied["score"]) is not int or supplied["score"] < 0):
         raise ValueError("score must be a non-negative integer")
     for field in ("time_used_ms", "memory_used_kb"):
         value = supplied.get(field)
-        if value is not None and (not isinstance(value, int) or value < 0):
+        if value is not None and (type(value) is not int or value < 0):
             raise ValueError(f"{field} must be a non-negative integer")
     if "public_message" in supplied:
         message = supplied["public_message"]
