@@ -41,6 +41,7 @@ def _contestant_alias(contest_id: UUID, user_id: UUID) -> str:
     digest = sha256(f"{contest_id}:{user_id}".encode("ascii")).hexdigest()[:12]
     return f"选手-{digest}"
 
+
 _TERMINAL_SUBMISSION_STATUSES = (
     "accepted",
     "wrong_answer",
