@@ -94,8 +94,19 @@ def read_learning_profile(
     )
     system_error_count = status_counts.get("system_error", 0)
 
+    # Select only fields needed for the summary. Loading Submission ORM objects
+    # would also hydrate source_code for every row, although this endpoint never
+    # displays or analyzes source text.
     rows = db.execute(
-        select(Submission, ProblemVersion, Problem)
+        select(
+            Submission.id,
+            Submission.status,
+            Submission.score,
+            Submission.created_at,
+            ProblemVersion.knowledge_point_ids,
+            Problem.slug,
+            Problem.title,
+        )
         .join(ProblemVersion, Submission.problem_version_id == ProblemVersion.id)
         .join(Problem, ProblemVersion.problem_id == Problem.id)
         .where(Submission.user_id == actor.id)
@@ -108,17 +119,25 @@ def read_learning_profile(
     analyzed_count = 0
     point_cache: dict[str, dict | None] = {}
 
-    for submission, version, problem in rows:
-        if submission.status == "system_error":
+    for (
+        submission_id,
+        status,
+        score,
+        created_at,
+        knowledge_point_ids,
+        problem_slug,
+        problem_title,
+    ) in rows:
+        if status == "system_error":
             continue
-        if submission.status not in _TERMINAL_STUDENT_VERDICTS:
+        if status not in _TERMINAL_STUDENT_VERDICTS:
             continue
 
         analyzed_count += 1
         point_ids = list(
             dict.fromkeys(
                 point_id
-                for point_id in (version.knowledge_point_ids or [])
+                for point_id in (knowledge_point_ids or [])
                 if isinstance(point_id, str)
             )
         )
@@ -138,28 +157,28 @@ def read_learning_profile(
                     "accepted_attempts": 0,
                     "failed_attempts": 0,
                     "error_types": Counter(),
-                    "latest_attempt_at": submission.created_at,
+                    "latest_attempt_at": created_at,
                 },
             )
             aggregate["attempts"] += 1
-            if submission.status == "accepted":
+            if status == "accepted":
                 aggregate["accepted_attempts"] += 1
             else:
                 aggregate["failed_attempts"] += 1
-                aggregate["error_types"][submission.status] += 1
+                aggregate["error_types"][status] += 1
             aggregate["latest_attempt_at"] = max(
-                aggregate["latest_attempt_at"], submission.created_at
+                aggregate["latest_attempt_at"], created_at
             )
 
-        if submission.status in _FAILURE_VERDICTS and len(recent_failures) < _RECENT_FAILURE_LIMIT:
+        if status in _FAILURE_VERDICTS and len(recent_failures) < _RECENT_FAILURE_LIMIT:
             recent_failures.append(
                 RecentLearningFailure(
-                    submission_id=submission.id,
-                    problem_slug=problem.slug,
-                    problem_title=problem.title,
-                    status=submission.status,
-                    score=submission.score,
-                    created_at=submission.created_at,
+                    submission_id=submission_id,
+                    problem_slug=problem_slug,
+                    problem_title=problem_title,
+                    status=status,
+                    score=score,
+                    created_at=created_at,
                     knowledge_points=point_titles,
                 )
             )
