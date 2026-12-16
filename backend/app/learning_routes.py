@@ -83,9 +83,7 @@ def read_learning_profile(
         ).all()
     )
     total_count = sum(status_counts.values())
-    terminal_count = sum(
-        status_counts.get(verdict, 0) for verdict in _TERMINAL_STUDENT_VERDICTS
-    )
+    terminal_count = sum(status_counts.get(verdict, 0) for verdict in _TERMINAL_STUDENT_VERDICTS)
     pending_count = sum(
         count
         for verdict, count in status_counts.items()
