@@ -488,9 +488,10 @@ def contest_leaderboard(
             continue
         created_at = _aware(submission.created_at)
         elapsed = (created_at - _aware(contest.starts_at)).total_seconds()
-        if elapsed < 0 or elapsed > (
-            _aware(contest.ends_at) - _aware(contest.starts_at)
-        ).total_seconds():
+        if (
+            elapsed < 0
+            or elapsed > (_aware(contest.ends_at) - _aware(contest.starts_at)).total_seconds()
+        ):
             continue
         attempts.append(
             ScoringSubmission(
@@ -550,9 +551,7 @@ def contest_leaderboard(
         per_problem: list[ProblemStandingResponse] = []
         for contest_problem in contest_problems:
             problem_id = str(contest_problem.id)
-            problem_attempts = attempts_by_user_problem.get(
-                (row.user_id, problem_id), []
-            )
+            problem_attempts = attempts_by_user_problem.get((row.user_id, problem_id), [])
             if contest.mode in {"acm", "custom"}:
                 ordered_attempts = sorted(
                     problem_attempts,
