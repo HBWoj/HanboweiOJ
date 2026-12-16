@@ -484,9 +484,7 @@ def test_submission_list_does_not_load_source_code():
 
         statements = []
 
-        def capture_statement(
-            _connection, _cursor, statement, _parameters, _context, _many
-        ):
+        def capture_statement(_connection, _cursor, statement, _parameters, _context, _many):
             if "FROM submissions" in statement:
                 statements.append(statement)
 
