@@ -51,3 +51,15 @@ def test_default_body_limit_remains_unchanged_for_other_routes():
     response = client.post("/small", content=b"12345")
 
     assert response.status_code == 413
+
+
+
+def test_extremely_long_content_length_is_rejected_without_integer_conversion():
+    client = make_client()
+    response = client.post(
+        "/small",
+        content=b"",
+        headers={"Content-Length": "9" * 5000},
+    )
+
+    assert response.status_code == 413
