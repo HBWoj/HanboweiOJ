@@ -57,6 +57,8 @@ def _validate_result_for_task(task: JudgeTask, result: JudgeResult) -> None:
     actual_indexes = {item.test_index for item in result.test_results}
     if actual_indexes != set(expected_scores):
         raise ValueError("Runner result must contain exactly one result for every test case")
+    if any(item.status in {"compile_error", "system_error"} for item in result.test_results):
+        raise ValueError("compile and system errors must be reported as submission-level verdicts")
     if any(item.score > expected_scores[item.test_index] for item in result.test_results):
         raise ValueError("Runner awarded more than the configured score for a test case")
     if result.score != sum(item.score for item in result.test_results):
