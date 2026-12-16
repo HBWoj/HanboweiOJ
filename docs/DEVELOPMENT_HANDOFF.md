@@ -1,0 +1,84 @@
+# 开发交接记录
+
+> 用途：新开发会话首先阅读本文，即可恢复 HanboweiOJ 当前状态；不要重新扫描整个仓库或重复确认已记录事项。每次结束一轮工作时更新本文件。
+
+## 项目使命与不可变约束
+
+- 产品：HanboweiOJ（汉波威 Online Judge），面向青少年信息学学习与教学，服务学生自学和教师教学。
+- 首期语言：C++17；课程体系以 2025 年修订版 NOI 大纲为依据，覆盖入门级、提高级、NOI 级。
+- 教学闭环：知识体系、题库练习、在线评测、学习档案、错题复盘、教师指导和竞赛。
+- 质量底线：代码、题号、题目映射、边界条件、权限、数据一致性和安全必须经过验证；不能把未实现功能描述成已完成。
+- 安全底线：当前仓库没有生产 Runner 服务端和可验收的学生代码隔离执行环境。API/Worker 不得本机执行学生代码；提交仅持久化并入队。不得将 HMAC 客户端签名误认为服务端防重放。
+- 题目发布默认关闭：`ALLOW_PROBLEM_PUBLICATION=false`。
+- 用户明确要求：**不得擅自合并 PR #24**。除非用户明确授权，始终保持开放、不合并。
+
+## GitHub 工作位置
+
+- 仓库：`HBWoj/HanboweiOJ`
+- 集成分支：`feat/mvp-integration`
+- PR：[#24](https://github.com/HBWoj/HanboweiOJ/pull/24)，目标是集成 MVP 工作；保持 open，未合并。
+- 本记录建立时的代码基线：`76336c91aabe006cd6c3d328e302365b66a9bdc5`
+- 对应 CI：run `49778251159`，该 SHA 的 frontend、backend、container-images 三个 Job 均 success。
+- 最近一次完整成功 CI（本记录建立时）：run `49778251159` / SHA `76336c91aabe006cd6c3d328e302365b66a9bdc5`。
+- 后续任何提交都会改变分支 HEAD 并触发新 CI；不得把旧 SHA 的成功误称为最新 SHA 的验证结果。
+
+## 最近完成的代码变更
+
+### 学习档案分析窗口修正
+
+文件：
+- `backend/app/learning_routes.py`
+- `backend/tests/test_learning_routes.py`
+
+修正内容：
+1. 500 条分析上限现在只应用于已完成、学生可见的终态评测记录（accepted、wrong_answer、TLE、MLE、runtime_error、compile_error）。
+2. 排队中、编译中、评测中等待处理记录，以及 system_error，不会占用分析窗口，不会挤掉有复盘价值的已完成记录。
+3. `analysis_limit_reached` 根据全部有效终态记录数判断，而不是所有提交总数。
+4. 总提交数、待评测数、系统错误数仍基于完整历史分组统计。
+5. 增加回归测试：大量新 queued/system_error 记录不能挤掉旧的终态记录；终态记录超过 500 条时仅分析最新 500 条。
+6. 修复 Ruff formatting 后，最新基线 CI 全部通过。
+
+相关提交（按先后）：
+- `35f45472e046948cb9dba307329b2debbf10c74a` — 修正学习分析窗口过滤。
+- `492cc538ce874a8285bc83c92adbb4dc2c0c97be` — 更新窗口回归测试。
+- `fffad5ce0bc6d8530f6bbe3ecdec76946fad6b20` — 增加 500 条终态上限测试。
+- `e5c8fc81087afef05c2bc9b9ec20ddb5d1653941` — Ruff 格式修复（后被后续提交替代）。
+- `76336c91aabe006cd6c3d328e302365b66a9bdc5` — 测试文件 Ruff 格式修复，当前记录建立时的基线。
+
+### Runner 客户端与安全文档（此前已完成）
+
+- `backend/app/runner_client.py`：HMAC 签名 HTTPS Runner client，严格校验 HTTPS origin、请求/响应大小、Content-Length、JSON 结构、重复 JSON 键、NaN/Infinity、布尔型数值字段。
+- `backend/tests/test_runner_client.py`：验证每次请求 nonce 不重复，32 位小写十六进制格式，timestamp 为十进制 ASCII。
+- `docs/ISOLATED_JUDGE_RUNNER_DESIGN.md`：规定服务端必须做 canonical request HMAC 验签、时间窗口、共享原子 nonce replay store、Redis 不可用时 fail closed、密钥轮换、独立租约授权与安全日志。
+- 当前没有 Runner gateway verifier 和 durable replay store；客户端 nonce 测试不代表防重放已经落地。
+
+## 当前模块状态摘要
+
+- 账号/会话/角色权限：基础功能已实现。
+- NOI 知识目录与课程骨架：已实现；课程内容本身仍需持续对照 2025 大纲复核。
+- 题库/题目版本/测试包上传与审核：核心流程已实现；题目发布默认关闭。
+- 班级/成员/作业与教师作业报告：核心流程已实现。
+- 提交与评测队列：事务入队、数据库租约、heartbeat、有限重试、过期恢复、结果校验与 fencing 已实现。
+- Runner：只有 HTTPS HMAC client 和设计门禁；没有生产 Runner 服务端、隔离监督器或真实 C++17 执行环境。
+- 比赛：OI/ACM/custom scoring、报名/邀请、时间窗、封榜和排行榜主体已实现；真实 Runner E2E、并发规模、异常恢复和时区边界仍待验收。
+- 学习档案：学生个人 API/UI 已实现；分析窗口已修正。错题归档、原因分类、复习任务、阶段报告、教师班级分析仍未完成。
+- AI 教学支持：尚未开始。
+- 部署、监控、备份恢复、压力测试与生产安全验收：尚未完成。
+
+## 下一步优先级
+
+1. 先确认本文件所在提交对应的最新 CI；若失败，先读取 job logs，修复后再继续，不要连续盲目 push。
+2. 审查并推进 Runner 服务端的独立认证、防重放和 durable replay store 设计/实现；先明确隔离主机/虚拟机边界、默认禁网、资源限制、文件系统与进程限制。绝不在 API/Worker 容器内直接执行学生代码。
+3. 真实 Runner 尚未安全验收前，继续完善不依赖代码执行的教学闭环。
+4. 学习闭环下一步：设计错题归档和复习任务。先检查现有模型、路由、权限、作业/提交关联，再决定是否需要 migration；数据必须可追溯、幂等、可撤销/纠错，不复制或泄露 source_code；少量记录不得形成能力定论。
+5. 教师班级分析必须限定 teacher ownership 与 active classroom membership，不可跨班读取。
+6. 继续补齐比赛端到端、迁移升级/回滚、时区、并发和恢复测试。
+7. 最后更新本文件的基线 SHA、最新 CI run 与剩余任务。
+
+## 开发工作方式
+
+- 用户要求尽量通过 GitHub connector 直接推进，减少其本地操作；不需要频繁汇报过程。
+- 开始新会话时，先读本文件，再检查 PR #24 head SHA 和该 SHA 对应的最新 CI；不必从头扫描仓库。
+- 每次更新文件前先 fetch 当前文件 SHA；多次更新同一文件必须重新获取 SHA。
+- 不要在 CI 尚未结束时频繁 push，以免触发 concurrency cancel-in-progress 并取消正在验证的工作。
+- 不得声称能在会话结束后后台持续开发；只能在当前可用工具/会话中实际推进。
