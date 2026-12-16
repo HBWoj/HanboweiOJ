@@ -264,9 +264,7 @@ def test_http_runner_rejects_invalid_content_length_and_boolean_deadlines():
     client = httpx.Client(
         base_url="https://runner.example.test",
         transport=httpx.MockTransport(
-            lambda _request: httpx.Response(
-                200, headers={"content-length": "-1"}, content=b"{}"
-            )
+            lambda _request: httpx.Response(200, headers={"content-length": "-1"}, content=b"{}")
         ),
     )
     runner = HTTPRunner("https://runner.example.test", secret, client=client)
