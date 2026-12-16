@@ -31,8 +31,10 @@ class ScoringSubmission:
             or self.elapsed_seconds < 0
         ):
             raise ValueError("elapsed_seconds must be a finite non-negative number")
-        if self.score < 0:
-            raise ValueError("score cannot be negative")
+        if type(self.score) is not int or self.score < 0:
+            raise ValueError("score must be a non-negative integer")
+        if type(self.accepted) is not bool or type(self.penalty_eligible) is not bool:
+            raise ValueError("accepted and penalty_eligible must be booleans")
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,8 +55,13 @@ def calculate_oi_standings(
 ) -> list[ContestStanding]:
     """Sum each contestant's best score per problem; equal scores share a rank."""
     for problem_id, maximum in problem_max_scores.items():
-        if not problem_id or maximum <= 0:
-            raise ValueError("every problem needs a positive maximum score")
+        if (
+            not isinstance(problem_id, str)
+            or not problem_id
+            or type(maximum) is not int
+            or maximum <= 0
+        ):
+            raise ValueError("every problem needs a positive integer maximum score")
 
     best: dict[tuple[str, str], int] = {}
     contestants: set[str] = set(participant_ids or ())
@@ -103,8 +110,8 @@ def calculate_acm_standings(
     participant_ids: set[str] | None = None,
 ) -> list[ContestStanding]:
     """Rank by solved count, then accepted-time plus pre-AC wrong-attempt penalties."""
-    if penalty_minutes < 0:
-        raise ValueError("penalty_minutes cannot be negative")
+    if type(penalty_minutes) is not int or penalty_minutes < 0:
+        raise ValueError("penalty_minutes must be a non-negative integer")
 
     attempts_by_user_problem: dict[tuple[str, str], list[ScoringSubmission]] = defaultdict(list)
     contestants: set[str] = set(participant_ids or ())
