@@ -345,3 +345,42 @@ def test_worker_rejects_runner_score_inconsistent_with_test_manifest():
     finally:
         session.close()
         engine.dispose()
+
+
+class InfrastructureFailureAsTestVerdictRunner:
+    def __init__(self, verdict):
+        self.verdict = verdict
+
+    def judge(self, task, *, heartbeat):
+        assert heartbeat("judging")
+        return JudgeResult(
+            status="wrong_answer",
+            score=0,
+            test_results=(
+                JudgeTestCaseResult(
+                    test_index=1,
+                    status=self.verdict,
+                    score=0,
+                ),
+            ),
+        )
+
+
+def test_worker_rejects_submission_or_infrastructure_failures_as_test_verdicts():
+    for verdict in ("compile_error", "system_error"):
+        engine, session, submission_id, job_id, archive = setup_worker_database()
+        try:
+            assert process_one_judge_job(
+                lambda: Session(engine),
+                MemoryStorage(archive),
+                InfrastructureFailureAsTestVerdictRunner(verdict),
+            )
+            saved_submission = session.get(Submission, submission_id)
+            saved_job = session.get(JudgeJob, job_id)
+            assert saved_submission.status == "judging"
+            assert saved_submission.score == 0
+            assert saved_job.status == "pending"
+            assert saved_job.last_error == "Isolated Runner failed to complete the judge task."
+        finally:
+            session.close()
+            engine.dispose()
