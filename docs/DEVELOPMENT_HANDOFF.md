@@ -84,3 +84,12 @@
 - 每次更新文件前先 fetch 当前文件 SHA；多次更新同一文件必须重新获取 SHA。
 - 不要在 CI 尚未结束时频繁 push，以免触发 concurrency cancel-in-progress 并取消正在验证的工作。
 - 不得声称能在会话结束后后台持续开发；只能在当前可用工具/会话中实际推进。
+
+
+## 2026-12-16 后续验证检查点
+
+- 当前集成分支 HEAD：`89aaa73faef733f580a0fede4ee2de9ec3e3803d`。
+- 对应 GitHub Actions run：`49779129640`，最终状态 `completed / success`；frontend、backend、container-images 三个 Job 均为 success。
+- 已复核 PR #24：仍为 `open`，`merged=false`，head SHA 与上述分支 HEAD 一致。**继续禁止自动合并。**
+- 该检查点确认此前交接记录中的旧 HEAD/CI 提示已过期；今后以本节及 GitHub 对应 SHA 的实时状态为准。
+- 下一轮应继续优先完善不依赖执行学生代码的学习闭环；真实 Runner 服务端、服务端防重放和独立隔离执行环境仍未实现，不得开放真实评测或发布题目。
