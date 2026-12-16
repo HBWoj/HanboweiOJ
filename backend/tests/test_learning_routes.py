@@ -202,3 +202,39 @@ def test_learning_profile_counts_pending_and_system_errors_beyond_analysis_windo
         assert payload["knowledge_points"][0]["attempts"] == 3
     finally:
         cleanup(engine, db)
+
+
+
+def test_learning_profile_caps_completed_verdict_analysis_at_500_rows():
+    engine, db, student, client = setup_client()
+    try:
+        version = db.query(ProblemVersion).one()
+        base_time = datetime.now(UTC) + timedelta(days=1)
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="wrong_answer",
+                    score=0,
+                    created_at=base_time + timedelta(seconds=index),
+                )
+                for index in range(501)
+            ]
+        )
+        db.commit()
+
+        response = client.get("/api/v1/learning/profile")
+        assert response.status_code == 200
+        payload = response.json()
+
+        # Three earlier terminal attempts plus 501 new failures exceed the
+        # analysis cap; only the newest 500 completed verdicts are aggregated.
+        assert payload["total_submission_count"] == 506
+        assert payload["analyzed_submission_count"] == 500
+        assert payload["analysis_limit_reached"] is True
+        assert payload["knowledge_points"][0]["attempts"] == 500
+    finally:
+        cleanup(engine, db)
