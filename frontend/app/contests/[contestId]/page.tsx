@@ -410,7 +410,7 @@ export default function ContestDetailPage() {
           language: "cpp17",
         }),
       });
-      setNotice(`题目 ${problem.label} 已提交，提交编号：${result.id}。`);
+      setNotice(`题目 ${problem.label} 已保存并进入等待队列，提交编号：${result.id}。当前不会执行代码。`);
       await loadContestData();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "提交失败。");
@@ -621,6 +621,9 @@ export default function ContestDetailPage() {
                       >
                         {submittingProblem === problem.problem_version_id ? "正在提交…" : `提交题目 ${problem.label}`}
                       </button>
+                      <p className="smallNotice">
+                        当前独立评测 Runner 尚未通过安全验收。提交只会保存并排队，不会编译或运行代码，排行榜不会产生真实评测成绩。
+                      </p>
                     </form>
                   ) : null}
                 </article>
