@@ -1051,4 +1051,3 @@ def test_contestant_alias_is_stable_but_scoped_to_each_contest():
     assert first_alias == _contestant_alias(first_contest, user_id)
     assert first_alias != _contestant_alias(second_contest, user_id)
     assert str(user_id) not in first_alias
-
