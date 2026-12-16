@@ -100,7 +100,12 @@ def fail_judge_job(
     now: datetime | None = None,
 ) -> bool:
     """Release a claimed job for retry, or mark it failed after the retry limit."""
-    if max_attempts < 1 or retry_delay_seconds < 0:
+    if (
+        type(max_attempts) is not int
+        or max_attempts < 1
+        or type(retry_delay_seconds) is not int
+        or retry_delay_seconds < 0
+    ):
         raise ValueError("invalid retry policy")
     current_time = _now(now)
     job = session.scalar(
@@ -143,8 +148,13 @@ def requeue_expired_judge_jobs(
     now: datetime | None = None,
 ) -> int:
     """Recover expired worker leases; exhausted jobs become terminal system errors."""
-    if lease_seconds < 1 or max_attempts < 1:
-        raise ValueError("lease_seconds and max_attempts must be positive")
+    if (
+        type(lease_seconds) is not int
+        or lease_seconds < 1
+        or type(max_attempts) is not int
+        or max_attempts < 1
+    ):
+        raise ValueError("lease_seconds and max_attempts must be positive integers")
     current_time = _now(now)
     cutoff = current_time - timedelta(seconds=lease_seconds)
     expired: Sequence[JudgeJob] = session.scalars(
