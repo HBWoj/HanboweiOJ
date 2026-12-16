@@ -193,8 +193,12 @@ def test_learning_profile_counts_pending_and_system_errors_beyond_analysis_windo
         payload = response.json()
 
         assert payload["total_submission_count"] == 508
-        assert payload["analysis_limit_reached"] is True
+        # The 500-row cap applies to completed student verdicts, not newer
+        # queued/system-error rows. Historical completed attempts remain useful.
+        assert payload["analysis_limit_reached"] is False
+        assert payload["analyzed_submission_count"] == 3
         assert payload["pending_submission_count"] == 502
         assert payload["system_error_count"] == 3
+        assert payload["knowledge_points"][0]["attempts"] == 3
     finally:
         cleanup(engine, db)
