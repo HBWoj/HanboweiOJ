@@ -480,10 +480,10 @@ def contest_leaderboard(
         if contest_problem_id is None:
             continue
         created_at = _aware(submission.created_at)
-        elapsed = int((created_at - _aware(contest.starts_at)).total_seconds())
-        if elapsed < 0 or elapsed > int(
-            (_aware(contest.ends_at) - _aware(contest.starts_at)).total_seconds()
-        ):
+        elapsed = (created_at - _aware(contest.starts_at)).total_seconds()
+        if elapsed < 0 or elapsed > (
+            _aware(contest.ends_at) - _aware(contest.starts_at)
+        ).total_seconds():
             continue
         attempts.append(
             ScoringSubmission(
