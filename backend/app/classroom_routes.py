@@ -156,29 +156,31 @@ def list_classrooms(
                 Classroom.status == "active",
             )
         )
-    results = []
-    for classroom in db.scalars(query.order_by(Classroom.created_at.desc())):
-        count = (
-            db.scalar(
-                select(func.count())
-                .select_from(ClassroomMembership)
-                .where(
-                    ClassroomMembership.classroom_id == classroom.id,
-                    ClassroomMembership.status == "active",
-                )
+    classrooms = list(db.scalars(query.order_by(Classroom.created_at.desc())))
+    if not classrooms:
+        return []
+
+    # Count active members for the complete visible classroom set in one query.
+    member_counts = dict(
+        db.execute(
+            select(ClassroomMembership.classroom_id, func.count())
+            .where(
+                ClassroomMembership.classroom_id.in_([item.id for item in classrooms]),
+                ClassroomMembership.status == "active",
             )
-            or 0
+            .group_by(ClassroomMembership.classroom_id)
+        ).all()
+    )
+    return [
+        ClassroomSummary(
+            id=classroom.id,
+            name=classroom.name,
+            teacher_id=classroom.teacher_id,
+            status=classroom.status,
+            student_count=member_counts.get(classroom.id, 0),
         )
-        results.append(
-            ClassroomSummary(
-                id=classroom.id,
-                name=classroom.name,
-                teacher_id=classroom.teacher_id,
-                status=classroom.status,
-                student_count=count,
-            )
-        )
-    return results
+        for classroom in classrooms
+    ]
 
 
 @router.post(
