@@ -4,7 +4,7 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 from redis.exceptions import RedisError
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -456,3 +456,46 @@ def test_submission_is_hidden_from_other_students():
         assert response.status_code == 404
     finally:
         cleanup(engine, db)
+
+def test_submission_list_does_not_load_source_code(monkeypatch):
+    engine, db, student, client = setup_client("metadataonlystudent")
+    try:
+        _problem, version = create_problem(db)
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="queued",
+                ),
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    language="cpp17",
+                    source_code="int main() { return 1; }",
+                    status="wrong_answer",
+                ),
+            ]
+        )
+        db.commit()
+
+        statements = []
+
+        def capture_statement(_connection, _cursor, statement, _parameters, _context, _many):
+            if "FROM submissions" in statement:
+                statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", capture_statement)
+        response = client.get("/api/v1/submissions")
+        event.remove(engine, "before_cursor_execute", capture_statement)
+
+        assert response.status_code == 200
+        assert len(response.json()) == 2
+        assert len(statements) == 1
+        assert "source_code" not in statements[0]
+        assert all("source_code" not in item for item in response.json())
+    finally:
+        cleanup(engine, db)
+\n
