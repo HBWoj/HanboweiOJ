@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
+from app.contest_routes import _contestant_alias
 from app.db import Base, get_db
 from app.domain_models import (
     Classroom,
@@ -18,7 +19,6 @@ from app.domain_models import (
     ProblemVersion,
     Submission,
 )
-from app.contest_routes import _contestant_alias
 from app.main import app
 from app.models import User
 
