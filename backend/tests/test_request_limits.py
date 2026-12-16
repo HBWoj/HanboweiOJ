@@ -76,4 +76,3 @@ def test_large_upload_limit_does_not_match_short_problem_route():
     response = client.put("/api/v1/problems/sample/test-package", content=b"12345")
 
     assert response.status_code == 413
-
