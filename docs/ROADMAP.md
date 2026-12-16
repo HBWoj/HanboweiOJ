@@ -54,14 +54,15 @@
 ## 2026-12-16 开发检查点
 
 - 当前集成分支：`feat/mvp-integration`；PR #24 保持开放，尚未合并。
-- 当前检查提交：`1331348967ebf23c48743927f23661fa5e2b8d7a`。
-- GitHub Actions run 1136（该提交）backend、frontend、container-images 三个 Job 全部成功；后端 Ruff 检查、pytest 与迁移检查，前端格式/类型/生产构建，以及 Docker Compose 配置和应用镜像构建均通过。
-- 本轮进一步修复：请求体大小限制的扩展规则精确匹配题目版本测试包上传路径，避免其他以相同后缀结尾的路径意外获得 64 MiB 上限；同步修正相关测试和 Ruff 格式问题。
-- 比赛计分输入继续严格校验整数与布尔类型；ACM 同一秒内提交顺序保留亚秒精度，排行榜公开标识按比赛范围匿名化。
-- 学习档案现显示失败结果类型的次数分布；首页和 README 明确区分提交入队与真实代码执行，避免将尚未接通的评测能力描述为已可用。
-- 提交与 JudgeJob 在同一数据库事务中创建；Worker 使用独立最小权限数据库角色、租约 token 与结果 fencing。HTTP Runner 客户端使用 HMAC 请求签名，但服务端 nonce 防重放验证仍未实现。
+- 当前检查提交：`384fe13e41d7b7c4e527af0f44fcc430237f9f38`。
+- GitHub Actions run 1142 对应当前提交；frontend、backend、container-images 三个 Job 正在完成最终检查。此前 run 1139（提交 `ca4df07580880236e22ffb6274f309a5e9105a01`）三个 Job 全部成功。**run 1142 尚未最终结束，不将其标记为通过。**
+- 请求体大小限制的扩展规则精确匹配题目版本测试包上传路径；比赛计分输入严格校验整数与布尔类型，ACM 同一秒内提交顺序保留亚秒精度，公开排行榜标识按比赛范围匿名化。
+- 学习档案展示失败结果类型分布；首页和 README 明确区分提交入队与真实代码执行。
+- Judge retry policy 拒绝 bool 和浮点数等非严格整数参数；Worker 使用独立最小权限数据库角色、租约 token 与结果 fencing。
+- HTTP Runner 客户端现严格校验 HTTPS origin、请求/响应大小、Content-Length 格式和 JSON 对象结构；拒绝重复 JSON 键及 NaN/Infinity 等非标准数值，并拒绝布尔型轮询时限。客户端 HMAC 签名仍不等于服务端防重放：服务端 nonce 持久化校验尚未实现。
 - 当前仓库仍没有生产 Runner 服务端和可验收的隔离执行环境；API/Worker 不得在本机执行学生代码。题目发布开关默认关闭（`ALLOW_PROBLEM_PUBLICATION=false`）。
-- 下一阶段优先级：完成独立 Runner 服务端认证与防重放、独立沙箱监督器和隔离主机对抗测试；随后完善错题归档、薄弱知识点复习任务及教师班级学习分析。
+- 下一阶段优先级：独立 Runner 服务端认证与防重放、独立沙箱监督器和隔离主机对抗测试；随后完善错题归档、薄弱知识点复习任务及教师班级学习分析。
+
 ## Phase 3：评测队列与结果闭环
 - [x] Submission 与 JudgeJob 在同一事务中写入，避免提交与队列消息脱节。
 - [x] 数据库任务领取、SKIP LOCKED、租约 token、heartbeat、有限重试和过期恢复。
