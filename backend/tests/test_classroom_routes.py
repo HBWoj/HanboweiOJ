@@ -214,9 +214,16 @@ def test_assignment_requires_published_problem_and_student_membership(monkeypatc
         app.dependency_overrides[get_authenticated_user] = lambda: student
         listing = client.get("/api/v1/assignments")
         assert listing.status_code == 200
-        assert len(listing.json()) == 2
+        # Future assignments remain hidden from students until their opening time.
+        assert len(listing.json()) == 1
         listed_titles = {item["title"] for item in listing.json()}
-        assert listed_titles == {"第一份作业", "即将开放的作业"}
+        assert listed_titles == {"第一份作业"}
+
+        # Teachers can still review their scheduled assignments before opening.
+        app.dependency_overrides[get_authenticated_user] = lambda: teacher
+        teacher_listing = client.get("/api/v1/assignments")
+        assert teacher_listing.status_code == 200
+        assert len(teacher_listing.json()) == 2
     finally:
         cleanup(engine, db)
 
