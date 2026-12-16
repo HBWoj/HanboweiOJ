@@ -18,6 +18,7 @@ from app.domain_models import (
     ProblemVersion,
     Submission,
 )
+from app.contest_routes import _contestant_alias
 from app.main import app
 from app.models import User
 
@@ -1038,3 +1039,16 @@ def test_teacher_can_invite_students_to_private_contest(monkeypatch):
         assert reinvite.status_code == 409
     finally:
         cleanup(engine, db)
+
+
+def test_contestant_alias_is_stable_but_scoped_to_each_contest():
+    user_id = UUID("12345678-1234-5678-1234-567812345678")
+    first_contest = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    second_contest = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+
+    first_alias = _contestant_alias(first_contest, user_id)
+
+    assert first_alias == _contestant_alias(first_contest, user_id)
+    assert first_alias != _contestant_alias(second_contest, user_id)
+    assert str(user_id) not in first_alias
+
