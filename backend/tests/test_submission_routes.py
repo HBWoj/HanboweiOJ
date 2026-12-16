@@ -457,7 +457,8 @@ def test_submission_is_hidden_from_other_students():
     finally:
         cleanup(engine, db)
 
-def test_submission_list_does_not_load_source_code(monkeypatch):
+
+def test_submission_list_does_not_load_source_code():
     engine, db, student, client = setup_client("metadataonlystudent")
     try:
         _problem, version = create_problem(db)
