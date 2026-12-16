@@ -54,12 +54,13 @@
 ## 2026-12-16 开发检查点
 
 - 当前集成分支：`feat/mvp-integration`；PR #24 保持开放，尚未合并。
-- 当前检查提交：`c474b39392ead0412f6a2cdbc667711817ce25a8`。
-- GitHub Actions run 1143 对应当前提交；frontend、backend、container-images 三个 Job 均已成功。前序 run 1142（提交 `384fe13e41d7b7c4e527af0f44fcc430237f9f38`）三个 Job 也全部成功。
+- 当前集成分支最新检查提交：`4a3a8a303b37254b5798e180411dc82d8865c93c`；PR #24 保持开放，未合并。
+- 最近一次完整成功的 CI 为 run 1147（提交 `341bdb405a85769dca526d5a2eb8c9b6daaa713e`），frontend、backend、container-images 三个 Job 全部成功。其后的 Runner nonce 测试和安全设计文档更新仍须由对应最新 CI 验证；不得把前序成功结果当作最新提交的验证。
 - 请求体大小限制的扩展规则精确匹配题目版本测试包上传路径；比赛计分输入严格校验整数与布尔类型，ACM 同一秒内提交顺序保留亚秒精度，公开排行榜标识按比赛范围匿名化。
-- 学习档案展示失败结果类型分布；首页和 README 明确区分提交入队与真实代码执行。
+- 学习档案展示失败结果类型分布；首页和 README 明确区分提交入队与真实代码执行，并从 README 直接链接隔离 Runner 安全设计。
 - Judge retry policy 拒绝 bool 和浮点数等非严格整数参数；Worker 使用独立最小权限数据库角色、租约 token 与结果 fencing。
-- HTTP Runner 客户端现严格校验 HTTPS origin、请求/响应大小、Content-Length 格式和 JSON 对象结构；拒绝重复 JSON 键及 NaN/Infinity 等非标准数值，并拒绝布尔型轮询时限。客户端 HMAC 签名仍不等于服务端防重放：服务端 nonce 持久化校验尚未实现。
+- HTTP Runner 客户端严格校验 HTTPS origin、请求/响应大小、Content-Length 格式和 JSON 对象结构；拒绝重复 JSON 键、NaN/Infinity 和布尔型数值字段。新增客户端测试验证每次请求生成不同的 128-bit nonce，且 nonce/timestamp 格式符合约定。
+- Runner 安全文档补充服务端 HMAC 验签、时间窗口、共享原子 nonce 去重、Redis 故障时 fail closed、密钥轮换和独立租约授权要求。客户端 nonce 生成不等于服务端防重放；真实 Runner 服务端与持久化 replay store 仍未实现。
 - 当前仓库仍没有生产 Runner 服务端和可验收的隔离执行环境；API/Worker 不得在本机执行学生代码。题目发布开关默认关闭（`ALLOW_PROBLEM_PUBLICATION=false`）。
 - 下一阶段优先级：独立 Runner 服务端认证与防重放、独立沙箱监督器和隔离主机对抗测试；随后完善错题归档、薄弱知识点复习任务及教师班级学习分析。
 
