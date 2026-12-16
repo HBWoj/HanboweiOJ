@@ -17,9 +17,10 @@
 - 仓库：`HBWoj/HanboweiOJ`
 - 集成分支：`feat/mvp-integration`
 - PR：[#24](https://github.com/HBWoj/HanboweiOJ/pull/24)，目标是集成 MVP 工作；保持 open，未合并。
-- 本记录建立时的代码基线：`76336c91aabe006cd6c3d328e302365b66a9bdc5`
-- 对应 CI：run `49778251159`，该 SHA 的 frontend、backend、container-images 三个 Job 均 success。
-- 最近一次完整成功 CI（本记录建立时）：run `49778251159` / SHA `76336c91aabe006cd6c3d328e302365b66a9bdc5`。
+- 本记录最初建立时的代码基线：`76336c91aabe006cd6c3d328e302365b66a9bdc5`，对应 CI run `49778251159`，frontend、backend、container-images 全部 success。
+- 随后的 handoff 文档、README 链接和 roadmap 更新已提交；学习档案前端提示也已同步改为“最近 500 次已完成评测记录”，避免把排队提交误称为分析窗口中的记录。
+- 当前代码 HEAD（本次记录更新时）：`72903b03b0eb9f12fd3f9f5f27240ee06448bf82`；此 SHA 的 CI 需要重新确认，不能沿用前一 SHA 的成功结果。
+- 最近一次完整成功 CI（截至本次文档更新前）：run `49778727898` / SHA `3ae1920499511af055331e8dc5853bd97c73a2a3`，frontend、backend、container-images 全部 success。
 - 后续任何提交都会改变分支 HEAD 并触发新 CI；不得把旧 SHA 的成功误称为最新 SHA 的验证结果。
 
 ## 最近完成的代码变更
@@ -73,7 +74,8 @@
 4. 学习闭环下一步：设计错题归档和复习任务。先检查现有模型、路由、权限、作业/提交关联，再决定是否需要 migration；数据必须可追溯、幂等、可撤销/纠错，不复制或泄露 source_code；少量记录不得形成能力定论。
 5. 教师班级分析必须限定 teacher ownership 与 active classroom membership，不可跨班读取。
 6. 继续补齐比赛端到端、迁移升级/回滚、时区、并发和恢复测试。
-7. 最后更新本文件的基线 SHA、最新 CI run 与剩余任务。
+7. 学习档案前端提示已明确 500 条上限针对“已完成评测记录”，保持前后端口径一致。
+8. 最后更新本文件的基线 SHA、最新 CI run 与剩余任务。
 
 ## 开发工作方式
 
