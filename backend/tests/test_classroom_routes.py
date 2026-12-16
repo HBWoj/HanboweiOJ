@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -463,5 +463,64 @@ def test_teacher_assignment_progress_is_scoped_and_excludes_system_errors_from_b
             f"/api/v1/teacher/classrooms/{classroom.id}/assignments/{assignment.id}/progress"
         )
         assert forbidden.status_code == 404
+    finally:
+        cleanup(engine, db)
+
+
+def test_classroom_list_batches_active_member_counts():
+    engine, db, teacher, client = setup_client("teacher", "classcountteacher")
+    try:
+        first = Classroom(teacher_id=teacher.id, name="第一班")
+        second = Classroom(teacher_id=teacher.id, name="第二班")
+        student_one = User(
+            username="classcountone",
+            display_name="学生一",
+            password_hash="test-hash",
+            role="student",
+        )
+        student_two = User(
+            username="classcounttwo",
+            display_name="学生二",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([first, second, student_one, student_two])
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(
+                    classroom_id=first.id,
+                    student_id=student_one.id,
+                    status="active",
+                ),
+                ClassroomMembership(
+                    classroom_id=first.id,
+                    student_id=student_two.id,
+                    status="inactive",
+                ),
+                ClassroomMembership(
+                    classroom_id=second.id,
+                    student_id=student_two.id,
+                    status="active",
+                ),
+            ]
+        )
+        db.commit()
+
+        membership_count_queries = []
+
+        def record_membership_count(_conn, _cursor, statement, _parameters, _context, _many):
+            normalized = statement.lower()
+            if "from classroom_memberships" in normalized and "count(" in normalized:
+                membership_count_queries.append(statement)
+
+        event.listen(engine, "before_cursor_execute", record_membership_count)
+        response = client.get("/api/v1/classrooms")
+        event.remove(engine, "before_cursor_execute", record_membership_count)
+
+        assert response.status_code == 200
+        counts = {item["name"]: item["student_count"] for item in response.json()}
+        assert counts == {"第一班": 1, "第二班": 1}
+        assert len(membership_count_queries) == 1
     finally:
         cleanup(engine, db)
