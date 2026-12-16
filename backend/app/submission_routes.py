@@ -270,7 +270,22 @@ def list_submissions(
     db: Annotated[Session, Depends(get_db)],
     limit: int = Query(default=50, ge=1, le=100),
 ) -> list[SubmissionListItem]:
-    query = select(Submission)
+    # The list response contains metadata only. Selecting ORM entities here would
+    # also load each full source_code snapshot for every row in the page.
+    query = select(
+        Submission.id,
+        Submission.user_id,
+        Submission.problem_version_id,
+        Submission.assignment_id,
+        Submission.contest_id,
+        Submission.language,
+        Submission.status,
+        Submission.score,
+        Submission.time_used_ms,
+        Submission.memory_used_kb,
+        Submission.created_at,
+        Submission.judged_at,
+    )
     if actor.role == "student":
         query = query.where(Submission.user_id == actor.id)
     elif actor.role == "teacher":
@@ -285,8 +300,8 @@ def list_submissions(
                 )
             )
         )
-    results = db.scalars(query.order_by(Submission.created_at.desc()).limit(limit)).unique()
-    return [_list_item(item) for item in results]
+    rows = db.execute(query.order_by(Submission.created_at.desc()).limit(limit)).all()
+    return [SubmissionListItem(**row._mapping) for row in rows]
 
 
 @router.get("/{submission_id}", response_model=SubmissionDetail)
