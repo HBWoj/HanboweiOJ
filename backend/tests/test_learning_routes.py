@@ -204,7 +204,6 @@ def test_learning_profile_counts_pending_and_system_errors_beyond_analysis_windo
         cleanup(engine, db)
 
 
-
 def test_learning_profile_caps_completed_verdict_analysis_at_500_rows():
     engine, db, student, client = setup_client()
     try:
