@@ -273,3 +273,26 @@ def test_http_runner_rejects_invalid_content_length_and_boolean_deadlines():
             runner._request("GET", "/v1/jobs/example")
     finally:
         client.close()
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        {"status": "accepted", "score": True},
+        {"status": "accepted", "score": 100, "time_used_ms": True},
+        {"status": "accepted", "score": 100, "memory_used_kb": False},
+        {
+            "status": "accepted",
+            "score": 100,
+            "test_results": [{"test_index": True, "status": "accepted", "score": 100}],
+        },
+        {
+            "status": "accepted",
+            "score": 100,
+            "test_results": [{"test_index": 1, "status": "accepted", "score": True}],
+        },
+    ],
+)
+def test_http_runner_rejects_boolean_numeric_result_fields(result):
+    with pytest.raises(RunnerExecutionError):
+        HTTPRunner._parse_result(result)
+
