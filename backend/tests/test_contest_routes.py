@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -384,8 +384,30 @@ def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
         assert registered.status_code == 201
         assert registered.json()["status"] == "registered"
 
+        db.add(
+            Submission(
+                user_id=student.id,
+                problem_version_id=version.id,
+                contest_id=UUID(contest_id),
+                language="cpp17",
+                source_code="int main() { return 0; }",
+                status="accepted",
+                score=100,
+            )
+        )
+        db.commit()
+        statements = []
+
+        def capture_statement(_connection, _cursor, statement, _parameters, _context, _many):
+            if "FROM submissions" in statement:
+                statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", capture_statement)
         leaderboard = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
+        event.remove(engine, "before_cursor_execute", capture_statement)
         assert leaderboard.status_code == 200
+        assert len(statements) == 1
+        assert "source_code" not in statements[0]
         assert leaderboard.json()[0]["display_name"].startswith("选手-")
         assert leaderboard.json()[0]["display_name"] != "参赛学生"
         assert "user_id" not in leaderboard.json()[0]
