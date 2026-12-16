@@ -158,13 +158,28 @@ def test_custom_ranking_rejects_invalid_configuration():
         calculate_custom_standings([], {"A": 100}, rank_by=["unknown"])
 
 
-def test_acm_same_second_attempts_treat_acceptance_as_the_final_attempt():
+def test_acm_attempt_order_within_same_second_counts_wrong_before_acceptance():
     attempts = [
-        ScoringSubmission("alice", "A", 100, 0, False),
-        ScoringSubmission("alice", "A", 100, 100, True),
+        ScoringSubmission("alice", "A", 100.1, 0, False),
+        ScoringSubmission("alice", "A", 100.9, 100, True),
+    ]
+    standings = calculate_acm_standings(attempts, {"A"}, penalty_minutes=20)
+    assert standings[0].penalty_seconds == 1300
+
+
+def test_acm_wrong_attempt_after_acceptance_in_same_second_adds_no_penalty():
+    attempts = [
+        ScoringSubmission("alice", "A", 100.1, 100, True),
+        ScoringSubmission("alice", "A", 100.9, 0, False),
     ]
     standings = calculate_acm_standings(attempts, {"A"}, penalty_minutes=20)
     assert standings[0].penalty_seconds == 100
+
+
+@pytest.mark.parametrize("elapsed", [float("nan"), float("inf"), -float("inf"), True])
+def test_scoring_submission_rejects_non_finite_or_boolean_elapsed_time(elapsed):
+    with pytest.raises(ValueError):
+        ScoringSubmission("alice", "A", elapsed, 0, False)
 
 
 def test_acm_compile_or_system_error_does_not_add_wrong_attempt_penalty():
