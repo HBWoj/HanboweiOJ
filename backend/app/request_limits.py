@@ -53,7 +53,11 @@ class RequestBodyLimitMiddleware:
             if not raw_content_length or any(byte < 48 or byte > 57 for byte in raw_content_length):
                 await self._reject(send, 400, "Invalid Content-Length header.")
                 return
-            declared_length = int(raw_content_length)
+            normalized_length = raw_content_length.lstrip(b"0") or b"0"
+            if len(normalized_length) > len(str(effective_limit)):
+                await self._reject(send, 413, "Request body too large.")
+                return
+            declared_length = int(normalized_length)
             if declared_length > effective_limit:
                 await self._reject(send, 413, "Request body too large.")
                 return
