@@ -57,7 +57,11 @@ class HTTPRunner:
         if not isinstance(shared_secret, str) or len(shared_secret.encode("utf-8")) < 32:
             raise ValueError("Runner shared secret must contain at least 32 UTF-8 bytes")
         if (
-            not math.isfinite(poll_interval_seconds)
+            isinstance(poll_interval_seconds, bool)
+            or not isinstance(poll_interval_seconds, (int, float))
+            or isinstance(max_wait_seconds, bool)
+            or not isinstance(max_wait_seconds, (int, float))
+            or not math.isfinite(poll_interval_seconds)
             or not math.isfinite(max_wait_seconds)
             or poll_interval_seconds <= 0
             or max_wait_seconds < 1
@@ -109,8 +113,11 @@ class HTTPRunner:
             ) as response:
                 response.raise_for_status()
                 content_length = response.headers.get("content-length")
-                if content_length is not None and int(content_length) > self.MAX_RESPONSE_BYTES:
-                    raise RunnerExecutionError("Runner gateway response exceeds the size limit")
+                if content_length is not None:
+                    if not content_length.isascii() or not content_length.isdecimal():
+                        raise RunnerExecutionError("Runner gateway returned an invalid content length")
+                    if int(content_length) > self.MAX_RESPONSE_BYTES:
+                        raise RunnerExecutionError("Runner gateway response exceeds the size limit")
                 chunks: list[bytes] = []
                 total_bytes = 0
                 for chunk in response.iter_bytes():
@@ -129,9 +136,23 @@ class HTTPRunner:
 
     @staticmethod
     def _json_object(response: httpx.Response) -> dict:
+        def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+            result: dict[str, object] = {}
+            for key, item in pairs:
+                if key in result:
+                    raise ValueError("duplicate JSON object key")
+                result[key] = item
+            return result
+
         try:
-            value = response.json()
-        except ValueError as exc:
+            value = json.loads(
+                response.content,
+                object_pairs_hook=reject_duplicate_keys,
+                parse_constant=lambda _value: (_ for _ in ()).throw(
+                    ValueError("non-finite JSON number")
+                ),
+            )
+        except (UnicodeDecodeError, ValueError) as exc:
             raise RunnerExecutionError("Runner gateway returned invalid JSON") from exc
         if not isinstance(value, dict):
             raise RunnerExecutionError("Runner gateway response must be a JSON object")
