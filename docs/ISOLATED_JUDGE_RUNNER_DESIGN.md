@@ -66,6 +66,23 @@ The verifier must be idempotent and must not publish a problem version as a side
 - Duplicate delivery is idempotent. Stale tokens, mismatched problem versions, invalid test indexes, impossible scores and oversized messages are rejected and audited.
 - Worker logs contain opaque IDs and operational metadata only. Never log source code, hidden test contents, expected outputs, secrets or raw student stdout by default.
 
+### 5.1 Required HMAC request verification and replay defense
+
+The existing HTTP client emits a timestamp, a 128-bit random nonce (32 lowercase hexadecimal characters), and an HMAC-SHA256 signature over the uppercase method, exact request path, timestamp, nonce, and exact request-body bytes. This is request authentication only until a remote gateway verifies every field and enforces one-time nonce use.
+
+A production gateway must reject a request unless all of the following hold:
+
+1. The request arrives over authenticated TLS from an allowed network identity. TLS and network policy are additional controls; neither replaces the message signature.
+2. The key identifier resolves to an active service-specific secret. Keys must be independently provisioned for each environment and rotated with an overlap window; unknown, revoked or expired key identifiers fail closed. The current client protocol has no key-id header yet, so key rotation requires a versioned protocol change before deployment.
+3. The timestamp is canonical decimal Unix seconds and falls inside a small configured clock-skew window. Reject malformed, stale and future timestamps; monitor clock synchronization on both sides.
+4. The nonce is exactly 32 lowercase hexadecimal characters. Calculate the expected HMAC over the exact documented byte sequence and compare it using a constant-time comparison. Do not parse and reserialize JSON before signature verification.
+5. After signature verification, atomically reserve the (key_id, nonce) pair in a shared replay store with a TTL longer than the accepted timestamp window. The reservation must use an atomic insert-if-absent operation (for Redis, SET key value NX EX ttl or an equivalent transaction). A duplicate reservation is a replay and must be rejected. All gateway replicas must share the same replay store.
+6. If the replay store is unavailable, times out, or cannot confirm the atomic reservation, reject the request. Never continue without replay protection or fall back to process-local memory.
+7. Apply strict body-size limits and request-schema validation after authentication, then independently check job ownership, current lease token, allowed state transition and idempotency. A valid signature alone does not authorize a job or result.
+8. Do not place secrets, signatures, nonces or raw request bodies in ordinary logs. Emit bounded audit events for authentication failures and replay detections without leaking credential material.
+
+The current client generates a fresh nonce per HTTP request, but this repository does not yet contain the corresponding gateway verifier or durable replay store. The nonce-generation tests therefore verify client behavior only; they are not evidence that replay attacks are prevented. Deploying the client against a gateway without these server-side controls is prohibited.
+
 ## 6. Result and student-facing disclosure
 
 Student-facing APIs may expose only the final verdict, score, bounded time/memory summaries, safe test-point status and carefully curated public feedback. Hidden test input, expected output, hidden filenames, private storage references, worker hostnames, internal paths and raw stderr remain private.
