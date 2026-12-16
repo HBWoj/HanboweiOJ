@@ -42,7 +42,9 @@ app = FastAPI(
 app.add_middleware(
     RequestBodyLimitMiddleware,
     max_body_bytes=MAX_REQUEST_BODY_BYTES,
-    path_limits={("PUT", "/api/v1/problems/*/versions/*/test-package"): MAX_TEST_PACKAGE_UPLOAD_BYTES},
+    path_limits={
+        ("PUT", "/api/v1/problems/*/versions/*/test-package"): MAX_TEST_PACKAGE_UPLOAD_BYTES
+    },
 )
 
 app.add_middleware(
