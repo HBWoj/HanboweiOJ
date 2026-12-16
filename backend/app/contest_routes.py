@@ -1,6 +1,7 @@
 """Contest creation, registration and deterministic live/final standings APIs."""
 
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -33,6 +34,12 @@ from app.domain_models import (
 from app.models import User
 
 router = APIRouter(prefix="/api/v1/contests", tags=["contests"])
+
+
+def _contestant_alias(contest_id: UUID, user_id: UUID) -> str:
+    """Return a stable pseudonym scoped to one contest, not a cross-contest identifier."""
+    digest = sha256(f"{contest_id}:{user_id}".encode("ascii")).hexdigest()[:12]
+    return f"选手-{digest}"
 
 _TERMINAL_SUBMISSION_STATUSES = (
     "accepted",
@@ -532,7 +539,7 @@ def contest_leaderboard(
     user_ids = [UUID(row.user_id) for row in standings]
     users = (
         {
-            user.id: (user.display_name if is_owner else f"选手-{user.id.hex[:12]}")
+            user.id: (user.display_name if is_owner else _contestant_alias(contest.id, user.id))
             for user in db.scalars(select(User).where(User.id.in_(user_ids)))
         }
         if user_ids
