@@ -133,7 +133,7 @@ export default function LearningProfilePage() {
 
           {profile.analysis_limit_reached ? (
             <p className="emptyState" role="status">
-              当前分析最近 500 次提交记录；更早的记录仍保留在提交历史中。
+              当前分析最近 500 次已完成评测记录；更早的记录仍保留在提交历史中。
             </p>
           ) : null}
 
