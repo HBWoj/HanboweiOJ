@@ -128,3 +128,12 @@
 - 该字段必须继续遵守 Runner 输出净化边界：不得包含密钥、环境变量、宿主机绝对路径、内部目录或其他敏感运行环境信息。不能将 Runner 原始 stderr 不经审查直接公开。
 - PR #24 仍为 open/draft、`merged=false`；不得擅自合并。
 - 真实 Runner 服务端、服务端 nonce 防重放、独立隔离执行环境及端到端安全验收仍未完成；真实 C++17 评测尚不可用。
+
+
+## 2026-12-17 教师提交详情权限回归检查点
+
+- 增加 `test_teacher_can_view_only_submissions_from_owned_assignments_and_contests`，分别验证教师可查看自己班级作业与自己创建比赛中的学生提交详情（含授权范围内的源代码快照），且其他教师无法读取对应提交详情。
+- 本测试锁定 `_teacher_can_view` 的两条授权路径，避免后续详情页增强意外扩大跨教师数据访问范围。
+- 最新代码提交：`75205104b705efd8fbd631bed0b11b388e5a0172`。
+- 对应 CI run `49954609787`：backend、frontend、container-images 全部 success；后端 Ruff check/format 通过，`414 passed`（4 warnings），Alembic 全量迁移验证通过；前端格式/类型检查与生产构建通过；容器镜像非 root 检查和 Compose health checks 通过。
+- PR #24 仍保持 open/draft、`merged=false`，不得擅自合并。
