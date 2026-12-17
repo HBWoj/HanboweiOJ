@@ -554,7 +554,7 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
             password_hash="test-hash",
             role="student",
         )
-        db.add_all([student, untouched])
+        db.add_all([student, untouched, inactive_student])
         classroom = Classroom(teacher_id=teacher.id, name="学习分析班")
         db.add(classroom)
         db.flush()
