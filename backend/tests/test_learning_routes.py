@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
-from app.domain_models import Problem, ProblemVersion, Submission
+from app.domain_models import LessonProgress, Problem, ProblemVersion, Submission
 from app.main import app
 from app.models import User
 
@@ -97,6 +97,19 @@ def cleanup(engine, db):
 def test_learning_profile_uses_only_own_terminal_student_verdicts():
     engine, db, _student, client = setup_client()
     try:
+        db.add_all(
+            [
+                LessonProgress(
+                    user_id=student.id,
+                    lesson_id="beginner.cpp.input_output.lesson-01",
+                ),
+                LessonProgress(
+                    user_id=db.query(User).filter_by(username="otherlearning").one().id,
+                    lesson_id="beginner.cpp.input_output.lesson-01",
+                ),
+            ]
+        )
+        db.commit()
         statements = []
 
         def capture_statement(_connection, _cursor, statement, _parameters, _context, _many):
@@ -112,6 +125,9 @@ def test_learning_profile_uses_only_own_terminal_student_verdicts():
         payload = response.json()
 
         assert payload["total_submission_count"] == 5
+        assert payload["total_lesson_count"] == 74
+        assert payload["completed_lesson_count"] == 1
+        assert payload["lesson_completion_rate"] == round(1 / 74, 4)
         assert payload["analyzed_submission_count"] == 3
         assert payload["pending_submission_count"] == 1
         assert payload["system_error_count"] == 1
