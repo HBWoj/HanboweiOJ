@@ -17,6 +17,7 @@ type SubmissionDetail = {
   created_at: string;
   judged_at: string | null;
   source_code: string;
+  public_message: string | null;
   test_results: {
     test_index: number;
     status: string;
@@ -151,6 +152,9 @@ export default function SubmissionDetailPage() {
               <p className="smallNotice">
                 当前提交仍在队列中。隔离评测服务启用前，系统不会执行学生代码；本页面每 10 秒自动刷新状态。
               </p>
+            ) : null}
+            {submission.public_message ? (
+              <p className="smallNotice" role="status">{submission.public_message}</p>
             ) : null}
             <button className="secondaryButton" type="button" onClick={refresh} disabled={refreshing}>
               {refreshing ? "正在刷新…" : "刷新评测状态"}
