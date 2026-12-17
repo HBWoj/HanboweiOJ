@@ -1,19 +1,20 @@
 """Evidence-based student learning summaries from completed judge results."""
 
 from collections import Counter
-from datetime import datetime
-from typing import Annotated
+from datetime import UTC, datetime
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.authorization import require_roles
 from app.curriculum_catalog import get_knowledge_point
 from app.db import get_db
-from app.domain_models import Problem, ProblemVersion, Submission
+from app.domain_models import MistakeRecord, Problem, ProblemVersion, Submission
 from app.models import User
 
 router = APIRouter(prefix="/api/v1/learning", tags=["learning"])
@@ -54,6 +55,36 @@ class RecentLearningFailure(BaseModel):
     score: int
     created_at: datetime
     knowledge_points: list[str]
+
+
+class MistakeRecordResponse(BaseModel):
+    id: UUID
+    submission_id: UUID
+    problem_slug: str
+    problem_title: str
+    verdict: str
+    score: int
+    submission_created_at: datetime
+    review_status: Literal["needs_review", "reviewing", "mastered", "dismissed"]
+    note: str
+    next_review_at: datetime | None
+    last_reviewed_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    knowledge_points: list[str]
+
+
+class MistakeRecordUpdateRequest(BaseModel):
+    review_status: Literal["needs_review", "reviewing", "mastered", "dismissed"] | None = None
+    note: str | None = Field(default=None, max_length=2000)
+    next_review_at: datetime | None = None
+
+    @field_validator("next_review_at")
+    @classmethod
+    def validate_next_review_timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.utcoffset() is None:
+            raise ValueError("next_review_at must include a timezone.")
+        return value
 
 
 class LearningProfile(BaseModel):
@@ -225,3 +256,177 @@ def read_learning_profile(
         knowledge_points=progress,
         recent_failures=recent_failures,
     )
+
+
+def _mistake_select():
+    """Select review metadata only; never hydrate a submission source snapshot."""
+    return (
+        select(
+            MistakeRecord.id,
+            MistakeRecord.submission_id,
+            MistakeRecord.review_status,
+            MistakeRecord.note,
+            MistakeRecord.next_review_at,
+            MistakeRecord.last_reviewed_at,
+            MistakeRecord.created_at,
+            MistakeRecord.updated_at,
+            Submission.status,
+            Submission.score,
+            Submission.created_at,
+            Problem.slug,
+            Problem.title,
+            ProblemVersion.knowledge_point_ids,
+        )
+        .join(Submission, MistakeRecord.submission_id == Submission.id)
+        .join(ProblemVersion, Submission.problem_version_id == ProblemVersion.id)
+        .join(Problem, ProblemVersion.problem_id == Problem.id)
+    )
+
+
+def _mistake_response(row) -> MistakeRecordResponse:
+    point_titles: list[str] = []
+    for point_id in dict.fromkeys(row.knowledge_point_ids or []):
+        if not isinstance(point_id, str):
+            continue
+        point = get_knowledge_point(point_id)
+        if point is not None:
+            point_titles.append(point["title"])
+    return MistakeRecordResponse(
+        id=row.id,
+        submission_id=row.submission_id,
+        problem_slug=row.slug,
+        problem_title=row.title,
+        verdict=row.status,
+        score=row.score,
+        submission_created_at=row.submission_created_at,
+        review_status=row.review_status,
+        note=row.note,
+        next_review_at=row.next_review_at,
+        last_reviewed_at=row.last_reviewed_at,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+        knowledge_points=point_titles,
+    )
+
+
+@router.get("/mistakes", response_model=list[MistakeRecordResponse])
+def list_mistake_records(
+    actor: Annotated[User, Depends(require_roles("student"))],
+    db: Annotated[Session, Depends(get_db)],
+    review_status: Annotated[
+        Literal["needs_review", "reviewing", "mastered", "dismissed"] | None,
+        Query(),
+    ] = None,
+) -> list[MistakeRecordResponse]:
+    query = _mistake_select().where(MistakeRecord.user_id == actor.id)
+    if review_status is not None:
+        query = query.where(MistakeRecord.review_status == review_status)
+    rows = db.execute(
+        query.order_by(MistakeRecord.updated_at.desc(), MistakeRecord.id.desc()).limit(200)
+    ).all()
+    return [_mistake_response(row) for row in rows]
+
+
+@router.put("/mistakes/{submission_id}", response_model=MistakeRecordResponse)
+def save_mistake_record(
+    submission_id: UUID,
+    actor: Annotated[User, Depends(require_roles("student"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> MistakeRecordResponse:
+    submission = db.execute(
+        select(Submission.id, Submission.status).where(
+            Submission.id == submission_id,
+            Submission.user_id == actor.id,
+        )
+    ).one_or_none()
+    if submission is None:
+        raise HTTPException(status_code=404, detail="Submission not found.")
+    if submission.status not in _FAILURE_VERDICTS:
+        raise HTTPException(
+            status_code=409,
+            detail="Only completed student-error submissions can be added to the mistake archive.",
+        )
+
+    record = db.scalar(
+        select(MistakeRecord).where(
+            MistakeRecord.user_id == actor.id,
+            MistakeRecord.submission_id == submission_id,
+        )
+    )
+    if record is None:
+        record = MistakeRecord(user_id=actor.id, submission_id=submission_id)
+        db.add(record)
+        try:
+            db.commit()
+        except IntegrityError:
+            # Concurrent idempotent saves may race on the unique constraint.
+            db.rollback()
+            record = db.scalar(
+                select(MistakeRecord).where(
+                    MistakeRecord.user_id == actor.id,
+                    MistakeRecord.submission_id == submission_id,
+                )
+            )
+            if record is None:
+                raise
+    row = db.execute(
+        _mistake_select().where(
+            MistakeRecord.user_id == actor.id,
+            MistakeRecord.submission_id == submission_id,
+        )
+    ).one()
+    return _mistake_response(row)
+
+
+@router.patch("/mistakes/{mistake_id}", response_model=MistakeRecordResponse)
+def update_mistake_record(
+    mistake_id: UUID,
+    payload: MistakeRecordUpdateRequest,
+    actor: Annotated[User, Depends(require_roles("student"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> MistakeRecordResponse:
+    if not payload.model_fields_set:
+        raise HTTPException(status_code=422, detail="Provide at least one field to update.")
+    record = db.scalar(
+        select(MistakeRecord).where(
+            MistakeRecord.id == mistake_id,
+            MistakeRecord.user_id == actor.id,
+        )
+    )
+    if record is None:
+        raise HTTPException(status_code=404, detail="Mistake record not found.")
+    if "review_status" in payload.model_fields_set and payload.review_status is not None:
+        record.review_status = payload.review_status
+        if payload.review_status in {"reviewing", "mastered"}:
+            record.last_reviewed_at = datetime.now(UTC)
+    if "note" in payload.model_fields_set:
+        record.note = payload.note or ""
+    if "next_review_at" in payload.model_fields_set:
+        record.next_review_at = payload.next_review_at
+    record.updated_at = datetime.now(UTC)
+    db.commit()
+    row = db.execute(
+        _mistake_select().where(
+            MistakeRecord.id == mistake_id,
+            MistakeRecord.user_id == actor.id,
+        )
+    ).one()
+    return _mistake_response(row)
+
+
+@router.delete("/mistakes/{mistake_id}", status_code=204)
+def delete_mistake_record(
+    mistake_id: UUID,
+    actor: Annotated[User, Depends(require_roles("student"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> None:
+    record = db.scalar(
+        select(MistakeRecord).where(
+            MistakeRecord.id == mistake_id,
+            MistakeRecord.user_id == actor.id,
+        )
+    )
+    if record is None:
+        raise HTTPException(status_code=404, detail="Mistake record not found.")
+    db.delete(record)
+    db.commit()
