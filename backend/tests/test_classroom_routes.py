@@ -548,13 +548,20 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
             password_hash="test-hash",
             role="student",
         )
+        disabled_student = User(
+            username="classlearningdisabled",
+            display_name="停用学生",
+            password_hash="test-hash",
+            role="student",
+            is_active=False,
+        )
         untouched = User(
             username="classlearninguntouched",
             display_name="未提交学生",
             password_hash="test-hash",
             role="student",
         )
-        db.add_all([student, untouched, inactive_student])
+        db.add_all([student, untouched, inactive_student, disabled_student])
         classroom = Classroom(teacher_id=teacher.id, name="学习分析班")
         db.add(classroom)
         db.flush()
@@ -567,6 +574,7 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
                     student_id=inactive_student.id,
                     status="left",
                 ),
+                ClassroomMembership(classroom_id=classroom.id, student_id=disabled_student.id),
             ]
         )
         problem = Problem(
@@ -653,6 +661,7 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
         assert untouched_progress["knowledge_points"] == []
         assert untouched_progress["recent_failures"] == []
         assert str(inactive_student.id) not in summaries
+        assert str(disabled_student.id) not in summaries
 
         other_teacher = User(
             username="classlearningother",
