@@ -137,3 +137,11 @@
 - 最新代码提交：`75205104b705efd8fbd631bed0b11b388e5a0172`。
 - 对应 CI run `49954609787`：backend、frontend、container-images 全部 success；后端 Ruff check/format 通过，`414 passed`（4 warnings），Alembic 全量迁移验证通过；前端格式/类型检查与生产构建通过；容器镜像非 root 检查和 Compose health checks 通过。
 - PR #24 仍保持 open/draft、`merged=false`，不得擅自合并。
+
+
+## 2026-12-17 文档与代码检查点最终验证
+
+- 当前集成分支 HEAD：`825bf6da481a86ee4bc3a230ac6ab9bb4d8b2f2b`。
+- 对应 CI run `49954980288`：frontend、backend、container-images 全部 `completed / success`。本次运行覆盖前述代码变更及 handoff/roadmap 文档更新；后端测试、Ruff、迁移验证、前端生产构建、镜像非 root 检查和 Compose 健康检查均通过。
+- 最新代码功能验证基线仍为 `75205104b705efd8fbd631bed0b11b388e5a0172` / CI run `49954609787`：414 项后端测试通过（4 条非阻断警告）。
+- PR #24 仍为 open/draft、`merged=false`。不合并，除非用户明确授权。
