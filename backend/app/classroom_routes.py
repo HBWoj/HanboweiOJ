@@ -536,9 +536,7 @@ def read_classroom_learning_summary(
         return []
 
     student_ids = [student.id for student in students]
-    classroom_assignment_ids = select(Assignment.id).where(
-        Assignment.classroom_id == classroom.id
-    )
+    classroom_assignment_ids = select(Assignment.id).where(Assignment.classroom_id == classroom.id)
     pending_statuses = ("queued", "compiling", "judging")
     terminal_statuses = (
         "accepted",
@@ -700,7 +698,9 @@ def read_classroom_learning_summary(
                 analyzed_submission_count=len(rows_by_student.get(student.id, [])),
                 pending_submission_count=int(count.pending_count or 0) if count else 0,
                 system_error_count=int(count.system_error_count or 0) if count else 0,
-                analysis_limit_reached=bool(count and count.terminal_count > _CLASSROOM_ANALYSIS_LIMIT),
+                analysis_limit_reached=bool(
+                    count and count.terminal_count > _CLASSROOM_ANALYSIS_LIMIT
+                ),
                 knowledge_points=point_progress,
                 recent_failures=recent_failures,
             )
