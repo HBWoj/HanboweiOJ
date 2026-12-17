@@ -316,3 +316,13 @@
 - 回归测试覆盖逐课完成时间、在班学生访问、已退出/停用成员拒绝、跨教师隔离和学生角色拒绝。
 - 最新代码验证 HEAD：`4604969a0d2e497f7a272303569440881ca3d78e`；CI run `50035593904`：backend、frontend、container-images 全部 completed/success；后端 Ruff 检查/格式检查通过，`429 passed, 1 warning`，PostgreSQL Alembic 全量迁移验证通过，前端格式/类型检查与生产构建通过，镜像 non-root 和 Compose health checks 通过。
 - PR #24 仍保持 open/draft、`merged=false`；不得擅自合并。生产 Runner 服务端、防重放存储、独立隔离执行环境和真实 C++17 端到端安全验收仍未完成。
+
+
+## 2026-12-17 学生错题复习队列概览
+
+- 新增 `GET /api/v1/learning/mistakes/summary`，仅学生本人可访问，返回错题归档总数、待复习/复习中/已掌握/暂不复习分类，以及到期、逾期、未安排日期的待复习数量。
+- 到期统计只包括 `needs_review` 与 `reviewing` 状态；`due_count` 为计划时间不晚于当前 UTC 时间的记录，`overdue_count` 是其中严格早于当前时间的子集；未安排日期单独统计。已掌握和暂不复习不进入复习队列。
+- 学生学习档案新增复习队列卡片，可跳转错题归档区。摘要只返回聚合数量，不读取或暴露源代码，也不依赖前端分页条数推算总数。
+- 回归测试覆盖各状态数量、到期/逾期/未安排口径、跨学生数据隔离及教师角色拒绝访问。
+- 最新代码验证 HEAD：`4a3b8ba8420b014a2c55d0977d5f670d10985093`；CI run `50037092033`：backend、frontend、container-images 全部 completed/success；后端 Ruff 检查/格式检查通过，`430 passed, 1 warning`，PostgreSQL Alembic 全量迁移验证通过，前端格式/类型检查和生产构建通过，镜像 non-root 与 Compose health checks 通过。
+- PR #24 仍保持 open/draft、`merged=false`；不得擅自合并。生产 Runner 服务端、服务端防重放存储、独立隔离执行环境和真实 C++17 端到端安全验收仍未完成。
