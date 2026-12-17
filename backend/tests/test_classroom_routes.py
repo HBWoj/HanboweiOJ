@@ -788,3 +788,171 @@ def test_teacher_classroom_learning_summary_uses_latest_500_terminal_submissions
         assert progress["recent_failures"] == []
     finally:
         cleanup(engine, db)
+
+
+def test_teacher_classroom_learning_trend_is_bounded_and_scoped():
+    engine, db, teacher, client = setup_client("teacher", "classtrendteacher")
+    try:
+        student = User(
+            username="classtrendstudent",
+            display_name="趋势学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        inactive_student = User(
+            username="classtrendinactive",
+            display_name="停用学生",
+            password_hash="test-hash",
+            role="student",
+            is_active=False,
+        )
+        db.add_all([student, inactive_student])
+        classroom = Classroom(teacher_id=teacher.id, name="趋势分析班")
+        db.add(classroom)
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(classroom_id=classroom.id, student_id=student.id),
+                ClassroomMembership(classroom_id=classroom.id, student_id=inactive_student.id),
+            ]
+        )
+        problem = Problem(
+            slug="class-learning-trend-problem",
+            title="趋势分析题",
+            owner_id=teacher.id,
+            status="published",
+        )
+        db.add(problem)
+        db.flush()
+        version = ProblemVersion(
+            problem_id=problem.id,
+            version=1,
+            statement_md="题目内容",
+            input_format="输入",
+            output_format="输出",
+            constraints_text="数据范围",
+            status="published",
+            knowledge_point_ids=["beginner.cpp.constants_variables"],
+        )
+        db.add(version)
+        db.flush()
+        assignment = Assignment(
+            classroom_id=classroom.id,
+            created_by=teacher.id,
+            problem_version_id=version.id,
+            title="趋势作业",
+            status="published",
+        )
+        db.add(assignment)
+        db.flush()
+
+        now = datetime.now(UTC)
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="accepted",
+                    score=100,
+                    created_at=now - timedelta(minutes=4),
+                ),
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="wrong_answer",
+                    score=0,
+                    created_at=now - timedelta(minutes=3),
+                ),
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="queued",
+                    score=0,
+                    created_at=now - timedelta(minutes=2),
+                ),
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="system_error",
+                    score=0,
+                    created_at=now - timedelta(minutes=1),
+                ),
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="accepted",
+                    score=100,
+                    created_at=now - timedelta(days=8),
+                ),
+                Submission(
+                    user_id=inactive_student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="accepted",
+                    score=100,
+                    created_at=now - timedelta(minutes=1),
+                ),
+            ]
+        )
+        db.commit()
+
+        response = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend?days=7"
+        )
+
+        assert response.status_code == 200
+        trend = response.json()
+        assert len(trend) == 7
+        today = trend[-1]
+        assert today["total_submissions"] == 4
+        assert today["completed_submissions"] == 2
+        assert today["accepted_submissions"] == 1
+        assert today["failed_submissions"] == 1
+        assert today["pending_submissions"] == 1
+        assert today["system_errors"] == 1
+        assert today["active_students"] == 1
+        assert all(item["total_submissions"] == 0 for item in trend[:-1])
+
+        invalid_window = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend?days=6"
+        )
+        assert invalid_window.status_code == 422
+
+        other_teacher = User(
+            username="classtrendother",
+            display_name="其他教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+        forbidden_teacher = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend"
+        )
+        assert forbidden_teacher.status_code == 404
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        forbidden_student = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend"
+        )
+        assert forbidden_student.status_code == 403
+    finally:
+        cleanup(engine, db)
