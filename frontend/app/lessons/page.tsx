@@ -19,14 +19,20 @@ type LessonSummary = {
 export default function LessonsPage() {
   const router = useRouter();
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
+  const [completedLessonIds, setCompletedLessonIds] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    apiRequest<{ items: LessonSummary[] }>("/api/v1/lessons?stage=beginner")
-      .then((data) => {
-        if (active) setLessons(data.items);
+    Promise.all([
+      apiRequest<{ items: LessonSummary[] }>("/api/v1/lessons?stage=beginner"),
+      apiRequest<{ lesson_id: string; completed_at: string }[]>("/api/v1/lessons/me/progress"),
+    ])
+      .then(([data, progress]) => {
+        if (!active) return;
+        setLessons(data.items);
+        setCompletedLessonIds(progress.map((item) => item.lesson_id));
       })
       .catch((caught: unknown) => {
         if (!active) return;
@@ -62,10 +68,14 @@ export default function LessonsPage() {
           <section className="lessonList">
             {lessons.map((lesson, index) => (
               <Link className="lessonListCard" href={`/lessons/${encodeURIComponent(lesson.id)}`} key={lesson.id}>
-                <span className="lessonNumber">第 {index + 1} 课 · 入门级</span>
+                <span className="lessonNumber">
+                  第 {index + 1} 课 · 入门级{completedLessonIds.includes(lesson.id) ? " · 已完成" : ""}
+                </span>
                 <h2>{lesson.title}</h2>
                 <p>难度系数 {lesson.difficulty} · 建议用时 {lesson.duration_minutes} 分钟</p>
-                <span className="lessonOpen">开始学习 →</span>
+                <span className="lessonOpen">
+                  {completedLessonIds.includes(lesson.id) ? "复习本课 →" : "开始学习 →"}
+                </span>
               </Link>
             ))}
           </section>
