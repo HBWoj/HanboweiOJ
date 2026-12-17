@@ -743,13 +743,15 @@ def read_classroom_learning_trend(
     start_day = today - timedelta(days=days - 1)
     start_at = datetime.combine(start_day, datetime.min.time(), tzinfo=UTC)
     end_at = datetime.now(UTC)
-    active_student_ids = select(ClassroomMembership.student_id).join(
-        User, User.id == ClassroomMembership.student_id
-    ).where(
-        ClassroomMembership.classroom_id == classroom.id,
-        ClassroomMembership.status == "active",
-        User.role == "student",
-        User.is_active.is_(True),
+    active_student_ids = (
+        select(ClassroomMembership.student_id)
+        .join(User, User.id == ClassroomMembership.student_id)
+        .where(
+            ClassroomMembership.classroom_id == classroom.id,
+            ClassroomMembership.status == "active",
+            User.role == "student",
+            User.is_active.is_(True),
+        )
     )
     assignment_ids = select(Assignment.id).where(Assignment.classroom_id == classroom.id)
     pending_statuses = ("queued", "compiling", "judging")
@@ -770,9 +772,9 @@ def read_classroom_learning_trend(
                 "completed"
             ),
             func.sum(case((Submission.status == "accepted", 1), else_=0)).label("accepted"),
-            func.sum(case((Submission.status.in_(set(terminal_statuses) - {"accepted"}), 1), else_=0)).label(
-                "failed"
-            ),
+            func.sum(
+                case((Submission.status.in_(set(terminal_statuses) - {"accepted"}), 1), else_=0)
+            ).label("failed"),
             func.sum(case((Submission.status.in_(pending_statuses), 1), else_=0)).label(
                 "pending"
             ),
