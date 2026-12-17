@@ -192,6 +192,31 @@ export default function ClassroomLearningPage() {
     };
   }, [classroomId, router, trendDays]);
 
+  async function toggleStudentCurriculum(studentId: string) {
+    if (expandedCurriculumStudentId === studentId) {
+      setExpandedCurriculumStudentId(null);
+      setCurriculumDetailError("");
+      return;
+    }
+    setExpandedCurriculumStudentId(studentId);
+    setCurriculumDetailError("");
+    if (studentCurriculumDetails[studentId]) return;
+
+    setCurriculumDetailLoadingId(studentId);
+    try {
+      const detail = await apiRequest<StudentCurriculumDetail>(
+        `/api/v1/teacher/classrooms/${encodeURIComponent(classroomId)}/learning/curriculum/students/${encodeURIComponent(studentId)}`,
+      );
+      setStudentCurriculumDetails((current) => ({ ...current, [studentId]: detail }));
+    } catch (caught) {
+      setCurriculumDetailError(
+        caught instanceof Error ? caught.message : "课程明细暂时无法加载。",
+      );
+    } finally {
+      setCurriculumDetailLoadingId(null);
+    }
+  }
+
   return (
     <main className="dashboardShell">
       <header className="dashboardTopbar">
