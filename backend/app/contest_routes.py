@@ -491,7 +491,7 @@ def contest_leaderboard(
         elapsed = (created_at - _aware(contest.starts_at)).total_seconds()
         if (
             elapsed < 0
-            or elapsed > (_aware(contest.ends_at) - _aware(contest.starts_at)).total_seconds()
+            or elapsed >= (_aware(contest.ends_at) - _aware(contest.starts_at)).total_seconds()
         ):
             continue
         attempts.append(
