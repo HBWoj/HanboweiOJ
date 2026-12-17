@@ -93,3 +93,16 @@ Each knowledge-point entry includes up to five latest `evidence_submission_ids`,
 
 
 The daily trend endpoint returns one row for every UTC calendar day in the requested 7–90 day window, including zero-activity days. It separates completed verdicts, accepted/failed verdicts, pending jobs and system errors, and counts distinct active students per day. Results are restricted to assignments in the classroom and currently active student memberships/accounts; no source code is selected.
+
+
+## Curriculum lessons and progress
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/lessons?stage=beginner` | Authenticated | List published lessons for a curriculum stage |
+| GET | `/lessons/{lesson_id}` | Authenticated | Read one published lesson |
+| GET | `/lessons/me/progress` | Authenticated | List only the current user's completed lessons |
+| PUT | `/lessons/{lesson_id}/progress` | Authenticated | Idempotently mark an existing lesson as completed |
+| DELETE | `/lessons/{lesson_id}/progress` | Authenticated | Reset only the current user's completion marker |
+
+Completion records are scoped by both authenticated user ID and stable lesson ID. The API rejects unknown lesson IDs, repeated completion requests do not create duplicate rows, and deleting a marker is idempotent. Lesson content remains read-only; progress writes do not modify the published curriculum. Browser state-changing requests continue to require the existing Origin/CSRF protections. The student course list displays completed lessons with a review entry point, while the lesson page allows a learner to mark or reset their own completion record.
