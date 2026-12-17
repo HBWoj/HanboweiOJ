@@ -185,3 +185,11 @@
 - 最新完整 CI run `49966739042`：frontend、backend、container-images 全部 `completed / success`；后端 Ruff 通过，`419 passed`（1 条非阻断上游警告），PostgreSQL Alembic 全量迁移成功；前端审计、lint/typecheck/生产构建成功；容器 non-root 检查与 Compose health checks 成功。
 - 仍未完成：基于多次提交的更细粒度错误原因分类、可证据追溯的薄弱知识点复习任务、阶段报告和教师班级分析。错题归档只保存学生明确选择的失败提交，不自动把少量错误推断成能力缺陷。
 - PR #24 仍保持 open/draft、`merged=false`；不得擅自合并。生产 Runner、服务端防重放、独立隔离执行和真实 C++17 端到端安全验收仍未完成。
+
+
+## 2026-12-17 错题归档分页与隐私边界补强
+
+- 学习档案错题列表增加“加载更多”分页交互；API 的 limit/offset 和 submission/status 筛选均可用于逐页读取，不会在前端静默截断 200 条以上记录。
+- 新增回归测试证明：不同学生分别归档自己的失败提交后，彼此列表互不可见；教师角色不能调用学生错题归档读写接口。
+- 最新代码提交：`014928746c051286310643e7f2ee279ab2a0891b`；CI run `49967696284`，frontend、backend、container-images 全部 `completed / success`。后端 Ruff 通过，`421 passed`（1 条非阻断上游警告），PostgreSQL Alembic 全量迁移通过；前端审计、lint/typecheck/生产构建、容器 non-root 与 Compose health checks 全部通过。
+- PR #24 继续保持 open/draft、`merged=false`；不得擅自合并。
