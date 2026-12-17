@@ -89,6 +89,7 @@ class TestResultSummary(BaseModel):
 
 class SubmissionDetail(SubmissionListItem):
     source_code: str
+    public_message: str | None
     test_results: list[TestResultSummary]
 
 
@@ -321,6 +322,7 @@ def read_submission(
     return SubmissionDetail(
         **_list_item(submission).model_dump(),
         source_code=submission.source_code,
+        public_message=submission.public_message,
         test_results=[
             TestResultSummary(
                 test_index=item.test_index,
