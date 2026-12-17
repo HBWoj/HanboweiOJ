@@ -955,3 +955,132 @@ def test_teacher_classroom_learning_trend_is_bounded_and_scoped():
         assert forbidden_student.status_code == 403
     finally:
         cleanup(engine, db)
+
+
+def test_teacher_classroom_curriculum_progress_aggregates_only_active_students():
+    from app.lesson_content import list_lessons
+
+    engine, db, teacher, client = setup_client("teacher", "classcurriculumteacher")
+    try:
+        student_one = User(
+            username="classcurriculumone",
+            display_name="课程学生一",
+            password_hash="test-hash",
+            role="student",
+        )
+        student_two = User(
+            username="classcurriculumtwo",
+            display_name="课程学生二",
+            password_hash="test-hash",
+            role="student",
+        )
+        inactive_student = User(
+            username="classcurriculuminactive",
+            display_name="已退出课程学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        disabled_student = User(
+            username="classcurriculumdisabled",
+            display_name="停用课程学生",
+            password_hash="test-hash",
+            role="student",
+            is_active=False,
+        )
+        classroom = Classroom(teacher_id=teacher.id, name="课程进度班")
+        db.add_all([student_one, student_two, inactive_student, disabled_student, classroom])
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(classroom_id=classroom.id, student_id=student_one.id),
+                ClassroomMembership(classroom_id=classroom.id, student_id=student_two.id),
+                ClassroomMembership(
+                    classroom_id=classroom.id,
+                    student_id=inactive_student.id,
+                    status="left",
+                ),
+                ClassroomMembership(classroom_id=classroom.id, student_id=disabled_student.id),
+            ]
+        )
+        lessons = list_lessons(None)
+        beginner = [lesson for lesson in lessons if lesson["stage"] == "beginner"]
+        intermediate = [lesson for lesson in lessons if lesson["stage"] == "intermediate"]
+        assert len(beginner) >= 2
+        assert intermediate
+        db.add_all(
+            [
+                LessonProgress(user_id=student_one.id, lesson_id=beginner[0]["id"]),
+                LessonProgress(user_id=student_one.id, lesson_id=beginner[1]["id"]),
+                LessonProgress(user_id=student_two.id, lesson_id=beginner[0]["id"]),
+                LessonProgress(user_id=student_one.id, lesson_id=intermediate[0]["id"]),
+                LessonProgress(user_id=inactive_student.id, lesson_id=beginner[0]["id"]),
+                LessonProgress(user_id=disabled_student.id, lesson_id=beginner[0]["id"]),
+            ]
+        )
+        db.commit()
+
+        response = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum"
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["classroom_id"] == str(classroom.id)
+        assert payload["active_student_count"] == 2
+        assert payload["total_lesson_count"] == len(lessons)
+        assert payload["completed_lesson_marks"] == 4
+        assert payload["completion_rate"] == round(4 / (len(lessons) * 2), 4)
+
+        stages = {item["stage"]: item for item in payload["stages"]}
+        beginner_summary = stages["beginner"]
+        assert beginner_summary["stage_label"] == "入门级"
+        assert beginner_summary["completed_lesson_marks"] == 3
+        assert beginner_summary["completion_rate"] == round(3 / (len(beginner) * 2), 4)
+        assert beginner_summary["students_completed_all_lessons"] == 0
+        lessons_by_id = {item["lesson_id"]: item for item in beginner_summary["lessons"]}
+        assert lessons_by_id[beginner[0]["id"]]["completed_student_count"] == 2
+        assert lessons_by_id[beginner[0]["id"]]["completion_rate"] == 1.0
+        assert lessons_by_id[beginner[1]["id"]]["completed_student_count"] == 1
+        assert stages["intermediate"]["completed_lesson_marks"] == 1
+        assert stages["intermediate"]["students_completed_all_lessons"] == 0
+
+        other_teacher = User(
+            username="classcurriculumother",
+            display_name="其他课程教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+        forbidden = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum"
+        )
+        assert forbidden.status_code == 404
+    finally:
+        cleanup(engine, db)
+
+
+def test_teacher_classroom_curriculum_progress_returns_zeroes_for_empty_class():
+    engine, db, teacher, client = setup_client("teacher", "classcurriculumemptyteacher")
+    try:
+        classroom = Classroom(teacher_id=teacher.id, name="空课程班")
+        db.add(classroom)
+        db.commit()
+
+        response = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum"
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["active_student_count"] == 0
+        assert payload["completed_lesson_marks"] == 0
+        assert payload["completion_rate"] == 0.0
+        assert payload["stages"]
+        assert all(stage["completion_rate"] == 0.0 for stage in payload["stages"])
+        assert all(
+            lesson["completion_rate"] == 0.0
+            for stage in payload["stages"]
+            for lesson in stage["lessons"]
+        )
+    finally:
+        cleanup(engine, db)

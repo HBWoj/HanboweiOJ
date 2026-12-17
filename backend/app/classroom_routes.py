@@ -131,6 +131,32 @@ class ClassroomStudentLearningSummary(BaseModel):
     recent_failures: list[ClassroomRecentFailure]
 
 
+class ClassroomCurriculumLessonProgress(BaseModel):
+    lesson_id: str
+    title: str
+    completed_student_count: int
+    completion_rate: float
+
+
+class ClassroomCurriculumStageProgress(BaseModel):
+    stage: str
+    stage_label: str
+    total_lesson_count: int
+    completed_lesson_marks: int
+    completion_rate: float
+    students_completed_all_lessons: int
+    lessons: list[ClassroomCurriculumLessonProgress]
+
+
+class ClassroomCurriculumProgress(BaseModel):
+    classroom_id: UUID
+    active_student_count: int
+    total_lesson_count: int
+    completed_lesson_marks: int
+    completion_rate: float
+    stages: list[ClassroomCurriculumStageProgress]
+
+
 class ClassroomDailyLearningProgress(BaseModel):
     day: date
     total_submissions: int
