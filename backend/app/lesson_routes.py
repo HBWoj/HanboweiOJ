@@ -44,7 +44,7 @@ class LessonProgressResponse(BaseModel):
     completed_at: datetime
 
 
-@router.get("/progress", response_model=list[LessonProgressResponse])
+@router.get("/me/progress", response_model=list[LessonProgressResponse])
 def read_lesson_progress(
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
