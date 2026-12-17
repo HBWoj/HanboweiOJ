@@ -156,3 +156,12 @@
 - 该修复仅收紧比赛成绩统计边界，不改变比赛结束前的有效提交规则。
 - PR #24 继续保持 open/draft、`merged=false`，不得擅自合并。
 - 生产 Runner 服务端、服务端防重放存储、独立隔离执行环境和真实 C++17 端到端安全验收仍未完成。
+
+
+## 2026-12-17 pytest 收集告警清理
+
+- SQLAlchemy 的 `TestPackage` 模型类名以 `Test` 开头，pytest 在被测试模块导入时曾将其误识别为测试类，产生非功能性 collection warning。为模型声明 `__test__ = False`，明确其不是 pytest 测试类，不影响 ORM 映射。
+- 修复后 Ruff check/format 均通过，pytest 输出从 4 条 warning 降为 3 条 warning；完整后端测试 `415 passed`，PostgreSQL Alembic 迁移通过。
+- 最新代码提交：`0c6843941ab74b0ccee8b01c1f24c00314adc849`；CI run `49963993257`，frontend、backend、container-images 全部 `completed / success`，包含前端审计/构建、镜像 non-root 检查和 Compose health checks。
+- 之前比赛结束时刻边界修复仍由 `a0f83665d89bf27d44ca8bb20bb1a96f0027b606` / run `49963306219` 全绿验证；结束时刻本身不计入排行榜。
+- PR #24 仍保持 open/draft、`merged=false`，不得擅自合并。
