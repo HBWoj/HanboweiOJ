@@ -85,16 +85,15 @@ def verify_runner_request(
         or not 1 <= allowed_clock_skew_seconds <= 300
     ):
         raise ValueError("Runner clock-skew allowance is invalid")
-    if isinstance(max_body_bytes, bool) or not isinstance(max_body_bytes, int) or max_body_bytes < 0:
+    if (
+        isinstance(max_body_bytes, bool)
+        or not isinstance(max_body_bytes, int)
+        or max_body_bytes < 0
+    ):
         raise ValueError("Runner body-size limit is invalid")
     if not isinstance(body, bytes) or len(body) > max_body_bytes:
         raise RunnerAuthenticationError("Runner request body is invalid or too large")
-    if (
-        not isinstance(method, str)
-        or not method
-        or not method.isascii()
-        or not method.isalpha()
-    ):
+    if not isinstance(method, str) or not method or not method.isascii() or not method.isalpha():
         raise RunnerAuthenticationError("Runner request method is invalid")
     if (
         not isinstance(path, str)
