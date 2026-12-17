@@ -378,6 +378,41 @@ class SubmissionTestResult(Base):
     public_message: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class MistakeRecord(Base):
+    """A student's private review record referencing one of their failed submissions."""
+
+    __tablename__ = "mistake_records"
+    __table_args__ = (
+        UniqueConstraint("user_id", "submission_id", name="uq_mistake_records_user_submission"),
+        CheckConstraint(
+            "review_status IN ('needs_review', 'reviewing', 'mastered', 'dismissed')",
+            name="ck_mistake_records_review_status",
+        ),
+        CheckConstraint("length(note) <= 2000", name="ck_mistake_records_note_length"),
+        Index("ix_mistake_records_user_status_due", "user_id", "review_status", "next_review_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    submission_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("submissions.id", ondelete="CASCADE"), nullable=False
+    )
+    review_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="needs_review", server_default="needs_review"
+    )
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    next_review_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
 class Contest(Base):
     """A contest with an explicit scoring mode and frozen time window."""
 
