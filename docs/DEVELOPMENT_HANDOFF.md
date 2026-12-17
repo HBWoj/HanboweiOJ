@@ -193,3 +193,15 @@
 - 新增回归测试证明：不同学生分别归档自己的失败提交后，彼此列表互不可见；教师角色不能调用学生错题归档读写接口。
 - 最新代码提交：`014928746c051286310643e7f2ee279ab2a0891b`；CI run `49967696284`，frontend、backend、container-images 全部 `completed / success`。后端 Ruff 通过，`421 passed`（1 条非阻断上游警告），PostgreSQL Alembic 全量迁移通过；前端审计、lint/typecheck/生产构建、容器 non-root 与 Compose health checks 全部通过。
 - PR #24 继续保持 open/draft、`merged=false`；不得擅自合并。
+
+
+## 2026-12-17 教师班级学习分析首版
+
+- 新增 `GET /api/v1/teacher/classrooms/{classroom_id}/learning`，仅管理员或该班所属教师可访问；学生返回 403，其他教师对该班返回 404。
+- 分析范围限定为该班作业提交和当前有效班级成员；只统计 active membership 且 active 的学生。按学生统计完整提交总数、待评测、系统异常，并对最近 500 条学生可见终态评测计算知识点表现；至少 3 次有效评测才给出复习信号，系统错误不进入知识点分析。
+- 返回每位学生知识点表现、评测 verdict 分布和近期失败提交摘要；SQL 只选择必要字段，不加载学生源代码。聚合使用批量查询，不按学生逐条查询。
+- 新增教师班级学习分析页面，并在班级列表提供入口；显示提交统计、知识点信号、失败评测及原提交链接。页面说明分析信号仅代表有限评测证据。
+- 回归测试覆盖指标计算、系统错误/待评测分离、无提交学生、跨教师所有权、学生拒绝访问、SQL 不读取 source_code 和 inactive membership 过滤。
+- 最新代码提交：`dd6165f19dfaaaf76b7d7a4df5de33de3d4beff2`；CI run `49969960000`，frontend、backend、container-images 全部 `completed / success`；后端 Ruff 通过，`422 passed`（1 条非阻断上游警告），Alembic 迁移验证通过，前端 lint/typecheck/生产构建、镜像 non-root 与 Compose health checks 均通过。
+- 后续仍需扩展教师班级阶段报告、按课程知识点进度分析、教师复盘和建议证据追溯；当前信号不应被解读为学生能力定论。
+- PR #24 继续保持 open/draft、`merged=false`；不得擅自合并。
