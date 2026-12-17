@@ -236,3 +236,12 @@
 - 回归覆盖未知课程拒绝、重复写入不重复、删除幂等、用户间读取/删除隔离。
 - 代码 HEAD `803234af75c41407665389f0e18b025785afc1bf` 对应 CI run `50021709937`：frontend、backend、container-images 全部 completed/success；后端 `426 passed, 1 warning`，Ruff、Alembic 迁移、前端生产构建、容器 non-root 与 Compose health checks 均通过。
 - 下一步：把课程完成记录接入学生学习档案，并为教师提供按班级汇总的课程完成情况；同时继续推进阶段报告、薄弱点复习任务与安全 Runner。
+
+
+## 2026-12-17 学习档案与教师班级课程完成汇总
+
+- 学生 `GET /api/v1/learning/profile` 新增当前已发布课程总数、本人已完成课程数和完成率；完成率只统计当前课程目录内的 lesson ID，并按当前认证用户隔离。
+- 教师班级学习摘要新增每位当前有效学生的课程总数、已完成数和完成率；只统计本班当前有效成员，不跨班、不读取学生源代码。
+- 学生学习档案页面新增课程完成卡片和继续学习入口；教师班级学习分析页新增每位学生的课程完成情况。
+- 回归测试覆盖学生进度隔离、教师班级课程完成统计及其与既有评测证据的共存。
+- 本轮功能 HEAD `5ac7db59374e2b03abf6255e567190670be0622f`，CI run `50023003873`：frontend、backend、container-images 全部 completed/success；后端 `426 passed, 1 warning`，Ruff、Alembic、前端生产构建、容器 non-root 和 Compose health checks 均通过。
