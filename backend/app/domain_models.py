@@ -404,7 +404,9 @@ class MistakeRecord(Base):
     )
     note: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     next_review_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
