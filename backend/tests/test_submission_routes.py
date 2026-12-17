@@ -116,6 +116,8 @@ def test_student_submission_creates_source_snapshot_and_durable_judge_job(monkey
 
         submission = db.get(Submission, submission_id)
         assert submission is not None
+        submission.public_message = "编译失败：请检查公开诊断信息。"
+        db.commit()
         assert submission.user_id == student.id
         assert submission.status == "queued"
         assert "std::cout" in submission.source_code
@@ -151,6 +153,7 @@ def test_student_submission_creates_source_snapshot_and_durable_judge_job(monkey
         detail = client.get(f"/api/v1/submissions/{submission_id}")
         assert detail.status_code == 200
         assert detail.json()["source_code"] == submission.source_code
+        assert detail.json()["public_message"] == "编译失败：请检查公开诊断信息。"
         assert [item["status"] for item in detail.json()["test_results"]] == [
             "accepted",
             "wrong_answer",
