@@ -502,3 +502,136 @@ def test_submission_list_does_not_load_source_code():
         assert all("source_code" not in item for item in response.json())
     finally:
         cleanup(engine, db)
+
+
+
+def test_teacher_can_view_only_submissions_from_owned_assignments_and_contests():
+    engine, db, student, client = setup_client("teacherreviewstudent")
+    try:
+        teacher = User(
+            username="reviewowner",
+            display_name="Review Owner",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        other_teacher = User(
+            username="reviewother",
+            display_name="Other Teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add_all([teacher, other_teacher])
+        db.flush()
+
+        _problem, version = create_problem(db, teacher)
+        owned_classroom = Classroom(teacher_id=teacher.id, name="Owned review class")
+        other_classroom = Classroom(teacher_id=other_teacher.id, name="Other review class")
+        db.add_all([owned_classroom, other_classroom])
+        db.flush()
+        owned_assignment = Assignment(
+            classroom_id=owned_classroom.id,
+            created_by=teacher.id,
+            problem_version_id=version.id,
+            title="Owned assignment",
+            status="published",
+        )
+        other_assignment = Assignment(
+            classroom_id=other_classroom.id,
+            created_by=other_teacher.id,
+            problem_version_id=version.id,
+            title="Other assignment",
+            status="published",
+        )
+        db.add_all([owned_assignment, other_assignment])
+        db.flush()
+
+        owned_contest = Contest(
+            created_by=teacher.id,
+            title="Owned review contest",
+            mode="oi",
+            status="scheduled",
+            starts_at=datetime.now(UTC) + timedelta(hours=1),
+            ends_at=datetime.now(UTC) + timedelta(hours=2),
+            penalty_minutes=20,
+            freeze_minutes=0,
+            is_public=False,
+        )
+        other_contest = Contest(
+            created_by=other_teacher.id,
+            title="Other review contest",
+            mode="oi",
+            status="scheduled",
+            starts_at=datetime.now(UTC) + timedelta(hours=1),
+            ends_at=datetime.now(UTC) + timedelta(hours=2),
+            penalty_minutes=20,
+            freeze_minutes=0,
+            is_public=False,
+        )
+        db.add_all([owned_contest, other_contest])
+        db.flush()
+
+        owned_assignment_submission = Submission(
+            user_id=student.id,
+            problem_version_id=version.id,
+            assignment_id=owned_assignment.id,
+            language="cpp17",
+            source_code="int main() { return 0; }",
+            status="wrong_answer",
+        )
+        other_assignment_submission = Submission(
+            user_id=student.id,
+            problem_version_id=version.id,
+            assignment_id=other_assignment.id,
+            language="cpp17",
+            source_code="int main() { return 1; }",
+            status="wrong_answer",
+        )
+        owned_contest_submission = Submission(
+            user_id=student.id,
+            problem_version_id=version.id,
+            contest_id=owned_contest.id,
+            language="cpp17",
+            source_code="int main() { return 2; }",
+            status="wrong_answer",
+        )
+        other_contest_submission = Submission(
+            user_id=student.id,
+            problem_version_id=version.id,
+            contest_id=other_contest.id,
+            language="cpp17",
+            source_code="int main() { return 3; }",
+            status="wrong_answer",
+        )
+        db.add_all(
+            [
+                owned_assignment_submission,
+                other_assignment_submission,
+                owned_contest_submission,
+                other_contest_submission,
+            ]
+        )
+        db.commit()
+
+        app.dependency_overrides[get_authenticated_user] = lambda: teacher
+
+        own_assignment_response = client.get(
+            f"/api/v1/submissions/{owned_assignment_submission.id}"
+        )
+        own_contest_response = client.get(
+            f"/api/v1/submissions/{owned_contest_submission.id}"
+        )
+        other_assignment_response = client.get(
+            f"/api/v1/submissions/{other_assignment_submission.id}"
+        )
+        other_contest_response = client.get(
+            f"/api/v1/submissions/{other_contest_submission.id}"
+        )
+
+        assert own_assignment_response.status_code == 200
+        assert own_assignment_response.json()["source_code"] == owned_assignment_submission.source_code
+        assert own_contest_response.status_code == 200
+        assert own_contest_response.json()["source_code"] == owned_contest_submission.source_code
+        assert other_assignment_response.status_code == 404
+        assert other_contest_response.status_code == 404
+    finally:
+        cleanup(engine, db)
