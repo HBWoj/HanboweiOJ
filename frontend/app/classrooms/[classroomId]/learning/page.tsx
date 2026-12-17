@@ -47,6 +47,32 @@ type DailyLearningTrend = {
   active_students: number;
 };
 
+type ClassroomCurriculumLesson = {
+  lesson_id: string;
+  title: string;
+  completed_student_count: number;
+  completion_rate: number;
+};
+
+type ClassroomCurriculumStage = {
+  stage: string;
+  stage_label: string;
+  total_lesson_count: number;
+  completed_lesson_marks: number;
+  completion_rate: number;
+  students_completed_all_lessons: number;
+  lessons: ClassroomCurriculumLesson[];
+};
+
+type ClassroomCurriculumProgress = {
+  classroom_id: string;
+  active_student_count: number;
+  total_lesson_count: number;
+  completed_lesson_marks: number;
+  completion_rate: number;
+  stages: ClassroomCurriculumStage[];
+};
+
 type StudentLearningSummary = {
   student_id: string;
   username: string;
@@ -85,6 +111,7 @@ export default function ClassroomLearningPage() {
   const [classroom, setClassroom] = useState<Classroom | null>(null);
   const [students, setStudents] = useState<StudentLearningSummary[]>([]);
   const [trend, setTrend] = useState<DailyLearningTrend[]>([]);
+  const [curriculum, setCurriculum] = useState<ClassroomCurriculumProgress | null>(null);
   const [trendDays, setTrendDays] = useState<7 | 30 | 90>(30);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -109,7 +136,7 @@ export default function ClassroomLearningPage() {
     let active = true;
     async function load() {
       try {
-        const [current, classrooms, summaries, dailyTrend] = await Promise.all([
+        const [current, classrooms, summaries, dailyTrend, curriculumProgress] = await Promise.all([
           apiRequest<CurrentUser>("/api/v1/auth/me"),
           apiRequest<Classroom[]>("/api/v1/classrooms"),
           apiRequest<StudentLearningSummary[]>(
@@ -118,12 +145,16 @@ export default function ClassroomLearningPage() {
           apiRequest<DailyLearningTrend[]>(
             `/api/v1/teacher/classrooms/${encodeURIComponent(classroomId)}/learning/trend?days=${trendDays}`,
           ),
+          apiRequest<ClassroomCurriculumProgress>(
+            `/api/v1/teacher/classrooms/${encodeURIComponent(classroomId)}/learning/curriculum`,
+          ),
         ]);
         if (!active) return;
         setUser(current);
         setClassroom(classrooms.find((item) => item.id === classroomId) ?? null);
         setStudents(summaries);
         setTrend(dailyTrend);
+        setCurriculum(curriculumProgress);
       } catch (caught) {
         if (!active) return;
         if (caught instanceof Error && caught.message.includes("登录状态")) {
@@ -170,6 +201,65 @@ export default function ClassroomLearningPage() {
             <p className="cardDescription">
               系统异常和待评测记录单独统计，不参与知识点掌握信号。每位学生最多分析最近 500 条已完成评测记录。
             </p>
+          </section>
+
+          <section className="dashboardCard">
+            <div className="classroomHeading">
+              <div>
+                <h2>课程体系完成情况</h2>
+                <p>
+                  按当前在班学生统计已发布课程的完成标记；未完成课程不代表未掌握，
+                  完成标记也不替代课堂检查。
+                </p>
+              </div>
+              <span className="status">
+                {curriculum ? `${curriculum.active_student_count} 名学生` : "统计加载中"}
+              </span>
+            </div>
+            {curriculum ? (
+              <>
+                <div className="learningPointStats">
+                  <span>
+                    全课程完成率：<strong>{Math.round(curriculum.completion_rate * 100)}%</strong>
+                  </span>
+                  <span>
+                    完成标记：<strong>{curriculum.completed_lesson_marks}</strong>
+                  </span>
+                  <span>
+                    课程总量：<strong>{curriculum.total_lesson_count}</strong>
+                  </span>
+                </div>
+                <div className="contestSetupList">
+                  {curriculum.stages.map((stage) => (
+                    <div className="dashboardCard classroomCard" key={stage.stage}>
+                      <div className="classroomHeading">
+                        <div>
+                          <h3>{stage.stage_label}</h3>
+                          <p>
+                            {stage.completed_lesson_marks} / {stage.total_lesson_count * curriculum.active_student_count}
+                            {" "}人次课程完成 · {stage.students_completed_all_lessons} 名学生完成本级全部课程
+                          </p>
+                        </div>
+                        <span className="status">{Math.round(stage.completion_rate * 100)}%</span>
+                      </div>
+                      <ul className="learningList">
+                        {stage.lessons.map((lesson) => (
+                          <li key={lesson.lesson_id}>
+                            <div>
+                              <strong>{lesson.title}</strong>
+                              <small>{lesson.completed_student_count} / {curriculum.active_student_count} 名学生已标记完成</small>
+                            </div>
+                            <span className="status">{Math.round(lesson.completion_rate * 100)}%</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="emptyState">暂时无法读取课程完成汇总。</p>
+            )}
           </section>
 
           <section className="dashboardCard">
