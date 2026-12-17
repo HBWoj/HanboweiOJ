@@ -250,3 +250,11 @@
 - 相关提交：API `024fc688faaa06c9de7d2687b640e9055e81aa90`，基础回归 `70815f966aaca7abdc5e5d0292c968ce9d567cb1`，前端 `2a86c39f4850e2a9be0e57fa379296e620127d90`，窗口排序回归 `48cb4f7626655edef9f1dc7ab6172521761d6eb9`，路线图 `bf70e388e240fefb52f77aa78bc2262a4ee5dd75`。
 - 当前 HEAD 及最终 CI 结果需在本文件更新提交后重新核验；不得引用中间提交的取消运行作为验证结果。
 - PR #24 继续 open/draft、未合并。生产 Runner 服务端、服务端防重放、独立隔离执行和真实 C++17 端到端安全验收仍是学生正式使用前的强制门槛。
+
+## 2026-12-17 教师知识点证据链最终验证
+
+- 证据链功能代码包括：API `024fc688faaa06c9de7d2687b640e9055e81aa90`；回归测试 `70815f966aaca7abdc5e5d0292c968ce9d567cb1`；前端证据链接 `2a86c39f4850e2a9be0e57fa379296e620127d90`；最近 5 条证据顺序测试 `48cb4f7626655edef9f1dc7ab6172521761d6eb9`；错误状态范围修正 `ae1b3ad5b1d0455f5ca261f60d0dc7e828add7c3`；证据上限常量 `50cfeaf246e9ae1aaa4b49fc4e6ccca8cd1c8e5a`。
+- API 文档已更新：`docs/API_MVP.md`，说明教师班级学习接口、有效成员口径、500 条终态窗口及最多 5 条证据 ID 的权限范围。
+- 最新完整验证 HEAD：`a0c1a561b20e63bdca25e24c49a41b8579e963cc`，CI run `50018178382`：frontend、backend、container-images 三个 Job 全部 completed/success；后端 Ruff check/format 通过，`423 passed, 1 warning in 61.41s`，Alembic 迁移验证通过；前端检查/生产构建与容器镜像/Compose 验证通过。
+- 当前 PR #24 仍 open/draft、`merged=false`；不合并，除非用户明确授权。上述 CI 验证的是 `a0c1a56...`；本交接文档的后续提交仍需自己的 CI 验证。
+- 正式学生代码评测的安全阻塞未改变：生产 Runner 服务端、服务端防重放、独立隔离执行环境、真实 C++17 端到端及安全对抗测试尚未完成。
