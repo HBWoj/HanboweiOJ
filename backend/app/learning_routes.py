@@ -317,12 +317,15 @@ def list_mistake_records(
         Literal["needs_review", "reviewing", "mastered", "dismissed"] | None,
         Query(),
     ] = None,
+    submission_id: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[MistakeRecordResponse]:
     query = _mistake_select().where(MistakeRecord.user_id == actor.id)
     if review_status is not None:
         query = query.where(MistakeRecord.review_status == review_status)
+    if submission_id is not None:
+        query = query.where(MistakeRecord.submission_id == submission_id)
     rows = db.execute(
         query.order_by(MistakeRecord.updated_at.desc(), MistakeRecord.id.desc())
         .offset(offset)
