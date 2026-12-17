@@ -657,7 +657,10 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
         assert set(evidence_ids) == {
             str(item)
             for item in db.scalars(
-                select(Submission.id).where(Submission.user_id == student.id)
+                select(Submission.id).where(
+                    Submission.user_id == student.id,
+                    Submission.status.in_(("wrong_answer", "accepted")),
+                )
             )
         }
         assert len(progress["recent_failures"]) == 2
