@@ -740,10 +740,11 @@ def read_classroom_learning_trend(
     if classroom is None or (actor.role != "admin" and classroom.teacher_id != actor.id):
         raise HTTPException(status_code=404, detail="Classroom not found.")
 
-    today = datetime.now(UTC).date()
+    now = datetime.now(UTC)
+    today = now.date()
     start_day = today - timedelta(days=days - 1)
     start_at = datetime.combine(start_day, datetime.min.time(), tzinfo=UTC)
-    end_at = datetime.now(UTC)
+    end_at = now
     active_student_ids = (
         select(ClassroomMembership.student_id)
         .join(User, User.id == ClassroomMembership.student_id)
