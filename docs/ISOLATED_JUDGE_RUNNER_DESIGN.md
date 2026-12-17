@@ -1,6 +1,6 @@
 # Isolated Judge Runner: Security Design and Release Gates
 
-**Status:** design specification plus tested worker orchestration boundary; no production Runner or sandbox supervisor is implemented.
+**Status:** design specification, tested worker orchestration boundary and a reusable server-side HMAC/replay-verification library; no production Runner gateway or sandbox supervisor is implemented.
 
 This document defines the minimum architecture required before HanboweiOJ may execute student-submitted C++ code. The API and database queue currently store submissions and durable judge jobs only. A successful queue claim is not permission to execute code on the API host.
 
@@ -129,3 +129,10 @@ Not implemented today:
 Problem publication is disabled by default through `ALLOW_PROBLEM_PUBLICATION=false`. Do not enable it until the isolated Runner, score validation and security release gates have passed. Existing API submission records remain durable queue entries; they are not proof that source code has been compiled or executed.
 
 Until the missing execution components are implemented and independently reviewed, the UI and API must state clearly that submissions are queued but not executed.
+
+
+## 2026-12-17 reusable gateway authentication primitive
+
+The backend now contains app.runner_gateway_auth, a reusable verifier matching the current Runner client canonical request format. It validates timestamp syntax and skew, a 128-bit lowercase hexadecimal nonce, a SHA-256 HMAC signature, exact method/request-target/raw-body binding and request-size limits. After signature validation it atomically claims an identity-scoped nonce through Redis SET NX EX; replay-store errors fail closed. Unit tests cover tampering, stale/future timestamps, nonce replay, identity separation and Redis outage behavior.
+
+This is a library primitive, not a deployed or wired gateway. No HTTP endpoint currently invokes it, duplicate-header rejection and raw ASGI request-target/body extraction remain integration requirements, and no production identity/key provisioning or durable Redis deployment has been accepted. Therefore server-side replay protection remains a release blocker until a separately deployed gateway integrates this verifier and passes end-to-end and failure-mode security tests. The API and Worker still must not execute student code.
