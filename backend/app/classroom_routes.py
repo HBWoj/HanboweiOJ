@@ -1,5 +1,6 @@
 """Classroom and assignment APIs with explicit teacher ownership checks."""
 
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
@@ -25,6 +26,9 @@ from app.domain_models import (
 from app.models import User
 
 router = APIRouter(tags=["classrooms", "assignments"])
+
+_CLASSROOM_CLASSROOM_ANALYSIS_LIMIT = 500
+_CLASSROOM_CLASSROOM_RECENT_FAILURE_LIMIT = 10
 
 
 class ClassroomCreateRequest(BaseModel):
@@ -596,7 +600,7 @@ def read_classroom_learning_summary(
     )
     analysis_rows = db.execute(
         select(latest_terminal)
-        .where(latest_terminal.c.row_number <= _ANALYSIS_LIMIT)
+        .where(latest_terminal.c.row_number <= _CLASSROOM_ANALYSIS_LIMIT)
         .order_by(
             latest_terminal.c.user_id,
             latest_terminal.c.created_at.desc(),
@@ -631,7 +635,6 @@ def read_classroom_learning_summary(
                         "accepted_attempts": 0,
                         "failed_attempts": 0,
                         "error_types": Counter(),
-                        "latest_attempt_at": row.created_at,
                     },
                 )
                 aggregate["attempts"] += 1
@@ -640,7 +643,7 @@ def read_classroom_learning_summary(
                 else:
                     aggregate["failed_attempts"] += 1
                     aggregate["error_types"][row.status] += 1
-            if row.status in failure_statuses and len(recent_failures) < _RECENT_FAILURE_LIMIT:
+            if row.status in failure_statuses and len(recent_failures) < _CLASSROOM_RECENT_FAILURE_LIMIT:
                 recent_failures.append(
                     ClassroomRecentFailure(
                         submission_id=row.submission_id,
@@ -694,7 +697,7 @@ def read_classroom_learning_summary(
                 analyzed_submission_count=len(rows_by_student.get(student.id, [])),
                 pending_submission_count=int(count.pending_count or 0) if count else 0,
                 system_error_count=int(count.system_error_count or 0) if count else 0,
-                analysis_limit_reached=bool(count and count.terminal_count > _ANALYSIS_LIMIT),
+                analysis_limit_reached=bool(count and count.terminal_count > _CLASSROOM_ANALYSIS_LIMIT),
                 knowledge_points=point_progress,
                 recent_failures=recent_failures,
             )
