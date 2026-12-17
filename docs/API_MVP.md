@@ -79,3 +79,13 @@ Per-test detail may include test index, verdict, score, time/memory use and appr
 ## Request size limits
 
 - The API rejects HTTP request bodies larger than 1 MiB before JSON parsing. The limit is enforced against both declared Content-Length and streamed body bytes; C++ source code also retains its stricter 64 KiB UTF-8 byte limit.
+
+## Teacher classroom learning insights
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/teacher/classrooms/{classroom_id}/learning` | Owning Teacher or Admin | Read per-student, assignment-scoped learning evidence for the classroom |
+
+The response includes each current active student's total, analyzed, pending and system-error submission counts; per-knowledge-point attempt/verdict aggregates; and recent failed submissions. Only active memberships with active student accounts are included. The analysis window is the latest 500 student-visible terminal verdicts per student; queued/running jobs and system errors are counted separately and do not consume the window. Knowledge-point signals require at least three valid attempts and must not be interpreted as a definitive ability assessment.
+
+Each knowledge-point entry includes up to five latest `evidence_submission_ids`, ordered by submission time descending with a stable ID tie-breaker. Teacher pages link these IDs to submission detail so the teacher can inspect the underlying records. Evidence is restricted to the same classroom assignment scope and current active students. The summary query does not select or expose student source code, hidden test inputs or expected outputs. Access to another teacher's classroom is denied.
