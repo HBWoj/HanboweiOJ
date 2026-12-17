@@ -155,3 +155,10 @@
 
 - 包含教师提交详情权限回归测试及最新交接/路线图文档的分支提交 `825bf6da481a86ee4bc3a230ac6ab9bb4d8b2f2b`，对应 CI run `49954980288` 的 backend、frontend、container-images 全部成功。
 - 代码功能最近一次独立验证：`75205104b705efd8fbd631bed0b11b388e5a0172` / run `49954609787`，414 项后端测试通过；文档更新后的最新提交也完成全量 CI。
+
+
+## 2026-12-17 比赛结束时间边界检查点
+
+- 排行榜仅统计比赛区间内提交，时间窗采用左闭右开规则 `starts_at <= created_at < ends_at`；恰好在结束时刻提交的代码不计入比赛成绩，与提交接口拒绝结束时刻及之后的请求保持一致。
+- 新增边界回归测试。代码提交 `a0f83665d89bf27d44ca8bb20bb1a96f0027b606` 对应 CI run `49963306219`：frontend、backend、container-images 全部成功，后端 `415 passed`，迁移验证、前端生产构建、镜像非 root 检查和 Compose health checks 均通过。
+- PR #24 仍保持 open/draft，不合并。
