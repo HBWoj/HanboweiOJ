@@ -758,4 +758,3 @@ def test_teacher_classroom_learning_summary_uses_latest_500_terminal_submissions
         assert progress["recent_failures"] == []
     finally:
         cleanup(engine, db)
-
