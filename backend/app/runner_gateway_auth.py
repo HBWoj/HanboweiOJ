@@ -92,7 +92,7 @@ def verify_runner_request(
     if (
         isinstance(max_body_bytes, bool)
         or not isinstance(max_body_bytes, int)
-        or max_body_bytes < 0
+        or not 0 <= max_body_bytes <= MAX_RUNNER_REQUEST_BYTES
     ):
         raise ValueError("Runner body-size limit is invalid")
     if not isinstance(body, bytes) or len(body) > max_body_bytes:
