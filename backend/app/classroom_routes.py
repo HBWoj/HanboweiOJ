@@ -29,6 +29,7 @@ router = APIRouter(tags=["classrooms", "assignments"])
 
 _CLASSROOM_ANALYSIS_LIMIT = 500
 _CLASSROOM_RECENT_FAILURE_LIMIT = 10
+_CLASSROOM_EVIDENCE_LIMIT = 5
 
 
 class ClassroomCreateRequest(BaseModel):
@@ -638,7 +639,7 @@ def read_classroom_learning_summary(
                     },
                 )
                 aggregate["attempts"] += 1
-                if len(aggregate["evidence_submission_ids"]) < 5:
+                if len(aggregate["evidence_submission_ids"]) < _CLASSROOM_EVIDENCE_LIMIT:
                     aggregate["evidence_submission_ids"].append(row.submission_id)
                 if row.status == "accepted":
                     aggregate["accepted_attempts"] += 1
