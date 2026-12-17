@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 from app.authorization import require_roles
 from app.curriculum_catalog import get_knowledge_point
 from app.db import get_db
-from app.domain_models import MistakeRecord, Problem, ProblemVersion, Submission
+from app.domain_models import LessonProgress, MistakeRecord, Problem, ProblemVersion, Submission
+from app.lesson_content import list_lessons
 from app.models import User
 
 router = APIRouter(prefix="/api/v1/learning", tags=["learning"])
@@ -89,6 +90,9 @@ class MistakeRecordUpdateRequest(BaseModel):
 
 class LearningProfile(BaseModel):
     total_submission_count: int
+    total_lesson_count: int
+    completed_lesson_count: int
+    lesson_completion_rate: float
     analyzed_submission_count: int
     pending_submission_count: int
     system_error_count: int
@@ -247,8 +251,26 @@ def read_learning_profile(
             item.title,
         )
     )
+    lesson_catalog = list_lessons(None)
+    lesson_ids = [lesson["id"] for lesson in lesson_catalog]
+    completed_lesson_count = (
+        db.scalar(
+            select(func.count(LessonProgress.id)).where(
+                LessonProgress.user_id == actor.id,
+                LessonProgress.lesson_id.in_(lesson_ids),
+            )
+        )
+        or 0
+    )
+    total_lesson_count = len(lesson_ids)
+
     return LearningProfile(
         total_submission_count=total_count,
+        total_lesson_count=total_lesson_count,
+        completed_lesson_count=completed_lesson_count,
+        lesson_completion_rate=(
+            round(completed_lesson_count / total_lesson_count, 4) if total_lesson_count else 0.0
+        ),
         analyzed_submission_count=analyzed_count,
         pending_submission_count=pending_count,
         system_error_count=system_error_count,
