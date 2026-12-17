@@ -367,7 +367,12 @@ def read_mistake_review_summary(
             ),
             func.sum(
                 case(
-                    (active_status & MistakeRecord.next_review_at.is_not(None) & (MistakeRecord.next_review_at <= now), 1),
+                    (
+                        active_status
+                        & MistakeRecord.next_review_at.is_not(None)
+                        & (MistakeRecord.next_review_at <= now),
+                        1,
+                    ),
                     else_=0,
                 )
             ).label("due_count"),
