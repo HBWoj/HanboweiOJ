@@ -263,13 +263,11 @@ def test_non_string_authentication_header_is_rejected():
         verify(headers, MemoryNonceStore())
 
 
-
 def test_runner_gateway_default_body_limit_accepts_maximum_archive_envelope():
     from app.runner_gateway_auth import MAX_RUNNER_REQUEST_BYTES
 
     assert MAX_RUNNER_REQUEST_BYTES == 90 * 1024 * 1024
     assert MAX_RUNNER_REQUEST_BYTES > 64 * 1024 * 1024 * 4 / 3
-
 
 
 def test_runner_gateway_body_limit_cannot_exceed_the_global_ceiling():
