@@ -114,3 +114,6 @@ The classroom curriculum endpoint aggregates completion markers only for current
 
 
 The per-student curriculum detail endpoint is available only while the student has an active membership and active account in the requested classroom. It returns the published lesson list with completion flags and timestamps for that student only. A student who has left the class or whose account is disabled is treated as not found. No submission source code or assessment data is included in this endpoint.
+
+
+The mistake review summary is calculated only from the authenticated student's own archive. `due_count` includes active review records with a scheduled time at or before the current UTC time; `overdue_count` is the subset scheduled strictly before the current time; `unscheduled_count` includes active review records without a date. Mastered and dismissed records do not enter the due queue. The summary contains counts only and no source code.

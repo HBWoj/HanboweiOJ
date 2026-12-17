@@ -55,6 +55,17 @@ const mistakeStatusLabels: Record<MistakeRecord["review_status"], string> = {
   dismissed: "暂不复习",
 };
 
+type MistakeReviewSummary = {
+  total_count: number;
+  needs_review_count: number;
+  reviewing_count: number;
+  mastered_count: number;
+  dismissed_count: number;
+  due_count: number;
+  overdue_count: number;
+  unscheduled_count: number;
+};
+
 type LearningProfile = {
   total_submission_count: number;
   total_lesson_count: number;
@@ -95,6 +106,7 @@ export default function LearningProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
+  const [mistakeSummary, setMistakeSummary] = useState<MistakeReviewSummary | null>(null);
   const [mistakesLoading, setMistakesLoading] = useState(true);
   const [hasMoreMistakes, setHasMoreMistakes] = useState(false);
   const [loadingMoreMistakes, setLoadingMoreMistakes] = useState(false);
@@ -105,8 +117,13 @@ export default function LearningProfilePage() {
 
   useEffect(() => {
     let active = true;
-    apiRequest<MistakeRecord[]>("/api/v1/learning/mistakes?limit=200")
-      .then((records) => {
+    Promise.all([
+      apiRequest<MistakeRecord[]>("/api/v1/learning/mistakes?limit=200"),
+      apiRequest<MistakeReviewSummary>("/api/v1/learning/mistakes/summary"),
+    ])
+      .then(([records, summary]) => {
+        if (!active) return;
+        setMistakeSummary(summary);
         if (!active) return;
         setMistakes(records);
         setHasMoreMistakes(records.length === 200);
@@ -282,6 +299,17 @@ export default function LearningProfilePage() {
               <p className="eyebrow">SYSTEM ISSUES</p>
               <h2>{profile.system_error_count}</h2>
               <p className="cardDescription">系统异常，不计入个人错误</p>
+            </article>
+            <article className="dashboardCard">
+              <p className="eyebrow">REVIEW QUEUE</p>
+              <h2>{mistakeSummary?.due_count ?? "—"}</h2>
+              <p className="cardDescription">
+                到期或逾期的待复习错题 · 逾期 {mistakeSummary?.overdue_count ?? "—"} 条
+              </p>
+              <p className="smallNotice">
+                尚未安排日期 {mistakeSummary?.unscheduled_count ?? "—"} 条
+              </p>
+              <Link href="#mistake-archive">打开错题复习区</Link>
             </article>
           </section>
 

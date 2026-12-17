@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -73,6 +73,17 @@ class MistakeRecordResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     knowledge_points: list[str]
+
+
+class MistakeReviewSummary(BaseModel):
+    total_count: int
+    needs_review_count: int
+    reviewing_count: int
+    mastered_count: int
+    dismissed_count: int
+    due_count: int
+    overdue_count: int
+    unscheduled_count: int
 
 
 class MistakeRecordUpdateRequest(BaseModel):
@@ -328,6 +339,61 @@ def _mistake_response(row) -> MistakeRecordResponse:
         created_at=row.created_at,
         updated_at=row.updated_at,
         knowledge_points=point_titles,
+    )
+
+
+@router.get("/mistakes/summary", response_model=MistakeReviewSummary)
+def read_mistake_review_summary(
+    actor: Annotated[User, Depends(require_roles("student"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> MistakeReviewSummary:
+    """Return aggregate review counts for the authenticated student's own archive."""
+    now = datetime.now(UTC)
+    active_status = MistakeRecord.review_status.in_(("needs_review", "reviewing"))
+    row = db.execute(
+        select(
+            func.count(MistakeRecord.id).label("total_count"),
+            func.sum(case((MistakeRecord.review_status == "needs_review", 1), else_=0)).label(
+                "needs_review_count"
+            ),
+            func.sum(case((MistakeRecord.review_status == "reviewing", 1), else_=0)).label(
+                "reviewing_count"
+            ),
+            func.sum(case((MistakeRecord.review_status == "mastered", 1), else_=0)).label(
+                "mastered_count"
+            ),
+            func.sum(case((MistakeRecord.review_status == "dismissed", 1), else_=0)).label(
+                "dismissed_count"
+            ),
+            func.sum(
+                case(
+                    (active_status & MistakeRecord.next_review_at.is_not(None) & (MistakeRecord.next_review_at <= now), 1),
+                    else_=0,
+                )
+            ).label("due_count"),
+            func.sum(
+                case(
+                    (active_status & (MistakeRecord.next_review_at < now), 1),
+                    else_=0,
+                )
+            ).label("overdue_count"),
+            func.sum(
+                case(
+                    (active_status & MistakeRecord.next_review_at.is_(None), 1),
+                    else_=0,
+                )
+            ).label("unscheduled_count"),
+        ).where(MistakeRecord.user_id == actor.id)
+    ).one()
+    return MistakeReviewSummary(
+        total_count=int(row.total_count or 0),
+        needs_review_count=int(row.needs_review_count or 0),
+        reviewing_count=int(row.reviewing_count or 0),
+        mastered_count=int(row.mastered_count or 0),
+        dismissed_count=int(row.dismissed_count or 0),
+        due_count=int(row.due_count or 0),
+        overdue_count=int(row.overdue_count or 0),
+        unscheduled_count=int(row.unscheduled_count or 0),
     )
 
 

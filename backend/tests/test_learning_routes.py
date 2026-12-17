@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
-from app.domain_models import LessonProgress, Problem, ProblemVersion, Submission
+from app.domain_models import LessonProgress, MistakeRecord, Problem, ProblemVersion, Submission
 from app.main import app
 from app.models import User
 
@@ -410,10 +410,102 @@ def test_mistake_archive_is_student_only():
         app.dependency_overrides[get_authenticated_user] = lambda: teacher
 
         listed = client.get("/api/v1/learning/mistakes")
+        summary = client.get("/api/v1/learning/mistakes/summary")
         saved = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
         save_response = client.put(f"/api/v1/learning/mistakes/{saved.id}")
 
         assert listed.status_code == 403
+        assert summary.status_code == 403
         assert save_response.status_code == 403
+    finally:
+        cleanup(engine, db)
+
+
+def test_mistake_review_summary_counts_only_own_records_and_due_items():
+    engine, db, student, client = setup_client()
+    try:
+        other_student = db.query(User).filter_by(username="otherlearning").one()
+        now = datetime.now(UTC)
+        own_submissions = [
+            Submission(
+                user_id=student.id,
+                problem_version_id=db.query(ProblemVersion).one().id,
+                language="cpp17",
+                source_code="int main() { return 0; }",
+                status="wrong_answer",
+                score=0,
+            )
+            for _ in range(6)
+        ]
+        other_submission = Submission(
+            user_id=other_student.id,
+            problem_version_id=db.query(ProblemVersion).one().id,
+            language="cpp17",
+            source_code="int main() { return 0; }",
+            status="wrong_answer",
+            score=0,
+        )
+        db.add_all([*own_submissions, other_submission])
+        db.flush()
+        db.add_all(
+            [
+                MistakeRecord(
+                    user_id=student.id,
+                    submission_id=own_submissions[0].id,
+                    review_status="needs_review",
+                    next_review_at=now - timedelta(days=2),
+                ),
+                MistakeRecord(
+                    user_id=student.id,
+                    submission_id=own_submissions[1].id,
+                    review_status="reviewing",
+                    next_review_at=now - timedelta(hours=1),
+                ),
+                MistakeRecord(
+                    user_id=student.id,
+                    submission_id=own_submissions[2].id,
+                    review_status="needs_review",
+                    next_review_at=now + timedelta(days=2),
+                ),
+                MistakeRecord(
+                    user_id=student.id,
+                    submission_id=own_submissions[3].id,
+                    review_status="needs_review",
+                    next_review_at=None,
+                ),
+                MistakeRecord(
+                    user_id=student.id,
+                    submission_id=own_submissions[4].id,
+                    review_status="mastered",
+                    next_review_at=now - timedelta(days=1),
+                ),
+                MistakeRecord(
+                    user_id=student.id,
+                    submission_id=own_submissions[5].id,
+                    review_status="dismissed",
+                    next_review_at=None,
+                ),
+                MistakeRecord(
+                    user_id=other_student.id,
+                    submission_id=other_submission.id,
+                    review_status="needs_review",
+                    next_review_at=now - timedelta(days=1),
+                ),
+            ]
+        )
+        db.commit()
+
+        response = client.get("/api/v1/learning/mistakes/summary")
+        assert response.status_code == 200
+        assert response.json() == {
+            "total_count": 6,
+            "needs_review_count": 3,
+            "reviewing_count": 1,
+            "mastered_count": 1,
+            "dismissed_count": 1,
+            "due_count": 2,
+            "overdue_count": 2,
+            "unscheduled_count": 1,
+        }
     finally:
         cleanup(engine, db)
