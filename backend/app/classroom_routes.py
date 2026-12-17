@@ -1,11 +1,11 @@
 """Classroom and assignment APIs with explicit teacher ownership checks."""
 
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -124,6 +124,17 @@ class ClassroomStudentLearningSummary(BaseModel):
     analysis_limit_reached: bool
     knowledge_points: list[ClassroomKnowledgePointProgress]
     recent_failures: list[ClassroomRecentFailure]
+
+
+class ClassroomDailyLearningProgress(BaseModel):
+    day: date
+    total_submissions: int
+    completed_submissions: int
+    accepted_submissions: int
+    failed_submissions: int
+    pending_submissions: int
+    system_errors: int
+    active_students: int
 
 
 def _get_owned_classroom(db: Session, classroom_id: UUID, actor: User) -> Classroom:
@@ -712,3 +723,92 @@ def read_classroom_learning_summary(
             )
         )
     return summaries
+
+@router.get(
+    "/api/v1/teacher/classrooms/{classroom_id}/learning/trend",
+    response_model=list[ClassroomDailyLearningProgress],
+)
+def read_classroom_learning_trend(
+    classroom_id: UUID,
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+    days: Annotated[int, Query(ge=7, le=90)] = 30,
+) -> list[ClassroomDailyLearningProgress]:
+    """Return a bounded UTC daily trend for active students in an owned classroom."""
+    classroom = db.get(Classroom, classroom_id)
+    if classroom is None or (actor.role != "admin" and classroom.teacher_id != actor.id):
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+
+    today = datetime.now(UTC).date()
+    start_day = today - timedelta(days=days - 1)
+    start_at = datetime.combine(start_day, datetime.min.time(), tzinfo=UTC)
+    end_at = datetime.now(UTC)
+    active_student_ids = select(ClassroomMembership.student_id).join(
+        User, User.id == ClassroomMembership.student_id
+    ).where(
+        ClassroomMembership.classroom_id == classroom.id,
+        ClassroomMembership.status == "active",
+        User.role == "student",
+        User.is_active.is_(True),
+    )
+    assignment_ids = select(Assignment.id).where(Assignment.classroom_id == classroom.id)
+    pending_statuses = ("queued", "compiling", "judging")
+    terminal_statuses = (
+        "accepted",
+        "wrong_answer",
+        "time_limit_exceeded",
+        "memory_limit_exceeded",
+        "runtime_error",
+        "compile_error",
+    )
+    day_expression = func.date(Submission.created_at)
+    rows = db.execute(
+        select(
+            day_expression.label("day"),
+            func.count(Submission.id).label("total"),
+            func.sum(case((Submission.status.in_(terminal_statuses), 1), else_=0)).label(
+                "completed"
+            ),
+            func.sum(case((Submission.status == "accepted", 1), else_=0)).label("accepted"),
+            func.sum(case((Submission.status.in_(set(terminal_statuses) - {"accepted"}), 1), else_=0)).label(
+                "failed"
+            ),
+            func.sum(case((Submission.status.in_(pending_statuses), 1), else_=0)).label(
+                "pending"
+            ),
+            func.sum(case((Submission.status == "system_error", 1), else_=0)).label(
+                "system_errors"
+            ),
+            func.count(func.distinct(Submission.user_id)).label("active_students"),
+        )
+        .where(
+            Submission.user_id.in_(active_student_ids),
+            Submission.assignment_id.in_(assignment_ids),
+            Submission.created_at >= start_at,
+            Submission.created_at < end_at,
+        )
+        .group_by(day_expression)
+        .order_by(day_expression)
+    ).all()
+    by_day = {
+        row.day.isoformat() if hasattr(row.day, "isoformat") else str(row.day): row
+        for row in rows
+    }
+    result: list[ClassroomDailyLearningProgress] = []
+    for offset in range(days):
+        current_day = start_day + timedelta(days=offset)
+        row = by_day.get(current_day.isoformat())
+        result.append(
+            ClassroomDailyLearningProgress(
+                day=current_day,
+                total_submissions=int(row.total or 0) if row else 0,
+                completed_submissions=int(row.completed or 0) if row else 0,
+                accepted_submissions=int(row.accepted or 0) if row else 0,
+                failed_submissions=int(row.failed or 0) if row else 0,
+                pending_submissions=int(row.pending or 0) if row else 0,
+                system_errors=int(row.system_errors or 0) if row else 0,
+                active_students=int(row.active_students or 0) if row else 0,
+            )
+        )
+    return result
+
