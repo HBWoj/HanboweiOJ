@@ -672,6 +672,7 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
     finally:
         cleanup(engine, db)
 
+
 def test_teacher_classroom_learning_summary_uses_latest_500_terminal_submissions():
     engine, db, teacher, client = setup_client("teacher", "classlearningwindowteacher")
     try:
