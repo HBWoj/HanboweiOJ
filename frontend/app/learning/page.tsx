@@ -124,7 +124,6 @@ export default function LearningProfilePage() {
       .then(([records, summary]) => {
         if (!active) return;
         setMistakeSummary(summary);
-        if (!active) return;
         setMistakes(records);
         setHasMoreMistakes(records.length === 200);
         setMistakeNotes(Object.fromEntries(records.map((item) => [item.id, item.note])));
@@ -174,6 +173,17 @@ export default function LearningProfilePage() {
     }
   }
 
+  async function refreshMistakeSummary() {
+    try {
+      const summary = await apiRequest<MistakeReviewSummary>("/api/v1/learning/mistakes/summary");
+      setMistakeSummary(summary);
+    } catch (caught) {
+      setMistakeError(
+        caught instanceof Error ? caught.message : "错题复习统计暂时无法刷新。",
+      );
+    }
+  }
+
   async function updateMistake(
     mistakeId: string,
     patch: { review_status?: MistakeRecord["review_status"]; note?: string; next_review_at?: string | null },
@@ -196,6 +206,7 @@ export default function LearningProfilePage() {
         ...current,
         [mistakeId]: updated.next_review_at?.slice(0, 10) ?? "",
       }));
+      void refreshMistakeSummary();
     } catch (caught) {
       setMistakeError(caught instanceof Error ? caught.message : "更新错题复习记录失败。");
     } finally {
@@ -213,6 +224,7 @@ export default function LearningProfilePage() {
         { method: "DELETE", headers: { "X-CSRF-Token": csrfToken } },
       );
       setMistakes((current) => current.filter((item) => item.id !== mistakeId));
+      void refreshMistakeSummary();
     } catch (caught) {
       setMistakeError(caught instanceof Error ? caught.message : "移出错题本失败。");
     } finally {
