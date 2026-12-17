@@ -205,3 +205,9 @@
 - 最新代码提交：`dd6165f19dfaaaf76b7d7a4df5de33de3d4beff2`；CI run `49969960000`，frontend、backend、container-images 全部 `completed / success`；后端 Ruff 通过，`422 passed`（1 条非阻断上游警告），Alembic 迁移验证通过，前端 lint/typecheck/生产构建、镜像 non-root 与 Compose health checks 均通过。
 - 后续仍需扩展教师班级阶段报告、按课程知识点进度分析、教师复盘和建议证据追溯；当前信号不应被解读为学生能力定论。
 - PR #24 继续保持 open/draft、`merged=false`；不得擅自合并。
+
+## 2026-12-17 教师班级学习分析验证补记
+
+- 首次验证发现 SQL 查询捕获测试使用大写 `FROM` 与 `statement.lower()` 比较，导致测试监听器未捕获查询；已修正为小写 `from submissions`，仅修复测试断言，不改变 API 行为。
+- 当前分支最新提交：`b70e34e61b8fb8c606395a28b0205887e2171fee`。CI run `49970316863` 的 frontend、backend、container-images 三个 Job 均为 `completed / success`；后端测试、Alembic 迁移验证、前端生产构建、容器 non-root 检查与 Compose health checks 均通过。
+- PR #24 仍为 open/draft、`merged=false`；继续禁止擅自合并。
