@@ -300,3 +300,24 @@ def test_http_runner_rejects_invalid_content_length_and_boolean_deadlines():
 def test_http_runner_rejects_boolean_numeric_result_fields(result):
     with pytest.raises(RunnerExecutionError):
         HTTPRunner._parse_result(result)
+
+
+
+def test_http_runner_rejects_oversized_request_before_network_io(monkeypatch):
+    client = httpx.Client(
+        base_url="https://runner.example.test",
+        transport=httpx.MockTransport(
+            lambda _request: pytest.fail("oversized request must not reach the network")
+        ),
+    )
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        "runner-shared-secret-that-is-at-least-32-bytes",
+        client=client,
+    )
+    monkeypatch.setattr(HTTPRunner, "MAX_REQUEST_BYTES", 4)
+    try:
+        with pytest.raises(RunnerExecutionError, match="request exceeds the size limit"):
+            runner._request("POST", "/v1/jobs", b"12345")
+    finally:
+        client.close()
