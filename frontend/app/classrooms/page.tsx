@@ -258,6 +258,14 @@ export default function ClassroomsPage() {
                       <p>{classroom.student_count} 名在班学生 · {classroom.status === "active" ? "正常" : "已归档"}</p>
                     </div>
                     <span className="status">{classroom.id.slice(0, 8)}</span>
+                    {user.role !== "student" ? (
+                      <Link
+                        className="quietButton"
+                        href={`/classrooms/${encodeURIComponent(classroom.id)}/learning`}
+                      >
+                        学习分析
+                      </Link>
+                    ) : null}
                   </div>
 
                   {user.role !== "student" ? (
