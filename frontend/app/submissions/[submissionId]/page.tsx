@@ -61,7 +61,7 @@ export default function SubmissionDetailPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [mistakeRecord, setMistakeRecord] = useState<MistakeRecord | null>(null);
-  const [mistakeChecked, setMistakeChecked] = useState(false);
+  const [mistakeCheckedSubmissionId, setMistakeCheckedSubmissionId] = useState<string | null>(null);
   const [mistakeSaving, setMistakeSaving] = useState(false);
   const [mistakeError, setMistakeError] = useState("");
 
@@ -119,7 +119,7 @@ export default function SubmissionDetailPage() {
     ? ["wrong_answer", "time_limit_exceeded", "memory_limit_exceeded", "runtime_error", "compile_error"].includes(submission.status)
     : false;
   const isMistakeSaved = mistakeRecord?.submission_id === submissionId;
-  const mistakeLoading = isMistakeEligible && !mistakeChecked;
+  const mistakeLoading = isMistakeEligible && mistakeCheckedSubmissionId !== submissionId;
 
   useEffect(() => {
     if (!isMistakeEligible) return;
@@ -136,7 +136,7 @@ export default function SubmissionDetailPage() {
         }
       })
       .finally(() => {
-        if (active) setMistakeChecked(true);
+        if (active) setMistakeCheckedSubmissionId(submissionId);
       });
     return () => {
       active = false;
