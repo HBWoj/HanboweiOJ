@@ -253,9 +253,7 @@ def test_student_can_save_and_list_own_mistake_records_without_loading_source_co
         first = client.put(f"/api/v1/learning/mistakes/{failed.id}")
         second = client.put(f"/api/v1/learning/mistakes/{failed.id}")
         listed = client.get("/api/v1/learning/mistakes")
-        filtered = client.get(
-            f"/api/v1/learning/mistakes?submission_id={failed.id}"
-        )
+        filtered = client.get(f"/api/v1/learning/mistakes?submission_id={failed.id}")
         event.remove(engine, "before_cursor_execute", capture_statement)
 
         assert first.status_code == 200
