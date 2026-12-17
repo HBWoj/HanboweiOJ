@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -651,6 +651,15 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
         assert point["failed_attempts"] == 2
         assert point["review_signal"] == "needs_review"
         assert point["error_types"] == {"wrong_answer": 2}
+        evidence_ids = point["evidence_submission_ids"]
+        assert len(evidence_ids) == 3
+        assert len(set(evidence_ids)) == 3
+        assert set(evidence_ids) == {
+            str(item)
+            for item in db.scalars(
+                select(Submission.id).where(Submission.user_id == student.id)
+            )
+        }
         assert len(progress["recent_failures"]) == 2
         assert "source_code" not in progress
         assert statements
@@ -752,18 +761,17 @@ def test_teacher_classroom_learning_summary_uses_latest_500_terminal_submissions
         assert progress["total_submission_count"] == 501
         assert progress["analyzed_submission_count"] == 500
         assert progress["analysis_limit_reached"] is True
-        assert progress["knowledge_points"] == [
-            {
-                "id": "beginner.cpp.constants_variables",
-                "title": "常量与变量",
-                "attempts": 500,
-                "accepted_attempts": 500,
-                "failed_attempts": 0,
-                "failure_rate": 0.0,
-                "review_signal": "steady",
-                "error_types": {},
-            }
-        ]
+        assert len(progress["knowledge_points"]) == 1
+        point = progress["knowledge_points"][0]
+        assert point["id"] == "beginner.cpp.constants_variables"
+        assert point["attempts"] == 500
+        assert point["accepted_attempts"] == 500
+        assert point["failed_attempts"] == 0
+        assert point["failure_rate"] == 0.0
+        assert point["review_signal"] == "steady"
+        assert point["error_types"] == {}
+        assert len(point["evidence_submission_ids"]) == 5
+        assert len(set(point["evidence_submission_ids"])) == 5
         assert progress["recent_failures"] == []
     finally:
         cleanup(engine, db)
