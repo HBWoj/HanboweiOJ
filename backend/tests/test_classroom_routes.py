@@ -542,6 +542,12 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
             password_hash="test-hash",
             role="student",
         )
+        inactive_student = User(
+            username="classlearninginactive",
+            display_name="已退出学生",
+            password_hash="test-hash",
+            role="student",
+        )
         untouched = User(
             username="classlearninguntouched",
             display_name="未提交学生",
@@ -556,6 +562,11 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
             [
                 ClassroomMembership(classroom_id=classroom.id, student_id=student.id),
                 ClassroomMembership(classroom_id=classroom.id, student_id=untouched.id),
+                ClassroomMembership(
+                    classroom_id=classroom.id,
+                    student_id=inactive_student.id,
+                    status="left",
+                ),
             ]
         )
         problem = Problem(
@@ -641,6 +652,7 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
         assert untouched_progress["total_submission_count"] == 0
         assert untouched_progress["knowledge_points"] == []
         assert untouched_progress["recent_failures"] == []
+        assert str(inactive_student.id) not in summaries
 
         other_teacher = User(
             username="classlearningother",
