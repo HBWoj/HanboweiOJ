@@ -302,7 +302,6 @@ def test_http_runner_rejects_boolean_numeric_result_fields(result):
         HTTPRunner._parse_result(result)
 
 
-
 def test_http_runner_rejects_oversized_request_before_network_io(monkeypatch):
     client = httpx.Client(
         base_url="https://runner.example.test",
