@@ -93,6 +93,8 @@ export default function LearningProfilePage() {
   const [error, setError] = useState("");
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
   const [mistakesLoading, setMistakesLoading] = useState(true);
+  const [hasMoreMistakes, setHasMoreMistakes] = useState(false);
+  const [loadingMoreMistakes, setLoadingMoreMistakes] = useState(false);
   const [mistakeError, setMistakeError] = useState("");
   const [busyMistakeId, setBusyMistakeId] = useState<string | null>(null);
   const [mistakeNotes, setMistakeNotes] = useState<Record<string, string>>({});
@@ -104,6 +106,7 @@ export default function LearningProfilePage() {
       .then((records) => {
         if (!active) return;
         setMistakes(records);
+        setHasMoreMistakes(records.length === 200);
         setMistakeNotes(Object.fromEntries(records.map((item) => [item.id, item.note])));
         setReviewDates(
           Object.fromEntries(
@@ -123,6 +126,33 @@ export default function LearningProfilePage() {
       active = false;
     };
   }, []);
+
+  async function loadMoreMistakes() {
+    if (!hasMoreMistakes || loadingMoreMistakes) return;
+    setLoadingMoreMistakes(true);
+    setMistakeError("");
+    try {
+      const records = await apiRequest<MistakeRecord[]>(
+        `/api/v1/learning/mistakes?limit=200&offset=${mistakes.length}`,
+      );
+      setMistakes((current) => [...current, ...records]);
+      setMistakeNotes((current) => ({
+        ...current,
+        ...Object.fromEntries(records.map((item) => [item.id, item.note])),
+      }));
+      setReviewDates((current) => ({
+        ...current,
+        ...Object.fromEntries(
+          records.map((item) => [item.id, item.next_review_at?.slice(0, 10) ?? ""]),
+        ),
+      }));
+      setHasMoreMistakes(records.length === 200);
+    } catch (caught) {
+      setMistakeError(caught instanceof Error ? caught.message : "加载更多错题失败。");
+    } finally {
+      setLoadingMoreMistakes(false);
+    }
+  }
 
   async function updateMistake(
     mistakeId: string,
@@ -369,6 +399,16 @@ export default function LearningProfilePage() {
             ) : null}
             {!mistakesLoading && !mistakes.length ? (
               <p className="emptyState">还没有归档的错题。可以在提交详情中把需要复盘的失败提交加入错题本。</p>
+            ) : null}
+            {hasMoreMistakes ? (
+              <button
+                className="secondaryButton"
+                type="button"
+                disabled={loadingMoreMistakes}
+                onClick={loadMoreMistakes}
+              >
+                {loadingMoreMistakes ? "正在加载…" : "加载更多错题"}
+              </button>
             ) : null}
           </section>
 
