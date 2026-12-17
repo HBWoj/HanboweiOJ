@@ -780,6 +780,122 @@ def read_classroom_learning_summary(
 
 
 @router.get(
+    "/api/v1/teacher/classrooms/{classroom_id}/learning/curriculum",
+    response_model=ClassroomCurriculumProgress,
+)
+def read_classroom_curriculum_progress(
+    classroom_id: UUID,
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> ClassroomCurriculumProgress:
+    """Aggregate published lesson completion for current active students in an owned class."""
+    classroom = db.get(Classroom, classroom_id)
+    if classroom is None or (actor.role != "admin" and classroom.teacher_id != actor.id):
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+
+    student_ids = list(
+        db.scalars(
+            select(User.id)
+            .join(ClassroomMembership, ClassroomMembership.student_id == User.id)
+            .where(
+                ClassroomMembership.classroom_id == classroom.id,
+                ClassroomMembership.status == "active",
+                User.role == "student",
+                User.is_active.is_(True),
+            )
+        )
+    )
+    lessons = list_lessons(None)
+    lesson_ids = [lesson["id"] for lesson in lessons]
+    lesson_counts: dict[str, int] = {}
+    if student_ids and lesson_ids:
+        lesson_counts = {
+            row.lesson_id: int(row.completed_count or 0)
+            for row in db.execute(
+                select(
+                    LessonProgress.lesson_id,
+                    func.count(LessonProgress.id).label("completed_count"),
+                )
+                .where(
+                    LessonProgress.user_id.in_(student_ids),
+                    LessonProgress.lesson_id.in_(lesson_ids),
+                )
+                .group_by(LessonProgress.lesson_id)
+            ).all()
+        }
+
+    stage_labels = {
+        "beginner": "入门级",
+        "intermediate": "提高级",
+        "noi": "NOI级",
+    }
+    lessons_by_stage: dict[str, list[dict]] = {}
+    for lesson in lessons:
+        lessons_by_stage.setdefault(lesson["stage"], []).append(lesson)
+
+    total_completed_marks = sum(lesson_counts.values())
+    total_possible_marks = len(lessons) * len(student_ids)
+    stages: list[ClassroomCurriculumStageProgress] = []
+    for stage, stage_lessons in lessons_by_stage.items():
+        stage_completed_marks = sum(lesson_counts.get(item["id"], 0) for item in stage_lessons)
+        stage_possible_marks = len(stage_lessons) * len(student_ids)
+        completed_all = 0
+        if student_ids and stage_lessons:
+            completed_by_student = db.execute(
+                select(
+                    LessonProgress.user_id,
+                    func.count(LessonProgress.id).label("completed_count"),
+                )
+                .where(
+                    LessonProgress.user_id.in_(student_ids),
+                    LessonProgress.lesson_id.in_([item["id"] for item in stage_lessons]),
+                )
+                .group_by(LessonProgress.user_id)
+            ).all()
+            completed_all = sum(
+                1 for row in completed_by_student if row.completed_count == len(stage_lessons)
+            )
+        stages.append(
+            ClassroomCurriculumStageProgress(
+                stage=stage,
+                stage_label=stage_labels.get(stage, stage),
+                total_lesson_count=len(stage_lessons),
+                completed_lesson_marks=stage_completed_marks,
+                completion_rate=(
+                    round(stage_completed_marks / stage_possible_marks, 4)
+                    if stage_possible_marks
+                    else 0.0
+                ),
+                students_completed_all_lessons=completed_all,
+                lessons=[
+                    ClassroomCurriculumLessonProgress(
+                        lesson_id=item["id"],
+                        title=item["title"],
+                        completed_student_count=lesson_counts.get(item["id"], 0),
+                        completion_rate=(
+                            round(lesson_counts.get(item["id"], 0) / len(student_ids), 4)
+                            if student_ids
+                            else 0.0
+                        ),
+                    )
+                    for item in stage_lessons
+                ],
+            )
+        )
+
+    return ClassroomCurriculumProgress(
+        classroom_id=classroom.id,
+        active_student_count=len(student_ids),
+        total_lesson_count=len(lessons),
+        completed_lesson_marks=total_completed_marks,
+        completion_rate=(
+            round(total_completed_marks / total_possible_marks, 4) if total_possible_marks else 0.0
+        ),
+        stages=stages,
+    )
+
+
+@router.get(
     "/api/v1/teacher/classrooms/{classroom_id}/learning/trend",
     response_model=list[ClassroomDailyLearningProgress],
 )
