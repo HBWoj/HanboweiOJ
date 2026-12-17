@@ -150,6 +150,7 @@ class ProblemVersion(Base):
 
 class TestPackage(Base):
     """Restricted storage reference and integrity metadata for a version's test data."""
+    __test__ = False  # SQLAlchemy model, not a pytest test class.
 
     __tablename__ = "test_packages"
     __table_args__ = (
