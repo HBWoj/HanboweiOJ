@@ -165,3 +165,11 @@
 - 最新代码提交：`0c6843941ab74b0ccee8b01c1f24c00314adc849`；CI run `49963993257`，frontend、backend、container-images 全部 `completed / success`，包含前端审计/构建、镜像 non-root 检查和 Compose health checks。
 - 之前比赛结束时刻边界修复仍由 `a0f83665d89bf27d44ca8bb20bb1a96f0027b606` / run `49963306219` 全绿验证；结束时刻本身不计入排行榜。
 - PR #24 仍保持 open/draft、`merged=false`，不得擅自合并。
+
+
+## 2026-12-17 API 状态码弃用清理
+
+- 将题目知识点校验相关的两个弃用状态常量 `HTTP_422_UNPROCESSABLE_ENTITY` 替换为 Starlette 当前推荐的 `HTTP_422_UNPROCESSABLE_CONTENT`；HTTP 状态码仍为 422，API 行为不变。
+- 最新代码提交：`040384dddb3f1bc262a761a15186df8e5d321dee`；CI run `49964650838`，frontend、backend、container-images 全部 `completed / success`。后端 Ruff check/format 通过，`415 passed`，剩余 1 条上游 Starlette/httpx TestClient 弃用警告；PostgreSQL Alembic 迁移通过。前端审计/类型/生产构建、容器 non-root 检查与 Compose health checks 全部通过。
+- 该改动不改变对外 API 的 422 响应语义。
+- PR #24 仍保持 open/draft、`merged=false`，不得擅自合并。
