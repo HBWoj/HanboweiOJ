@@ -345,3 +345,57 @@ def test_mistake_archive_update_and_delete_are_scoped_to_the_authenticated_stude
         assert client.get("/api/v1/learning/mistakes").json() == []
     finally:
         cleanup(engine, db)
+
+
+def test_mistake_archive_list_never_exposes_another_students_records():
+    engine, db, student, client = setup_client()
+    try:
+        own_failure = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
+        other_student = db.query(User).filter_by(username="otherlearning").one()
+        version = db.query(ProblemVersion).one()
+        other_failure = Submission(
+            user_id=other_student.id,
+            problem_version_id=version.id,
+            language="cpp17",
+            source_code="int main() { return 1; }",
+            status="wrong_answer",
+            score=0,
+        )
+        db.add(other_failure)
+        db.commit()
+
+        own_saved = client.put(f"/api/v1/learning/mistakes/{own_failure.id}")
+        assert own_saved.status_code == 200
+        app.dependency_overrides[get_authenticated_user] = lambda: other_student
+        other_saved = client.put(f"/api/v1/learning/mistakes/{other_failure.id}")
+        assert other_saved.status_code == 200
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        listed = client.get("/api/v1/learning/mistakes")
+        assert listed.status_code == 200
+        assert [item["submission_id"] for item in listed.json()] == [str(own_failure.id)]
+    finally:
+        cleanup(engine, db)
+
+
+def test_mistake_archive_is_student_only():
+    engine, db, student, client = setup_client()
+    try:
+        teacher = User(
+            username="mistaketeacher",
+            display_name="错题归档教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: teacher
+
+        listed = client.get("/api/v1/learning/mistakes")
+        saved = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
+        save_response = client.put(f"/api/v1/learning/mistakes/{saved.id}")
+
+        assert listed.status_code == 403
+        assert save_response.status_code == 403
+    finally:
+        cleanup(engine, db)
