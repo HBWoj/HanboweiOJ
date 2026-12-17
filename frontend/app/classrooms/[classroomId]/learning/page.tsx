@@ -64,6 +64,20 @@ type ClassroomCurriculumStage = {
   lessons: ClassroomCurriculumLesson[];
 };
 
+type StudentCurriculumDetail = {
+  student_id: string;
+  total_lesson_count: number;
+  completed_lesson_count: number;
+  completion_rate: number;
+  lessons: {
+    lesson_id: string;
+    title: string;
+    stage: string;
+    completed: boolean;
+    completed_at: string | null;
+  }[];
+};
+
 type ClassroomCurriculumProgress = {
   classroom_id: string;
   active_student_count: number;
@@ -112,6 +126,12 @@ export default function ClassroomLearningPage() {
   const [students, setStudents] = useState<StudentLearningSummary[]>([]);
   const [trend, setTrend] = useState<DailyLearningTrend[]>([]);
   const [curriculum, setCurriculum] = useState<ClassroomCurriculumProgress | null>(null);
+  const [studentCurriculumDetails, setStudentCurriculumDetails] = useState<
+    Record<string, StudentCurriculumDetail>
+  >({});
+  const [expandedCurriculumStudentId, setExpandedCurriculumStudentId] = useState<string | null>(null);
+  const [curriculumDetailLoadingId, setCurriculumDetailLoadingId] = useState<string | null>(null);
+  const [curriculumDetailError, setCurriculumDetailError] = useState("");
   const [trendDays, setTrendDays] = useState<7 | 30 | 90>(30);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -351,6 +371,41 @@ export default function ClassroomLearningPage() {
                   <span>待评测：<strong>{student.pending_submission_count}</strong></span>
                   <span>系统异常：<strong>{student.system_error_count}</strong></span>
                 </div>
+                <div className="classroomHeading">
+                  <button
+                    type="button"
+                    className="quietButton"
+                    onClick={() => void toggleStudentCurriculum(student.student_id)}
+                  >
+                    {expandedCurriculumStudentId === student.student_id ? "收起逐课进度" : "查看逐课进度"}
+                  </button>
+                  {curriculumDetailLoadingId === student.student_id ? (
+                    <span className="smallNotice">正在加载课程明细…</span>
+                  ) : null}
+                </div>
+                {expandedCurriculumStudentId === student.student_id ? (
+                  <div className="classAssignmentList">
+                    {curriculumDetailError ? (
+                      <p className="formError" role="alert">{curriculumDetailError}</p>
+                    ) : null}
+                    {studentCurriculumDetails[student.student_id] ? (
+                      <ul className="learningList">
+                        {studentCurriculumDetails[student.student_id].lessons.map((lesson) => (
+                          <li key={lesson.lesson_id}>
+                            <div>
+                              <strong>{lesson.title}</strong>
+                              <small>{lesson.stage} · {lesson.lesson_id}</small>
+                              {lesson.completed_at ? (
+                                <small>完成标记：{new Date(lesson.completed_at).toLocaleString("zh-CN")}</small>
+                              ) : null}
+                            </div>
+                            <span className="status">{lesson.completed ? "已完成" : "未完成"}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
                 {student.analysis_limit_reached ? (
                   <p className="smallNotice">
                     已达到最近 500 条有效评测分析上限；提交总数仍按完整历史统计。

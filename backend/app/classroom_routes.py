@@ -157,6 +157,23 @@ class ClassroomCurriculumProgress(BaseModel):
     stages: list[ClassroomCurriculumStageProgress]
 
 
+class ClassroomStudentLessonDetail(BaseModel):
+    lesson_id: str
+    title: str
+    stage: str
+    completed: bool
+    completed_at: datetime | None
+
+
+class ClassroomStudentCurriculumDetail(BaseModel):
+    classroom_id: UUID
+    student_id: UUID
+    total_lesson_count: int
+    completed_lesson_count: int
+    completion_rate: float
+    lessons: list[ClassroomStudentLessonDetail]
+
+
 class ClassroomDailyLearningProgress(BaseModel):
     day: date
     total_submissions: int
@@ -892,6 +909,66 @@ def read_classroom_curriculum_progress(
             round(total_completed_marks / total_possible_marks, 4) if total_possible_marks else 0.0
         ),
         stages=stages,
+    )
+
+
+@router.get(
+    "/api/v1/teacher/classrooms/{classroom_id}/learning/curriculum/students/{student_id}",
+    response_model=ClassroomStudentCurriculumDetail,
+)
+def read_classroom_student_curriculum_progress(
+    classroom_id: UUID,
+    student_id: UUID,
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> ClassroomStudentCurriculumDetail:
+    """Return a student's lesson markers only to the teacher who owns their active class."""
+    classroom = db.get(Classroom, classroom_id)
+    if classroom is None or (actor.role != "admin" and classroom.teacher_id != actor.id):
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+
+    active_student_id = db.scalar(
+        select(User.id)
+        .join(ClassroomMembership, ClassroomMembership.student_id == User.id)
+        .where(
+            ClassroomMembership.classroom_id == classroom.id,
+            ClassroomMembership.student_id == student_id,
+            ClassroomMembership.status == "active",
+            User.role == "student",
+            User.is_active.is_(True),
+        )
+    )
+    if active_student_id is None:
+        raise HTTPException(status_code=404, detail="Active classroom student not found.")
+
+    lessons = list_lessons(None)
+    lesson_ids = [lesson["id"] for lesson in lessons]
+    completed_at_by_lesson = {
+        row.lesson_id: row.completed_at
+        for row in db.execute(
+            select(LessonProgress.lesson_id, LessonProgress.completed_at).where(
+                LessonProgress.user_id == active_student_id,
+                LessonProgress.lesson_id.in_(lesson_ids),
+            )
+        ).all()
+    } if lesson_ids else {}
+    completed_count = len(completed_at_by_lesson)
+    return ClassroomStudentCurriculumDetail(
+        classroom_id=classroom.id,
+        student_id=active_student_id,
+        total_lesson_count=len(lessons),
+        completed_lesson_count=completed_count,
+        completion_rate=round(completed_count / len(lessons), 4) if lessons else 0.0,
+        lessons=[
+            ClassroomStudentLessonDetail(
+                lesson_id=lesson["id"],
+                title=lesson["title"],
+                stage=lesson["stage"],
+                completed=lesson["id"] in completed_at_by_lesson,
+                completed_at=completed_at_by_lesson.get(lesson["id"]),
+            )
+            for lesson in lessons
+        ],
     )
 
 

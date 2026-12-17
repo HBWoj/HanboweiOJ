@@ -87,6 +87,7 @@ Per-test detail may include test index, verdict, score, time/memory use and appr
 | GET | `/teacher/classrooms/{classroom_id}/learning` | Owning Teacher or Admin | Read per-student, assignment-scoped learning evidence for the classroom |
 | GET | `/teacher/classrooms/{classroom_id}/learning/trend?days=30` | Owning Teacher or Admin | Read bounded daily classroom submission trends (7–90 UTC days) |
 | GET | `/teacher/classrooms/{classroom_id}/learning/curriculum` | Owning Teacher or Admin | Read published lesson completion by curriculum stage and lesson |
+| GET | `/teacher/classrooms/{classroom_id}/learning/curriculum/students/{student_id}` | Owning Teacher or Admin | Inspect published lesson completion markers for one active student in the class |
 
 The response includes each current active student's total, analyzed, pending and system-error submission counts; total published lessons, completed lessons and lesson-completion rate; per-knowledge-point attempt/verdict aggregates; and recent failed submissions. Lesson-completion metrics are scoped to the current active class members and their own progress records. Only active memberships with active student accounts are included. The analysis window is the latest 500 student-visible terminal verdicts per student; queued/running jobs and system errors are counted separately and do not consume the window. Knowledge-point signals require at least three valid attempts and must not be interpreted as a definitive ability assessment.
 
@@ -110,3 +111,6 @@ Completion records are scoped by both authenticated user ID and stable lesson ID
 
 
 The classroom curriculum endpoint aggregates completion markers only for currently active class memberships and active student accounts. It returns overall completion, stage-level completion rates, the number of students who completed every lesson in a stage, and per-lesson completion counts/rates. The response contains aggregate counts only, does not expose individual lesson histories or source code, and returns zero-valued summaries for an empty class. Completion markers indicate learner progress tracking, not proof of mastery.
+
+
+The per-student curriculum detail endpoint is available only while the student has an active membership and active account in the requested classroom. It returns the published lesson list with completion flags and timestamps for that student only. A student who has left the class or whose account is disabled is treated as not found. No submission source code or assessment data is included in this endpoint.

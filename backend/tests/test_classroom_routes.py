@@ -1073,3 +1073,91 @@ def test_teacher_classroom_curriculum_progress_returns_zeroes_for_empty_class():
         )
     finally:
         cleanup(engine, db)
+
+
+def test_teacher_can_inspect_course_progress_only_for_active_students_in_owned_class():
+    from app.lesson_content import list_lessons
+
+    engine, db, teacher, client = setup_client("teacher", "classcurriculumdetailteacher")
+    try:
+        active_student = User(
+            username="classcurriculumdetailactive",
+            display_name="课程明细学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        left_student = User(
+            username="classcurriculumdetailleft",
+            display_name="已退出学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        disabled_student = User(
+            username="classcurriculumdetaildisabled",
+            display_name="已停用学生",
+            password_hash="test-hash",
+            role="student",
+            is_active=False,
+        )
+        classroom = Classroom(teacher_id=teacher.id, name="课程明细班")
+        db.add_all([active_student, left_student, disabled_student, classroom])
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(classroom_id=classroom.id, student_id=active_student.id),
+                ClassroomMembership(
+                    classroom_id=classroom.id,
+                    student_id=left_student.id,
+                    status="left",
+                ),
+                ClassroomMembership(classroom_id=classroom.id, student_id=disabled_student.id),
+            ]
+        )
+        lessons = list_lessons(None)
+        completed_lesson = lessons[0]
+        db.add(
+            LessonProgress(user_id=active_student.id, lesson_id=completed_lesson["id"])
+        )
+        db.commit()
+
+        response = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum/students/{active_student.id}"
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["student_id"] == str(active_student.id)
+        assert payload["total_lesson_count"] == len(lessons)
+        assert payload["completed_lesson_count"] == 1
+        assert payload["completion_rate"] == round(1 / len(lessons), 4)
+        completed = [item for item in payload["lessons"] if item["completed"]]
+        assert len(completed) == 1
+        assert completed[0]["lesson_id"] == completed_lesson["id"]
+        assert completed[0]["completed_at"]
+
+        for unavailable_student in (left_student, disabled_student):
+            hidden = client.get(
+                f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum/students/{unavailable_student.id}"
+            )
+            assert hidden.status_code == 404
+
+        other_teacher = User(
+            username="classcurriculumdetailother",
+            display_name="其他教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+        forbidden = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum/students/{active_student.id}"
+        )
+        assert forbidden.status_code == 404
+
+        app.dependency_overrides[get_authenticated_user] = lambda: active_student
+        forbidden_student = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum/students/{active_student.id}"
+        )
+        assert forbidden_student.status_code == 403
+    finally:
+        cleanup(engine, db)
