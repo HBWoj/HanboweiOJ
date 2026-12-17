@@ -253,6 +253,9 @@ def test_student_can_save_and_list_own_mistake_records_without_loading_source_co
         first = client.put(f"/api/v1/learning/mistakes/{failed.id}")
         second = client.put(f"/api/v1/learning/mistakes/{failed.id}")
         listed = client.get("/api/v1/learning/mistakes")
+        filtered = client.get(
+            f"/api/v1/learning/mistakes?submission_id={failed.id}"
+        )
         event.remove(engine, "before_cursor_execute", capture_statement)
 
         assert first.status_code == 200
@@ -263,6 +266,8 @@ def test_student_can_save_and_list_own_mistake_records_without_loading_source_co
         assert first.json()["knowledge_points"] == ["常量与变量"]
         assert listed.status_code == 200
         assert len(listed.json()) == 1
+        assert len(filtered.json()) == 1
+        assert filtered.json()[0]["submission_id"] == str(failed.id)
         assert listed.json()[0]["problem_slug"] == "learning-profile-problem"
         assert statements
         assert all("source_code" not in statement.lower() for statement in statements)
