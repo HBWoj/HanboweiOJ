@@ -100,12 +100,22 @@ def verify_runner_request(
         or not path.startswith("/")
         or path.startswith("//")
         or "#" in path
-        or "\r" in path
-        or "\n" in path
+        or "\\" in path
+        or any(ord(char) < 33 or ord(char) > 126 for char in path)
     ):
         raise RunnerAuthenticationError("Runner request target is invalid")
 
-    normalized_headers = {key.lower(): value for key, value in headers.items()}
+    if not isinstance(headers, Mapping):
+        raise RunnerAuthenticationError("Runner authentication headers are invalid")
+    normalized_headers: dict[str, str] = {}
+    for key, value in headers.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise RunnerAuthenticationError("Runner authentication headers are invalid")
+        normalized_key = key.lower()
+        if normalized_key in normalized_headers:
+            raise RunnerAuthenticationError("Runner authentication headers contain duplicates")
+        normalized_headers[normalized_key] = value
+
     timestamp = normalized_headers.get("x-runner-timestamp")
     nonce = normalized_headers.get("x-runner-nonce")
     signature = normalized_headers.get("x-runner-signature")
