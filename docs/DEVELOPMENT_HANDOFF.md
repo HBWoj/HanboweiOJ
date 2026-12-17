@@ -224,3 +224,10 @@
 - 教师班级学习分析回归测试补充：班级成员即使 membership 仍为 active，只要用户账号 `is_active=false`，也不得出现在教师学习汇总中；与已退出 membership 过滤共同锁定当前有效学生范围。
 - 最新代码提交 `3d12a07dbc62a9170685ac9e8e01168bbc15c68a` 对应 CI run `50013453066`：frontend、backend、container-images 全部 `completed / success`；Ruff 检查通过，后端 `423 passed, 1 warning`，Alembic 迁移、前端生产构建、容器 non-root 检查和 Compose health checks 全部通过。
 - PR #24 继续保持 open/draft、`merged=false`。学生正式使用前仍必须交付并独立验收生产 Runner 与安全隔离执行环境。
+
+## 2026-12-17 教师班级学习分析筛选体验
+
+- 教师班级学习分析页新增学生姓名/用户名即时搜索，以及按知识点信号筛选（建议复习、数据不足、近期稳定）；“数据不足”同时包含尚无有效知识点记录的学生，避免无提交学生被筛选遗漏。
+- 筛选只影响当前页面展示，不改变服务端授权、分析口径或原始统计；显示筛选后人数与班级总人数。
+- 前端代码提交 `412bc9e6dccbb808f3b3b6fcc2d9160c060c95ad`，后续边界修正提交 `0b6439835c3dcf7aff0a57e3f3ae82db31fb40e5`，样式提交 `28dce40f006708687071b4239041b31ca9dda272`。最终 CI run `50014415766` 对应最新代码提交：frontend、backend、container-images 全部 `completed / success`；后端 `423 passed, 1 warning`，前端格式/类型检查和生产构建成功，容器 non-root 与 Compose health checks 成功。
+- PR #24 仍保持 open/draft、`merged=false`，不得擅自合并。
