@@ -1,6 +1,6 @@
 """Classroom and assignment APIs with explicit teacher ownership checks."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -318,6 +318,7 @@ def list_assignments(
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> list[AssignmentSummary]:
+    current_time = datetime.now(UTC)
     query = (
         select(Assignment, ProblemVersion, Problem)
         .join(Classroom, Assignment.classroom_id == Classroom.id)
@@ -337,7 +338,7 @@ def list_assignments(
             ClassroomMembership.status == "active",
             Assignment.status == "published",
             Classroom.status == "active",
-            or_(Assignment.available_at.is_(None), Assignment.available_at <= func.now()),
+            or_(Assignment.available_at.is_(None), Assignment.available_at <= current_time),
         )
     rows = db.execute(query.order_by(Assignment.created_at.desc())).all()
     return [
