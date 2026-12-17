@@ -12,8 +12,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth_routes import _require_origin_and_csrf
-from app.curriculum_catalog import get_knowledge_point
 from app.authorization import get_authenticated_user, require_roles
+from app.curriculum_catalog import get_knowledge_point
 from app.db import get_db
 from app.domain_models import (
     Assignment,
@@ -27,8 +27,8 @@ from app.models import User
 
 router = APIRouter(tags=["classrooms", "assignments"])
 
-_CLASSROOM_CLASSROOM_ANALYSIS_LIMIT = 500
-_CLASSROOM_CLASSROOM_RECENT_FAILURE_LIMIT = 10
+_CLASSROOM_ANALYSIS_LIMIT = 500
+_CLASSROOM_RECENT_FAILURE_LIMIT = 10
 
 
 class ClassroomCreateRequest(BaseModel):
@@ -643,7 +643,10 @@ def read_classroom_learning_summary(
                 else:
                     aggregate["failed_attempts"] += 1
                     aggregate["error_types"][row.status] += 1
-            if row.status in failure_statuses and len(recent_failures) < _CLASSROOM_RECENT_FAILURE_LIMIT:
+            if (
+                row.status in failure_statuses
+                and len(recent_failures) < _CLASSROOM_RECENT_FAILURE_LIMIT
+            ):
                 recent_failures.append(
                     ClassroomRecentFailure(
                         submission_id=row.submission_id,
