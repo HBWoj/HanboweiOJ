@@ -19,10 +19,12 @@ from app.domain_models import (
     Assignment,
     Classroom,
     ClassroomMembership,
+    LessonProgress,
     Problem,
     ProblemVersion,
     Submission,
 )
+from app.lesson_content import list_lessons
 from app.models import User
 
 router = APIRouter(tags=["classrooms", "assignments"])
@@ -118,6 +120,9 @@ class ClassroomStudentLearningSummary(BaseModel):
     username: str
     display_name: str
     total_submission_count: int
+    total_lesson_count: int
+    completed_lesson_count: int
+    lesson_completion_rate: float
     analyzed_submission_count: int
     pending_submission_count: int
     system_error_count: int
@@ -549,6 +554,22 @@ def read_classroom_learning_summary(
         return []
 
     student_ids = [student.id for student in students]
+    lesson_ids = [lesson["id"] for lesson in list_lessons(None)]
+    total_lesson_count = len(lesson_ids)
+    lesson_completion_rows = db.execute(
+        select(
+            LessonProgress.user_id,
+            func.count(LessonProgress.id).label("completed_count"),
+        )
+        .where(
+            LessonProgress.user_id.in_(student_ids),
+            LessonProgress.lesson_id.in_(lesson_ids),
+        )
+        .group_by(LessonProgress.user_id)
+    ).all()
+    lesson_completion_counts = {
+        row.user_id: int(row.completed_count or 0) for row in lesson_completion_rows
+    }
     classroom_assignment_ids = select(Assignment.id).where(Assignment.classroom_id == classroom.id)
     pending_statuses = ("queued", "compiling", "judging")
     terminal_statuses = (
@@ -712,6 +733,13 @@ def read_classroom_learning_summary(
                 username=student.username,
                 display_name=student.display_name,
                 total_submission_count=int(count.total_count) if count else 0,
+                total_lesson_count=total_lesson_count,
+                completed_lesson_count=lesson_completion_counts.get(student.id, 0),
+                lesson_completion_rate=(
+                    round(lesson_completion_counts.get(student.id, 0) / total_lesson_count, 4)
+                    if total_lesson_count
+                    else 0.0
+                ),
                 analyzed_submission_count=len(rows_by_student.get(student.id, [])),
                 pending_submission_count=int(count.pending_count or 0) if count else 0,
                 system_error_count=int(count.system_error_count or 0) if count else 0,
