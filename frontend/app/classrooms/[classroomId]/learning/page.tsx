@@ -83,6 +83,7 @@ export default function ClassroomLearningPage() {
       student.username.toLocaleLowerCase("zh-CN").includes(normalizedStudentQuery);
     const matchesSignal =
       signalFilter === "all" ||
+      (signalFilter === "insufficient_data" && student.knowledge_points.length === 0) ||
       student.knowledge_points.some((point) => point.review_signal === signalFilter);
     return matchesQuery && matchesSignal;
   });
