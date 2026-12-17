@@ -621,7 +621,7 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
         statements = []
 
         def capture_statement(_connection, _cursor, statement, _parameters, _context, _many):
-            if "FROM submissions" in statement.lower():
+            if "from submissions" in statement.lower():
                 statements.append(statement)
 
         event.listen(engine, "before_cursor_execute", capture_statement)
