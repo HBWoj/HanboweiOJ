@@ -585,6 +585,7 @@ class JudgeJob(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
+
 class LessonProgress(Base):
     """A user's completion marker for one published curriculum lesson."""
 
