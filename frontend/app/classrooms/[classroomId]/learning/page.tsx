@@ -23,6 +23,7 @@ type KnowledgePointProgress = {
   failure_rate: number;
   review_signal: "insufficient_data" | "needs_review" | "steady";
   error_types: Record<string, number>;
+  evidence_submission_ids: string[];
 };
 
 type RecentFailure = {
@@ -225,6 +226,18 @@ export default function ClassroomLearningPage() {
                                 评测结果：{Object.entries(point.error_types)
                                   .map(([verdict, count]) => `${verdictLabels[verdict] ?? verdict} ${count} 次`)
                                   .join("、")}
+                              </small>
+                            ) : null}
+                            {point.evidence_submission_ids.length ? (
+                              <small>
+                                分析依据：{point.evidence_submission_ids.map((submissionId, index) => (
+                                  <span key={submissionId}>
+                                    {index > 0 ? "、" : ""}
+                                    <Link href={`/submissions/${encodeURIComponent(submissionId)}`}>
+                                      查看评测 {index + 1}
+                                    </Link>
+                                  </span>
+                                ))}
                               </small>
                             ) : null}
                           </div>
