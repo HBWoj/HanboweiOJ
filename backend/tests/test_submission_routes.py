@@ -504,7 +504,6 @@ def test_submission_list_does_not_load_source_code():
         cleanup(engine, db)
 
 
-
 def test_teacher_can_view_only_submissions_from_owned_assignments_and_contests():
     engine, db, student, client = setup_client("teacherreviewstudent")
     try:
@@ -617,18 +616,16 @@ def test_teacher_can_view_only_submissions_from_owned_assignments_and_contests()
         own_assignment_response = client.get(
             f"/api/v1/submissions/{owned_assignment_submission.id}"
         )
-        own_contest_response = client.get(
-            f"/api/v1/submissions/{owned_contest_submission.id}"
-        )
+        own_contest_response = client.get(f"/api/v1/submissions/{owned_contest_submission.id}")
         other_assignment_response = client.get(
             f"/api/v1/submissions/{other_assignment_submission.id}"
         )
-        other_contest_response = client.get(
-            f"/api/v1/submissions/{other_contest_submission.id}"
-        )
+        other_contest_response = client.get(f"/api/v1/submissions/{other_contest_submission.id}")
 
         assert own_assignment_response.status_code == 200
-        assert own_assignment_response.json()["source_code"] == owned_assignment_submission.source_code
+        assert (
+            own_assignment_response.json()["source_code"] == owned_assignment_submission.source_code
+        )
         assert own_contest_response.status_code == 200
         assert own_contest_response.json()["source_code"] == owned_contest_submission.source_code
         assert other_assignment_response.status_code == 404
