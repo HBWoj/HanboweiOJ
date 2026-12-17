@@ -32,6 +32,8 @@ from app.judge_worker import (
 class HTTPRunner:
     """Submit jobs to a trusted HTTPS Runner gateway and poll for bounded results."""
 
+    # 64 MiB archives are base64-expanded in the JSON job envelope.
+    MAX_REQUEST_BYTES = 90 * 1024 * 1024
     MAX_RESPONSE_BYTES = 1024 * 1024
 
     def __init__(
@@ -104,6 +106,8 @@ class HTTPRunner:
         }
 
     def _request(self, method: str, path: str, body: bytes = b"") -> httpx.Response:
+        if len(body) > self.MAX_REQUEST_BYTES:
+            raise RunnerExecutionError("Runner gateway request exceeds the size limit")
         try:
             with self.client.stream(
                 method,
