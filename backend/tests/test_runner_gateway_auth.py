@@ -269,3 +269,20 @@ def test_runner_gateway_default_body_limit_accepts_maximum_archive_envelope():
 
     assert MAX_RUNNER_REQUEST_BYTES == 90 * 1024 * 1024
     assert MAX_RUNNER_REQUEST_BYTES > 64 * 1024 * 1024 * 4 / 3
+
+
+
+def test_runner_gateway_body_limit_cannot_exceed_the_global_ceiling():
+    from app.runner_gateway_auth import MAX_RUNNER_REQUEST_BYTES
+
+    with pytest.raises(ValueError, match="body-size limit"):
+        verify_runner_request(
+            method=METHOD,
+            path=PATH,
+            body=BODY,
+            headers=signed_headers(),
+            shared_secret=SECRET,
+            identity=IDENTITY,
+            nonce_store=MemoryNonceStore(),
+            max_body_bytes=MAX_RUNNER_REQUEST_BYTES + 1,
+        )
