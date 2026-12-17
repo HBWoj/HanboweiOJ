@@ -39,6 +39,7 @@ def read_lesson(
         )
     return lesson
 
+
 class LessonProgressResponse(BaseModel):
     lesson_id: str
     completed_at: datetime
