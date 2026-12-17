@@ -811,4 +811,3 @@ def read_classroom_learning_trend(
             )
         )
     return result
-
