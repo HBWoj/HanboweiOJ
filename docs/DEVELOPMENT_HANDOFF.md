@@ -218,3 +218,9 @@
 - 测试提交：`ffbccac43d31321a6dd14897f5a765c5dc624420`；格式修正提交：`c31498f8e07e0ddd52b274a2a3dc5bda3c95b40d`、`916c6d4dfcc1b42d3285b847cb48cfbe4be733fc`。
 - 最终验证提交 `916c6d4dfcc1b42d3285b847cb48cfbe4be733fc` 对应 CI run `50012982086`：frontend、backend、container-images 全部 `completed / success`；Ruff 通过，后端 `423 passed, 1 warning`，Alembic 全量迁移通过，前端生产构建通过，镜像 non-root 检查与 Compose health checks 通过。
 - PR #24 仍为 open/draft、`merged=false`，不得擅自合并。生产 Runner、服务端 nonce 防重放、独立隔离执行和真实 C++17 端到端安全验收仍是学生正式使用前的强制门槛。
+
+## 2026-12-17 班级学习分析成员状态过滤补强
+
+- 教师班级学习分析回归测试补充：班级成员即使 membership 仍为 active，只要用户账号 `is_active=false`，也不得出现在教师学习汇总中；与已退出 membership 过滤共同锁定当前有效学生范围。
+- 最新代码提交 `3d12a07dbc62a9170685ac9e8e01168bbc15c68a` 对应 CI run `50013453066`：frontend、backend、container-images 全部 `completed / success`；Ruff 检查通过，后端 `423 passed, 1 warning`，Alembic 迁移、前端生产构建、容器 non-root 检查和 Compose health checks 全部通过。
+- PR #24 继续保持 open/draft、`merged=false`。学生正式使用前仍必须交付并独立验收生产 Runner 与安全隔离执行环境。
