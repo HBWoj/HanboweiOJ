@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth_routes import _require_origin_and_csrf
+from app.curriculum_catalog import get_knowledge_point
 from app.authorization import get_authenticated_user, require_roles
 from app.db import get_db
 from app.domain_models import (
@@ -83,6 +84,40 @@ class AssignmentStudentProgress(BaseModel):
     accepted: bool
     pending: bool
     system_error_count: int
+
+
+class ClassroomKnowledgePointProgress(BaseModel):
+    id: str
+    title: str
+    attempts: int
+    accepted_attempts: int
+    failed_attempts: int
+    failure_rate: float
+    review_signal: str
+    error_types: dict[str, int]
+
+
+class ClassroomRecentFailure(BaseModel):
+    submission_id: UUID
+    problem_slug: str
+    problem_title: str
+    status: str
+    score: int
+    created_at: datetime
+    knowledge_points: list[str]
+
+
+class ClassroomStudentLearningSummary(BaseModel):
+    student_id: UUID
+    username: str
+    display_name: str
+    total_submission_count: int
+    analyzed_submission_count: int
+    pending_submission_count: int
+    system_error_count: int
+    analysis_limit_reached: bool
+    knowledge_points: list[ClassroomKnowledgePointProgress]
+    recent_failures: list[ClassroomRecentFailure]
 
 
 def _get_owned_classroom(db: Session, classroom_id: UUID, actor: User) -> Classroom:
@@ -466,3 +501,202 @@ def read_assignment_progress(
             )
         )
     return results
+
+
+@router.get(
+    "/api/v1/teacher/classrooms/{classroom_id}/learning",
+    response_model=list[ClassroomStudentLearningSummary],
+)
+def read_classroom_learning_summary(
+    classroom_id: UUID,
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[ClassroomStudentLearningSummary]:
+    """Return evidence-based learning summaries for active students in an owned class."""
+    classroom = db.get(Classroom, classroom_id)
+    if classroom is None or (actor.role != "admin" and classroom.teacher_id != actor.id):
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+
+    students = db.execute(
+        select(User.id, User.username, User.display_name)
+        .join(ClassroomMembership, ClassroomMembership.student_id == User.id)
+        .where(
+            ClassroomMembership.classroom_id == classroom.id,
+            ClassroomMembership.status == "active",
+            User.role == "student",
+            User.is_active.is_(True),
+        )
+        .order_by(User.display_name, User.username, User.id)
+    ).all()
+    if not students:
+        return []
+
+    student_ids = [student.id for student in students]
+    classroom_assignment_ids = select(Assignment.id).where(
+        Assignment.classroom_id == classroom.id
+    )
+    pending_statuses = ("queued", "compiling", "judging")
+    terminal_statuses = (
+        "accepted",
+        "wrong_answer",
+        "time_limit_exceeded",
+        "memory_limit_exceeded",
+        "runtime_error",
+        "compile_error",
+    )
+    failure_statuses = set(terminal_statuses) - {"accepted"}
+
+    count_rows = db.execute(
+        select(
+            Submission.user_id,
+            func.count(Submission.id).label("total_count"),
+            func.sum(case((Submission.status.in_(pending_statuses), 1), else_=0)).label(
+                "pending_count"
+            ),
+            func.sum(case((Submission.status == "system_error", 1), else_=0)).label(
+                "system_error_count"
+            ),
+            func.sum(case((Submission.status.in_(terminal_statuses), 1), else_=0)).label(
+                "terminal_count"
+            ),
+        )
+        .where(
+            Submission.user_id.in_(student_ids),
+            Submission.assignment_id.in_(classroom_assignment_ids),
+        )
+        .group_by(Submission.user_id)
+    ).all()
+    counts = {row.user_id: row for row in count_rows}
+
+    latest_terminal = (
+        select(
+            Submission.id.label("submission_id"),
+            Submission.user_id.label("user_id"),
+            Submission.status.label("status"),
+            Submission.score.label("score"),
+            Submission.created_at.label("created_at"),
+            Problem.slug.label("problem_slug"),
+            Problem.title.label("problem_title"),
+            ProblemVersion.knowledge_point_ids.label("knowledge_point_ids"),
+            func.row_number()
+            .over(
+                partition_by=Submission.user_id,
+                order_by=(Submission.created_at.desc(), Submission.id.desc()),
+            )
+            .label("row_number"),
+        )
+        .join(ProblemVersion, Submission.problem_version_id == ProblemVersion.id)
+        .join(Problem, ProblemVersion.problem_id == Problem.id)
+        .where(
+            Submission.user_id.in_(student_ids),
+            Submission.assignment_id.in_(classroom_assignment_ids),
+            Submission.status.in_(terminal_statuses),
+        )
+        .subquery()
+    )
+    analysis_rows = db.execute(
+        select(latest_terminal)
+        .where(latest_terminal.c.row_number <= _ANALYSIS_LIMIT)
+        .order_by(
+            latest_terminal.c.user_id,
+            latest_terminal.c.created_at.desc(),
+            latest_terminal.c.submission_id.desc(),
+        )
+    ).all()
+
+    rows_by_student: dict[UUID, list] = {}
+    for row in analysis_rows:
+        rows_by_student.setdefault(row.user_id, []).append(row)
+
+    summaries: list[ClassroomStudentLearningSummary] = []
+    for student in students:
+        count = counts.get(student.id)
+        attempts_by_point: dict[str, dict] = {}
+        recent_failures: list[ClassroomRecentFailure] = []
+        for row in rows_by_student.get(student.id, []):
+            point_ids = list(dict.fromkeys(row.knowledge_point_ids or []))
+            point_titles: list[str] = []
+            for point_id in point_ids:
+                if not isinstance(point_id, str):
+                    continue
+                point = get_knowledge_point(point_id)
+                if point is None:
+                    continue
+                point_titles.append(point["title"])
+                aggregate = attempts_by_point.setdefault(
+                    point_id,
+                    {
+                        "point": point,
+                        "attempts": 0,
+                        "accepted_attempts": 0,
+                        "failed_attempts": 0,
+                        "error_types": Counter(),
+                        "latest_attempt_at": row.created_at,
+                    },
+                )
+                aggregate["attempts"] += 1
+                if row.status == "accepted":
+                    aggregate["accepted_attempts"] += 1
+                else:
+                    aggregate["failed_attempts"] += 1
+                    aggregate["error_types"][row.status] += 1
+            if row.status in failure_statuses and len(recent_failures) < _RECENT_FAILURE_LIMIT:
+                recent_failures.append(
+                    ClassroomRecentFailure(
+                        submission_id=row.submission_id,
+                        problem_slug=row.problem_slug,
+                        problem_title=row.problem_title,
+                        status=row.status,
+                        score=row.score,
+                        created_at=row.created_at,
+                        knowledge_points=point_titles,
+                    )
+                )
+
+        point_progress: list[ClassroomKnowledgePointProgress] = []
+        for point_id, aggregate in attempts_by_point.items():
+            attempts = aggregate["attempts"]
+            failures = aggregate["failed_attempts"]
+            failure_rate = failures / attempts if attempts else 0.0
+            if attempts < 3:
+                review_signal = "insufficient_data"
+            elif failure_rate >= 0.5:
+                review_signal = "needs_review"
+            else:
+                review_signal = "steady"
+            point = aggregate["point"]
+            point_progress.append(
+                ClassroomKnowledgePointProgress(
+                    id=point_id,
+                    title=point["title"],
+                    attempts=attempts,
+                    accepted_attempts=aggregate["accepted_attempts"],
+                    failed_attempts=failures,
+                    failure_rate=round(failure_rate, 4),
+                    review_signal=review_signal,
+                    error_types=dict(aggregate["error_types"]),
+                )
+            )
+        point_progress.sort(
+            key=lambda item: (
+                item.review_signal != "needs_review",
+                -item.failure_rate,
+                -item.attempts,
+                item.title,
+            )
+        )
+        summaries.append(
+            ClassroomStudentLearningSummary(
+                student_id=student.id,
+                username=student.username,
+                display_name=student.display_name,
+                total_submission_count=int(count.total_count) if count else 0,
+                analyzed_submission_count=len(rows_by_student.get(student.id, [])),
+                pending_submission_count=int(count.pending_count or 0) if count else 0,
+                system_error_count=int(count.system_error_count or 0) if count else 0,
+                analysis_limit_reached=bool(count and count.terminal_count > _ANALYSIS_LIMIT),
+                knowledge_points=point_progress,
+                recent_failures=recent_failures,
+            )
+        )
+    return summaries
