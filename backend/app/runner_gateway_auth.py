@@ -22,6 +22,10 @@ _NONCE_PATTERN = re.compile(r"^[0-9a-f]{32}$")
 _SIGNATURE_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _IDENTITY_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
+# Test archives are capped at 64 MiB and base64 expands them by roughly one third.
+# Leave bounded room for JSON metadata and source code in the authenticated envelope.
+MAX_RUNNER_REQUEST_BYTES = 90 * 1024 * 1024
+
 
 class RunnerAuthenticationError(ValueError):
     """The Runner request is malformed, unauthenticated, stale or replayed."""
@@ -66,7 +70,7 @@ def verify_runner_request(
     nonce_store: NonceStore,
     now: float | None = None,
     allowed_clock_skew_seconds: int = 30,
-    max_body_bytes: int = 1024 * 1024,
+    max_body_bytes: int = MAX_RUNNER_REQUEST_BYTES,
 ) -> None:
     """Verify the exact canonical request format emitted by the Runner client.
 
