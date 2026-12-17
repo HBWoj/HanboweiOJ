@@ -52,6 +52,9 @@ type StudentLearningSummary = {
   username: string;
   display_name: string;
   total_submission_count: number;
+  total_lesson_count: number;
+  completed_lesson_count: number;
+  lesson_completion_rate: number;
   analyzed_submission_count: number;
   pending_submission_count: number;
   system_error_count: number;
@@ -249,6 +252,11 @@ export default function ClassroomLearningPage() {
                 </div>
 
                 <div className="learningPointStats">
+                  <span>
+                    课程完成：<strong>
+                      {student.completed_lesson_count}/{student.total_lesson_count}
+                    </strong>（{Math.round(student.lesson_completion_rate * 100)}%）
+                  </span>
                   <span>总提交：<strong>{student.total_submission_count}</strong></span>
                   <span>待评测：<strong>{student.pending_submission_count}</strong></span>
                   <span>系统异常：<strong>{student.system_error_count}</strong></span>
