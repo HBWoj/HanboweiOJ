@@ -95,7 +95,7 @@ def cleanup(engine, db):
 
 
 def test_learning_profile_uses_only_own_terminal_student_verdicts():
-    engine, db, _student, client = setup_client()
+    engine, db, student, client = setup_client()
     try:
         db.add_all(
             [
