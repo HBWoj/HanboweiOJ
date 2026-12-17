@@ -283,3 +283,15 @@
 - API 文档提交 `28bc5aed8688557d15a7803383632b7dd5df489f`，路线图提交 `0f8ddfb7b32ab1ea5f208c41e34cc38b0244f243`；这两个文档提交之后的 CI 仍需单独确认，不得直接沿用功能代码 HEAD 的验证结论。
 - 下一阶段：把课程完成记录纳入学生学习档案总览；增加教师按班级/学生查看课程完成率的授权汇总；继续建设阶段报告、复习任务和知识点掌握证据链。
 - PR #24 继续保持 open/draft、`merged=false`，不得擅自合并。正式学生代码执行仍必须等待生产 Runner、服务端防重放、独立隔离执行环境、真实 C++17 端到端及安全对抗验收。
+
+
+## 2026-12-17 学生与教师课程完成档案联通
+
+- 学生学习档案 API `GET /api/v1/learning/profile` 新增 `total_lesson_count`、`completed_lesson_count`、`lesson_completion_rate`；只计入当前已发布课程目录和当前用户自己的进度记录。
+- 教师班级学习摘要 API 新增同样的课程完成指标，按本班当前有效学生汇总；不允许跨教师/跨班查询，不读取课程源代码或学生提交源代码。
+- 学生学习档案页新增课程完成统计卡片；教师班级分析页新增逐学生课程完成比例。
+- 新增/扩展测试验证学生与教师视角的课程进度隔离、计数准确性，并保留既有评测知识点证据链。
+- 主要提交：学生档案 API `f22a8a03b7f13dd9e3a4032fee3ca6ca87e8a995`，学生档案测试 `9e4d8ce929cd961bc4416bd7f94364b595fcd6cc`，学生档案前端 `007bcef6ff9a88056c90aff5e5dda49d5aa3b34d`，教师摘要 API `fd07d11f8948935b073df4f93a4d99b9fad02a9c`，教师页面 `9892a4b32a38abf07ec75563d71e0216ac1d31dd`，教师测试 `5ac7db59374e2b03abf6255e567190670be0622f`。
+- 完整功能验证 HEAD `5ac7db59374e2b03abf6255e567190670be0622f`，CI run `50023003873`：frontend、backend、container-images 全部 completed/success；后端 `426 passed, 1 warning`，Ruff、Alembic、前端生产构建、容器 non-root 与 Compose health checks 全部通过。
+- 本次文档提交：API `e5ad60d66808e68a546be3e727614294128a4d1e`，路线图 `2870e387ad6dce1d042ea875663fa16434de1551`；交接文档本次提交之后的 CI 仍需单独确认。
+- 后续优先：教师班级课程进度的可视化和按章节汇总、错题到期复习队列、课程知识点与练习题完成情况关联；独立 C++17 Runner 和安全隔离仍是学生真实代码评测的阻塞项。
