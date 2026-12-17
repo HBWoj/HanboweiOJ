@@ -1,0 +1,232 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { apiRequest, type CurrentUser } from "../../../../lib/api";
+
+type Classroom = {
+  id: string;
+  name: string;
+  teacher_id: string;
+  status: string;
+  student_count: number;
+};
+
+type KnowledgePointProgress = {
+  id: string;
+  title: string;
+  attempts: number;
+  accepted_attempts: number;
+  failed_attempts: number;
+  failure_rate: number;
+  review_signal: "insufficient_data" | "needs_review" | "steady";
+  error_types: Record<string, number>;
+};
+
+type RecentFailure = {
+  submission_id: string;
+  problem_slug: string;
+  problem_title: string;
+  status: string;
+  score: number;
+  created_at: string;
+  knowledge_points: string[];
+};
+
+type StudentLearningSummary = {
+  student_id: string;
+  username: string;
+  display_name: string;
+  total_submission_count: number;
+  analyzed_submission_count: number;
+  pending_submission_count: number;
+  system_error_count: number;
+  analysis_limit_reached: boolean;
+  knowledge_points: KnowledgePointProgress[];
+  recent_failures: RecentFailure[];
+};
+
+const verdictLabels: Record<string, string> = {
+  wrong_answer: "答案错误",
+  time_limit_exceeded: "运行超时",
+  memory_limit_exceeded: "内存超限",
+  runtime_error: "运行错误",
+  compile_error: "编译错误",
+};
+
+const reviewSignalLabels: Record<KnowledgePointProgress["review_signal"], string> = {
+  insufficient_data: "数据不足，暂不判断",
+  needs_review: "建议复习",
+  steady: "近期表现稳定",
+};
+
+export default function ClassroomLearningPage() {
+  const params = useParams<{ classroomId: string }>();
+  const classroomId = params.classroomId;
+  const router = useRouter();
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [classroom, setClassroom] = useState<Classroom | null>(null);
+  const [students, setStudents] = useState<StudentLearningSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const [current, classrooms, summaries] = await Promise.all([
+          apiRequest<CurrentUser>("/api/v1/auth/me"),
+          apiRequest<Classroom[]>("/api/v1/classrooms"),
+          apiRequest<StudentLearningSummary[]>(
+            `/api/v1/teacher/classrooms/${encodeURIComponent(classroomId)}/learning`,
+          ),
+        ]);
+        if (!active) return;
+        setUser(current);
+        setClassroom(classrooms.find((item) => item.id === classroomId) ?? null);
+        setStudents(summaries);
+      } catch (caught) {
+        if (!active) return;
+        if (caught instanceof Error && caught.message.includes("登录状态")) {
+          router.replace("/login");
+        } else {
+          setError(caught instanceof Error ? caught.message : "班级学习分析暂时无法加载。");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [classroomId, router]);
+
+  return (
+    <main className="dashboardShell">
+      <header className="dashboardTopbar">
+        <Link className="brand" href="/">Hanbowei<span>OJ</span></Link>
+        <Link className="quietButton" href="/classrooms">返回班级管理</Link>
+      </header>
+
+      <section className="welcomePanel">
+        <p className="eyebrow">TEACHER LEARNING INSIGHTS</p>
+        <h1>{classroom?.name ?? "班级学习分析"}</h1>
+        <p>依据班级作业中的已完成评测记录，查看学生学习进展与值得关注的知识点。</p>
+      </section>
+
+      {loading ? <p className="loadingText">正在分析班级学习记录…</p> : null}
+      {error ? <p className="formError dashboardMessage" role="alert">{error}</p> : null}
+
+      {!loading && !error && user && classroom ? (
+        <>
+          <section className="dashboardCard">
+            <div className="classroomHeading">
+              <div>
+                <h2>班级概览</h2>
+                <p>{students.length} 名当前在班学生 · 数据范围为本班作业提交</p>
+              </div>
+              <span className="status">{classroom.status === "active" ? "正常" : "已归档"}</span>
+            </div>
+            <p className="cardDescription">
+              系统异常和待评测记录单独统计，不参与知识点掌握信号。每位学生最多分析最近 500 条已完成评测记录。
+            </p>
+          </section>
+
+          <section className="classroomList">
+            <h2>学生学习情况</h2>
+            {students.length ? students.map((student) => (
+              <article className="dashboardCard classroomCard" key={student.student_id}>
+                <div className="classroomHeading">
+                  <div>
+                    <h3>{student.display_name}</h3>
+                    <p>{student.username}</p>
+                  </div>
+                  <span className="status">{student.analyzed_submission_count} 条有效评测</span>
+                </div>
+
+                <div className="learningPointStats">
+                  <span>总提交：<strong>{student.total_submission_count}</strong></span>
+                  <span>待评测：<strong>{student.pending_submission_count}</strong></span>
+                  <span>系统异常：<strong>{student.system_error_count}</strong></span>
+                </div>
+                {student.analysis_limit_reached ? (
+                  <p className="smallNotice">
+                    已达到最近 500 条有效评测分析上限；提交总数仍按完整历史统计。
+                  </p>
+                ) : null}
+
+                <div className="classAssignmentList">
+                  <h4>知识点表现</h4>
+                  {student.knowledge_points.length ? (
+                    <ul className="learningList">
+                      {student.knowledge_points.map((point) => (
+                        <li key={point.id}>
+                          <div>
+                            <strong>{point.title}</strong>
+                            <small>
+                              {point.attempts} 次有效评测 · 通过 {point.accepted_attempts} 次 ·
+                              失败 {point.failed_attempts} 次 · 失败比例 {Math.round(point.failure_rate * 100)}%
+                            </small>
+                            {Object.keys(point.error_types).length ? (
+                              <small>
+                                评测结果：{Object.entries(point.error_types)
+                                  .map(([verdict, count]) => `${verdictLabels[verdict] ?? verdict} ${count} 次`)
+                                  .join("、")}
+                              </small>
+                            ) : null}
+                          </div>
+                          <span className="status">{reviewSignalLabels[point.review_signal]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="emptyState">目前没有足够的已完成评测记录形成知识点分析。</p>
+                  )}
+                </div>
+
+                <div className="classAssignmentList">
+                  <h4>近期失败提交</h4>
+                  {student.recent_failures.length ? (
+                    <ul className="contestSetupList">
+                      {student.recent_failures.map((failure) => (
+                        <li key={failure.submission_id}>
+                          <div>
+                            <strong>{failure.problem_title}</strong>
+                            <small>
+                              {failure.problem_slug} · {verdictLabels[failure.status] ?? failure.status} ·
+                              {failure.score} 分 · {new Date(failure.created_at).toLocaleString("zh-CN")}
+                            </small>
+                            {failure.knowledge_points.length ? (
+                              <small>{failure.knowledge_points.join("、")}</small>
+                            ) : null}
+                          </div>
+                          <Link
+                            className="quietButton"
+                            href={`/submissions/${encodeURIComponent(failure.submission_id)}`}
+                          >
+                            查看提交
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="cardDescription">最近的有效评测中没有失败提交。</p>
+                  )}
+                </div>
+              </article>
+            )) : (
+              <p className="emptyState">班级目前没有在班学生，或尚未产生作业提交记录。</p>
+            )}
+          </section>
+        </>
+      ) : null}
+
+      <footer className="dashboardFooter">
+        学习信号只反映有限范围内的评测证据，不等同于对学生能力的最终判断。
+      </footer>
+    </main>
+  );
+}
