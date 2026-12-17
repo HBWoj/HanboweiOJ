@@ -57,6 +57,9 @@ const mistakeStatusLabels: Record<MistakeRecord["review_status"], string> = {
 
 type LearningProfile = {
   total_submission_count: number;
+  total_lesson_count: number;
+  completed_lesson_count: number;
+  lesson_completion_rate: number;
   analyzed_submission_count: number;
   pending_submission_count: number;
   system_error_count: number;
@@ -254,6 +257,16 @@ export default function LearningProfilePage() {
               <p className="eyebrow">SUBMISSIONS</p>
               <h2>{profile.total_submission_count}</h2>
               <p className="cardDescription">累计提交次数</p>
+            </article>
+            <article className="dashboardCard">
+              <p className="eyebrow">COURSES</p>
+              <h2>
+                {profile.completed_lesson_count}/{profile.total_lesson_count}
+              </h2>
+              <p className="cardDescription">
+                已完成课程 · {Math.round(profile.lesson_completion_rate * 100)}%
+              </p>
+              <Link href="/lessons">继续学习课程 →</Link>
             </article>
             <article className="dashboardCard">
               <p className="eyebrow">ANALYZED</p>
