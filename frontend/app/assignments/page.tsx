@@ -67,6 +67,7 @@ export default function AssignmentsPage() {
     <main className="dashboardShell">
       <header className="dashboardTopbar">
         <Link className="brand" href="/">Hanbowei<span>OJ</span></Link>
+        <button className="secondaryButton" type="button" onClick={() => window.location.reload()}>刷新作业</button>
         <Link className="quietButton" href="/dashboard">返回工作台</Link>
       </header>
       <section className="welcomePanel">
@@ -102,7 +103,7 @@ export default function AssignmentsPage() {
             ))}
           </section>
         ) : (
-          <p className="emptyState">目前没有可见作业。加入班级后，老师发布的作业会显示在这里。</p>
+          <p className="emptyState">目前没有当前可见的作业。老师安排的未来作业会在开放时间到达后显示；刚到开放时间时，请点击“刷新作业”。</p>
         )
       ) : null}
       <footer className="dashboardFooter">按时完成，独立思考，认真总结每次错误。</footer>
