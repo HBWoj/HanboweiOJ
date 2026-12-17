@@ -306,3 +306,13 @@
 - 回归测试覆盖在班学生聚合、已退出成员和停用账号排除、阶段/单课完成率、空班级零值及跨教师访问隔离。未新增数据库迁移，复用既有 `lesson_progress` 记录。
 - 当前验证 HEAD：`a6599d083465695cf43997106458a5f3c71cb94e`；CI run `50034249196`，backend、frontend、container-images 全部 `completed / success`；后端 Ruff 检查/格式检查通过，`428 passed, 1 warning`，PostgreSQL Alembic 全量迁移验证通过，前端格式/类型检查与生产构建通过，镜像 non-root 与 Compose health checks 通过。
 - PR #24 仍保持 open/draft、`merged=false`；不得擅自合并。生产 Runner 服务端、服务端防重放存储、独立隔离执行环境和真实 C++17 端到端安全验收仍未完成。
+
+
+## 2026-12-17 教师逐学生课程进度明细
+
+- 新增 `GET /api/v1/teacher/classrooms/{classroom_id}/learning/curriculum/students/{student_id}`，仅班级所属教师或管理员可查看当前有效在班学生的逐课完成标记和时间；已退出班级、账号停用或非本班学生均返回 404，学生角色访问返回 403。
+- 教师班级学习分析页新增按需加载的“查看逐课进度”入口，展开后显示课程标题、课程阶段、lesson ID、是否完成及完成时间；关闭后可再次展开，已加载明细在当前页面缓存。
+- 接口只读取当前学生自己的 `lesson_progress` 与已发布课程目录，不读取提交源码、评测记录或其他学生进度；没有新增数据库迁移。
+- 回归测试覆盖逐课完成时间、在班学生访问、已退出/停用成员拒绝、跨教师隔离和学生角色拒绝。
+- 最新代码验证 HEAD：`4604969a0d2e497f7a272303569440881ca3d78e`；CI run `50035593904`：backend、frontend、container-images 全部 completed/success；后端 Ruff 检查/格式检查通过，`429 passed, 1 warning`，PostgreSQL Alembic 全量迁移验证通过，前端格式/类型检查与生产构建通过，镜像 non-root 和 Compose health checks 通过。
+- PR #24 仍保持 open/draft、`merged=false`；不得擅自合并。生产 Runner 服务端、防重放存储、独立隔离执行环境和真实 C++17 端到端安全验收仍未完成。
