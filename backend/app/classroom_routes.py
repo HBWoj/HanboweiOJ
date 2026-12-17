@@ -943,15 +943,19 @@ def read_classroom_student_curriculum_progress(
 
     lessons = list_lessons(None)
     lesson_ids = [lesson["id"] for lesson in lessons]
-    completed_at_by_lesson = {
-        row.lesson_id: row.completed_at
-        for row in db.execute(
-            select(LessonProgress.lesson_id, LessonProgress.completed_at).where(
-                LessonProgress.user_id == active_student_id,
-                LessonProgress.lesson_id.in_(lesson_ids),
-            )
-        ).all()
-    } if lesson_ids else {}
+    completed_at_by_lesson = (
+        {
+            row.lesson_id: row.completed_at
+            for row in db.execute(
+                select(LessonProgress.lesson_id, LessonProgress.completed_at).where(
+                    LessonProgress.user_id == active_student_id,
+                    LessonProgress.lesson_id.in_(lesson_ids),
+                )
+            ).all()
+        }
+        if lesson_ids
+        else {}
+    )
     completed_count = len(completed_at_by_lesson)
     return ClassroomStudentCurriculumDetail(
         classroom_id=classroom.id,

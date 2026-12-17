@@ -1115,9 +1115,7 @@ def test_teacher_can_inspect_course_progress_only_for_active_students_in_owned_c
         )
         lessons = list_lessons(None)
         completed_lesson = lessons[0]
-        db.add(
-            LessonProgress(user_id=active_student.id, lesson_id=completed_lesson["id"])
-        )
+        db.add(LessonProgress(user_id=active_student.id, lesson_id=completed_lesson["id"]))
         db.commit()
 
         response = client.get(
