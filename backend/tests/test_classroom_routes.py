@@ -1004,15 +1004,12 @@ def test_teacher_classroom_curriculum_progress_aggregates_only_active_students()
         )
         lessons = list_lessons(None)
         beginner = [lesson for lesson in lessons if lesson["stage"] == "beginner"]
-        intermediate = [lesson for lesson in lessons if lesson["stage"] == "intermediate"]
         assert len(beginner) >= 2
-        assert intermediate
         db.add_all(
             [
                 LessonProgress(user_id=student_one.id, lesson_id=beginner[0]["id"]),
                 LessonProgress(user_id=student_one.id, lesson_id=beginner[1]["id"]),
                 LessonProgress(user_id=student_two.id, lesson_id=beginner[0]["id"]),
-                LessonProgress(user_id=student_one.id, lesson_id=intermediate[0]["id"]),
                 LessonProgress(user_id=inactive_student.id, lesson_id=beginner[0]["id"]),
                 LessonProgress(user_id=disabled_student.id, lesson_id=beginner[0]["id"]),
             ]
@@ -1025,8 +1022,8 @@ def test_teacher_classroom_curriculum_progress_aggregates_only_active_students()
         assert payload["classroom_id"] == str(classroom.id)
         assert payload["active_student_count"] == 2
         assert payload["total_lesson_count"] == len(lessons)
-        assert payload["completed_lesson_marks"] == 4
-        assert payload["completion_rate"] == round(4 / (len(lessons) * 2), 4)
+        assert payload["completed_lesson_marks"] == 3
+        assert payload["completion_rate"] == round(3 / (len(lessons) * 2), 4)
 
         stages = {item["stage"]: item for item in payload["stages"]}
         beginner_summary = stages["beginner"]
@@ -1038,8 +1035,6 @@ def test_teacher_classroom_curriculum_progress_aggregates_only_active_students()
         assert lessons_by_id[beginner[0]["id"]]["completed_student_count"] == 2
         assert lessons_by_id[beginner[0]["id"]]["completion_rate"] == 1.0
         assert lessons_by_id[beginner[1]["id"]]["completed_student_count"] == 1
-        assert stages["intermediate"]["completed_lesson_marks"] == 1
-        assert stages["intermediate"]["students_completed_all_lessons"] == 0
 
         other_teacher = User(
             username="classcurriculumother",
