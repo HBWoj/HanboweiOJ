@@ -531,3 +531,131 @@ def test_classroom_list_batches_active_member_counts():
         assert len(membership_count_queries) == 1
     finally:
         cleanup(engine, db)
+
+
+def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_code():
+    engine, db, teacher, client = setup_client("teacher", "classlearningteacher")
+    try:
+        student = User(
+            username="classlearningstudent",
+            display_name="学习学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        untouched = User(
+            username="classlearninguntouched",
+            display_name="未提交学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([student, untouched])
+        classroom = Classroom(teacher_id=teacher.id, name="学习分析班")
+        db.add(classroom)
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(classroom_id=classroom.id, student_id=student.id),
+                ClassroomMembership(classroom_id=classroom.id, student_id=untouched.id),
+            ]
+        )
+        problem = Problem(
+            slug="class-learning-problem",
+            title="班级学习分析题",
+            owner_id=teacher.id,
+            status="published",
+        )
+        db.add(problem)
+        db.flush()
+        version = ProblemVersion(
+            problem_id=problem.id,
+            version=1,
+            statement_md="题目内容",
+            input_format="输入",
+            output_format="输出",
+            constraints_text="数据范围",
+            status="published",
+            knowledge_point_ids=["beginner.cpp.constants_variables"],
+        )
+        db.add(version)
+        db.flush()
+        assignment = Assignment(
+            classroom_id=classroom.id,
+            created_by=teacher.id,
+            problem_version_id=version.id,
+            title="班级练习",
+            status="published",
+        )
+        db.add(assignment)
+        db.flush()
+
+        now = datetime.now(UTC)
+        statuses = ["wrong_answer", "wrong_answer", "accepted", "system_error", "queued"]
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status=verdict,
+                    score=100 if verdict == "accepted" else 0,
+                    created_at=now + timedelta(seconds=index),
+                )
+                for index, verdict in enumerate(statuses)
+            ]
+        )
+        db.commit()
+
+        statements = []
+
+        def capture_statement(_connection, _cursor, statement, _parameters, _context, _many):
+            if "FROM submissions" in statement.lower():
+                statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", capture_statement)
+        response = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning")
+        event.remove(engine, "before_cursor_execute", capture_statement)
+
+        assert response.status_code == 200
+        summaries = {item["student_id"]: item for item in response.json()}
+        progress = summaries[str(student.id)]
+        assert progress["total_submission_count"] == 5
+        assert progress["analyzed_submission_count"] == 3
+        assert progress["pending_submission_count"] == 1
+        assert progress["system_error_count"] == 1
+        assert progress["analysis_limit_reached"] is False
+        assert len(progress["knowledge_points"]) == 1
+        point = progress["knowledge_points"][0]
+        assert point["attempts"] == 3
+        assert point["accepted_attempts"] == 1
+        assert point["failed_attempts"] == 2
+        assert point["review_signal"] == "needs_review"
+        assert point["error_types"] == {"wrong_answer": 2}
+        assert len(progress["recent_failures"]) == 2
+        assert "source_code" not in progress
+        assert statements
+        assert all("source_code" not in statement.lower() for statement in statements)
+
+        untouched_progress = summaries[str(untouched.id)]
+        assert untouched_progress["total_submission_count"] == 0
+        assert untouched_progress["knowledge_points"] == []
+        assert untouched_progress["recent_failures"] == []
+
+        other_teacher = User(
+            username="classlearningother",
+            display_name="其他教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+        forbidden_teacher = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning")
+        assert forbidden_teacher.status_code == 404
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        forbidden_student = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning")
+        assert forbidden_student.status_code == 403
+    finally:
+        cleanup(engine, db)
