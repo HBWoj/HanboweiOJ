@@ -272,7 +272,7 @@ def _mistake_select():
             MistakeRecord.updated_at,
             Submission.status,
             Submission.score,
-            Submission.created_at,
+            Submission.created_at.label("submission_created_at"),
             Problem.slug,
             Problem.title,
             ProblemVersion.knowledge_point_ids,
@@ -317,12 +317,16 @@ def list_mistake_records(
         Literal["needs_review", "reviewing", "mastered", "dismissed"] | None,
         Query(),
     ] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[MistakeRecordResponse]:
     query = _mistake_select().where(MistakeRecord.user_id == actor.id)
     if review_status is not None:
         query = query.where(MistakeRecord.review_status == review_status)
     rows = db.execute(
-        query.order_by(MistakeRecord.updated_at.desc(), MistakeRecord.id.desc()).limit(200)
+        query.order_by(MistakeRecord.updated_at.desc(), MistakeRecord.id.desc())
+        .offset(offset)
+        .limit(limit)
     ).all()
     return [_mistake_response(row) for row in rows]
 
