@@ -295,3 +295,14 @@
 - 完整功能验证 HEAD `5ac7db59374e2b03abf6255e567190670be0622f`，CI run `50023003873`：frontend、backend、container-images 全部 completed/success；后端 `426 passed, 1 warning`，Ruff、Alembic、前端生产构建、容器 non-root 与 Compose health checks 全部通过。
 - 本次文档提交：API `e5ad60d66808e68a546be3e727614294128a4d1e`，路线图 `2870e387ad6dce1d042ea875663fa16434de1551`；交接文档本次提交之后的 CI 仍需单独确认。
 - 后续优先：教师班级课程进度的可视化和按章节汇总、错题到期复习队列、课程知识点与练习题完成情况关联；独立 C++17 Runner 和安全隔离仍是学生真实代码评测的阻塞项。
+
+
+## 2026-12-17 教师班级课程进度阶段汇总
+
+- 新增教师课程进度汇总接口：`GET /api/v1/teacher/classrooms/{classroom_id}/learning/curriculum`，仅班级所属教师或管理员可访问；其他教师返回 404，学生角色被拒绝。
+- 统计范围仅限当前 active membership 且账号 active 的班级学生，以及当前已发布课程目录。返回全班总体完成率、按课程阶段聚合的完成率、完成该阶段全部课程的学生数，以及每节课的完成人数/比例；不返回学生逐课明细或 source_code。
+- 空班级返回完整课程阶段结构与 0 值，不产生除零错误；课程完成标记只代表学习进度记录，不代表已掌握知识。
+- 教师班级学习分析页面新增课程体系完成情况区域，展示各阶段和单课进度，与原有逐学生课程完成统计互补。
+- 回归测试覆盖在班学生聚合、已退出成员和停用账号排除、阶段/单课完成率、空班级零值及跨教师访问隔离。未新增数据库迁移，复用既有 `lesson_progress` 记录。
+- 当前验证 HEAD：`a6599d083465695cf43997106458a5f3c71cb94e`；CI run `50034249196`，backend、frontend、container-images 全部 `completed / success`；后端 Ruff 检查/格式检查通过，`428 passed, 1 warning`，PostgreSQL Alembic 全量迁移验证通过，前端格式/类型检查与生产构建通过，镜像 non-root 与 Compose health checks 通过。
+- PR #24 仍保持 open/draft、`merged=false`；不得擅自合并。生产 Runner 服务端、服务端防重放存储、独立隔离执行环境和真实 C++17 端到端安全验收仍未完成。
