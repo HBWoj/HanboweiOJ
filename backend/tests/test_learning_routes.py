@@ -237,3 +237,110 @@ def test_learning_profile_caps_completed_verdict_analysis_at_500_rows():
         assert payload["knowledge_points"][0]["attempts"] == 500
     finally:
         cleanup(engine, db)
+
+
+def test_student_can_save_and_list_own_mistake_records_without_loading_source_code():
+    engine, db, student, client = setup_client()
+    try:
+        failed = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
+        statements = []
+
+        def capture_statement(_connection, _cursor, statement, _parameters, _context, _many):
+            if "FROM mistake_records" in statement and "JOIN submissions" in statement:
+                statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", capture_statement)
+        first = client.put(f"/api/v1/learning/mistakes/{failed.id}")
+        second = client.put(f"/api/v1/learning/mistakes/{failed.id}")
+        listed = client.get("/api/v1/learning/mistakes")
+        event.remove(engine, "before_cursor_execute", capture_statement)
+
+        assert first.status_code == 200
+        assert second.status_code == 200
+        assert first.json()["id"] == second.json()["id"]
+        assert first.json()["submission_id"] == str(failed.id)
+        assert first.json()["review_status"] == "needs_review"
+        assert first.json()["knowledge_points"] == ["常量与变量"]
+        assert listed.status_code == 200
+        assert len(listed.json()) == 1
+        assert listed.json()[0]["problem_slug"] == "learning-profile-problem"
+        assert statements
+        assert all("source_code" not in statement.lower() for statement in statements)
+    finally:
+        cleanup(engine, db)
+
+
+def test_mistake_archive_rejects_successful_system_and_foreign_submissions():
+    engine, db, student, client = setup_client()
+    try:
+        accepted = db.query(Submission).filter_by(user_id=student.id, status="accepted").one()
+        system_error = db.query(Submission).filter_by(user_id=student.id, status="system_error").one()
+        foreign = (
+            db.query(Submission)
+            .filter(Submission.user_id != student.id)
+            .one()
+        )
+
+        accepted_response = client.put(f"/api/v1/learning/mistakes/{accepted.id}")
+        system_response = client.put(f"/api/v1/learning/mistakes/{system_error.id}")
+        foreign_response = client.put(f"/api/v1/learning/mistakes/{foreign.id}")
+
+        assert accepted_response.status_code == 409
+        assert system_response.status_code == 409
+        assert foreign_response.status_code == 404
+    finally:
+        cleanup(engine, db)
+
+
+def test_student_can_update_mistake_review_status_note_and_schedule():
+    engine, db, student, client = setup_client()
+    try:
+        failed = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
+        saved = client.put(f"/api/v1/learning/mistakes/{failed.id}")
+        mistake_id = saved.json()["id"]
+        next_review_at = (datetime.now(UTC) + timedelta(days=2)).isoformat()
+
+        updated = client.patch(
+            f"/api/v1/learning/mistakes/{mistake_id}",
+            json={
+                "review_status": "mastered",
+                "note": "复习了边界条件，并独立完成了改正。",
+                "next_review_at": next_review_at,
+            },
+        )
+        assert updated.status_code == 200
+        payload = updated.json()
+        assert payload["review_status"] == "mastered"
+        assert payload["note"] == "复习了边界条件，并独立完成了改正。"
+        assert payload["next_review_at"] is not None
+        assert payload["last_reviewed_at"] is not None
+
+        empty_update = client.patch(f"/api/v1/learning/mistakes/{mistake_id}", json={})
+        assert empty_update.status_code == 422
+    finally:
+        cleanup(engine, db)
+
+
+def test_mistake_archive_update_and_delete_are_scoped_to_the_authenticated_student():
+    engine, db, student, client = setup_client()
+    try:
+        failed = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
+        saved = client.put(f"/api/v1/learning/mistakes/{failed.id}")
+        mistake_id = saved.json()["id"]
+        other_student = db.query(User).filter_by(username="otherlearning").one()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_student
+
+        forbidden_update = client.patch(
+            f"/api/v1/learning/mistakes/{mistake_id}",
+            json={"review_status": "dismissed"},
+        )
+        forbidden_delete = client.delete(f"/api/v1/learning/mistakes/{mistake_id}")
+        assert forbidden_update.status_code == 404
+        assert forbidden_delete.status_code == 404
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        deleted = client.delete(f"/api/v1/learning/mistakes/{mistake_id}")
+        assert deleted.status_code == 204
+        assert client.get("/api/v1/learning/mistakes").json() == []
+    finally:
+        cleanup(engine, db)
