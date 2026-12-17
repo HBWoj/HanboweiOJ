@@ -61,7 +61,7 @@ export default function SubmissionDetailPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [mistakeRecord, setMistakeRecord] = useState<MistakeRecord | null>(null);
-  const [mistakeLoading, setMistakeLoading] = useState(false);
+  const [mistakeChecked, setMistakeChecked] = useState(false);
   const [mistakeSaving, setMistakeSaving] = useState(false);
   const [mistakeError, setMistakeError] = useState("");
 
@@ -118,15 +118,12 @@ export default function SubmissionDetailPage() {
   const isMistakeEligible = submission
     ? ["wrong_answer", "time_limit_exceeded", "memory_limit_exceeded", "runtime_error", "compile_error"].includes(submission.status)
     : false;
+  const isMistakeSaved = mistakeRecord?.submission_id === submissionId;
+  const mistakeLoading = isMistakeEligible && !mistakeChecked;
 
   useEffect(() => {
-    if (!isMistakeEligible) {
-      setMistakeRecord(null);
-      setMistakeError("");
-      return;
-    }
+    if (!isMistakeEligible) return;
     let active = true;
-    setMistakeLoading(true);
     apiRequest<MistakeRecord[]>(
       `/api/v1/learning/mistakes?submission_id=${encodeURIComponent(submissionId)}&limit=1`,
     )
@@ -139,7 +136,7 @@ export default function SubmissionDetailPage() {
         }
       })
       .finally(() => {
-        if (active) setMistakeLoading(false);
+        if (active) setMistakeChecked(true);
       });
     return () => {
       active = false;
@@ -225,7 +222,7 @@ export default function SubmissionDetailPage() {
             {isMistakeEligible ? (
               <div className="mistakeArchiveAction">
                 {mistakeLoading ? <p className="smallNotice">正在检查错题归档…</p> : null}
-                {mistakeRecord ? (
+                {isMistakeSaved && mistakeRecord ? (
                   <p className="smallNotice" role="status">
                     已加入错题本 · {mistakeRecord.review_status === "mastered" ? "已掌握" : "待复习"}
                     <Link href="/learning">前往学习档案复习</Link>
