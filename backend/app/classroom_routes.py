@@ -99,6 +99,7 @@ class ClassroomKnowledgePointProgress(BaseModel):
     failure_rate: float
     review_signal: str
     error_types: dict[str, int]
+    evidence_submission_ids: list[UUID]
 
 
 class ClassroomRecentFailure(BaseModel):
@@ -633,9 +634,12 @@ def read_classroom_learning_summary(
                         "accepted_attempts": 0,
                         "failed_attempts": 0,
                         "error_types": Counter(),
+                        "evidence_submission_ids": [],
                     },
                 )
                 aggregate["attempts"] += 1
+                if len(aggregate["evidence_submission_ids"]) < 5:
+                    aggregate["evidence_submission_ids"].append(row.submission_id)
                 if row.status == "accepted":
                     aggregate["accepted_attempts"] += 1
                 else:
@@ -679,6 +683,7 @@ def read_classroom_learning_summary(
                     failure_rate=round(failure_rate, 4),
                     review_signal=review_signal,
                     error_types=dict(aggregate["error_types"]),
+                    evidence_submission_ids=aggregate["evidence_submission_ids"],
                 )
             )
         point_progress.sort(
