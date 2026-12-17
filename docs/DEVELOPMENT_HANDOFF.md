@@ -334,3 +334,13 @@
 - 摘要仍以服务端全量个人归档聚合为准，不通过前端当前加载的分页记录推算；请求失败时保留原统计并显示刷新错误。
 - 最新代码 HEAD：`afe77caeacf8837f977dfc594d21f6075345d4e2`；CI run `50038028085`：frontend、backend、container-images 全部 completed/success；后端 `430 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移、前端生产构建、容器 non-root 和 Compose health checks 全部通过。
 - PR #24 保持 open/draft、`merged=false`；不得擅自合并。
+
+
+## 2026-12-17 Runner 网关认证验证器检查点
+
+- 新增独立 Runner 网关请求验签原语：校验专用身份格式、至少 32 字节共享密钥、HTTP 方法、原始请求目标、请求体大小、时间戳窗口、128-bit nonce 和 HMAC-SHA256 签名。
+- 验签覆盖方法、完整 path/query、timestamp、nonce 和原始 body；验签成功后通过 Redis `SET NX EX` 原子领取 nonce。Redis 不可用时 fail closed；重复 nonce 被拒绝。
+- 新增客户端/服务端签名格式互操作回归测试，验证 HTTPRunner 生成的认证头可由服务端验证器接受，并覆盖篡改请求、过期时间戳、无效 nonce、请求体上限和 replay-store 故障。
+- 最新提交 `827fa26bd607307661e044308297db27d496db5a`，CI run `50039573860`：backend、frontend、container-images 三个 Job 全部 success；Ruff 检查/格式检查通过，后端 `451 passed, 1 warning`，PostgreSQL Alembic 迁移、前端依赖审计/格式/类型/生产构建、容器 non-root 与 Compose health checks 均通过。
+- 当前实现仍是可复用的认证验证原语，不是已部署的 Runner HTTP 服务端；生产服务端路由、凭据配置与轮换、持久化 replay store 运维、独立沙箱监督器、隔离主机对抗测试和真实 C++17 端到端验收仍未完成。不得据此开放学生代码执行。
+- PR #24 继续保持 open/draft、未合并；未经用户明确授权不得合并。
