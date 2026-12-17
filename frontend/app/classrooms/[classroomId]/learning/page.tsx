@@ -36,6 +36,17 @@ type RecentFailure = {
   knowledge_points: string[];
 };
 
+type DailyLearningTrend = {
+  day: string;
+  total_submissions: number;
+  completed_submissions: number;
+  accepted_submissions: number;
+  failed_submissions: number;
+  pending_submissions: number;
+  system_errors: number;
+  active_students: number;
+};
+
 type StudentLearningSummary = {
   student_id: string;
   username: string;
@@ -70,6 +81,8 @@ export default function ClassroomLearningPage() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [classroom, setClassroom] = useState<Classroom | null>(null);
   const [students, setStudents] = useState<StudentLearningSummary[]>([]);
+  const [trend, setTrend] = useState<DailyLearningTrend[]>([]);
+  const [trendDays, setTrendDays] = useState<7 | 30 | 90>(30);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [studentQuery, setStudentQuery] = useState("");
@@ -93,17 +106,21 @@ export default function ClassroomLearningPage() {
     let active = true;
     async function load() {
       try {
-        const [current, classrooms, summaries] = await Promise.all([
+        const [current, classrooms, summaries, dailyTrend] = await Promise.all([
           apiRequest<CurrentUser>("/api/v1/auth/me"),
           apiRequest<Classroom[]>("/api/v1/classrooms"),
           apiRequest<StudentLearningSummary[]>(
             `/api/v1/teacher/classrooms/${encodeURIComponent(classroomId)}/learning`,
+          ),
+          apiRequest<DailyLearningTrend[]>(
+            `/api/v1/teacher/classrooms/${encodeURIComponent(classroomId)}/learning/trend?days=${trendDays}`,
           ),
         ]);
         if (!active) return;
         setUser(current);
         setClassroom(classrooms.find((item) => item.id === classroomId) ?? null);
         setStudents(summaries);
+        setTrend(dailyTrend);
       } catch (caught) {
         if (!active) return;
         if (caught instanceof Error && caught.message.includes("登录状态")) {
@@ -119,7 +136,7 @@ export default function ClassroomLearningPage() {
     return () => {
       active = false;
     };
-  }, [classroomId, router]);
+  }, [classroomId, router, trendDays]);
 
   return (
     <main className="dashboardShell">
@@ -150,6 +167,39 @@ export default function ClassroomLearningPage() {
             <p className="cardDescription">
               系统异常和待评测记录单独统计，不参与知识点掌握信号。每位学生最多分析最近 500 条已完成评测记录。
             </p>
+          </section>
+
+          <section className="dashboardCard">
+            <div className="classroomHeading">
+              <div>
+                <h2>班级学习趋势</h2>
+                <p>按 UTC 日期统计本班当前有效学生的作业提交，空白日期也会保留。</p>
+              </div>
+              <label>
+                统计周期
+                <select
+                  value={trendDays}
+                  onChange={(event) => setTrendDays(Number(event.target.value) as 7 | 30 | 90)}
+                >
+                  <option value={7}>最近 7 天</option>
+                  <option value={30}>最近 30 天</option>
+                  <option value={90}>最近 90 天</option>
+                </select>
+              </label>
+            </div>
+            <div className="contestSetupList">
+              {trend.map((item) => (
+                <div className="classroomHeading" key={item.day}>
+                  <strong>{item.day}</strong>
+                  <span>
+                    提交 {item.total_submissions} · 已完成 {item.completed_submissions} ·
+                    通过 {item.accepted_submissions} · 失败 {item.failed_submissions} ·
+                    待评测 {item.pending_submissions} · 系统异常 {item.system_errors} ·
+                    学生 {item.active_students} 人
+                  </span>
+                </div>
+              ))}
+            </div>
           </section>
 
           <section className="classroomList">
