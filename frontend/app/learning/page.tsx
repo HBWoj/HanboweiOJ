@@ -117,7 +117,7 @@ export default function LearningProfilePage() {
             <article className="dashboardCard">
               <p className="eyebrow">ANALYZED</p>
               <h2>{profile.analyzed_submission_count}</h2>
-              <p className="cardDescription">已完成并纳入知识点分析</p>
+              <p className="cardDescription">已完成评测（分析窗口内）</p>
             </article>
             <article className="dashboardCard">
               <p className="eyebrow">PENDING</p>
