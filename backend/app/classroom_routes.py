@@ -775,9 +775,7 @@ def read_classroom_learning_trend(
             func.sum(
                 case((Submission.status.in_(set(terminal_statuses) - {"accepted"}), 1), else_=0)
             ).label("failed"),
-            func.sum(case((Submission.status.in_(pending_statuses), 1), else_=0)).label(
-                "pending"
-            ),
+            func.sum(case((Submission.status.in_(pending_statuses), 1), else_=0)).label("pending"),
             func.sum(case((Submission.status == "system_error", 1), else_=0)).label(
                 "system_errors"
             ),
@@ -793,8 +791,7 @@ def read_classroom_learning_trend(
         .order_by(day_expression)
     ).all()
     by_day = {
-        row.day.isoformat() if hasattr(row.day, "isoformat") else str(row.day): row
-        for row in rows
+        row.day.isoformat() if hasattr(row.day, "isoformat") else str(row.day): row for row in rows
     }
     result: list[ClassroomDailyLearningProgress] = []
     for offset in range(days):
