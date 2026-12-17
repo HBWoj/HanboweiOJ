@@ -226,3 +226,30 @@ def test_verifier_accepts_the_exact_headers_generated_by_http_runner(monkeypatch
         verify(headers, store)
     finally:
         runner.close()
+
+
+
+@pytest.mark.parametrize("path", ["/v1/jobs/has space", "/v1/jobs/with\\backslash", "/v1/jobs/with\ttab", "/v1/jobs/é"])
+def test_request_target_rejects_ambiguous_or_non_ascii_characters(path):
+    store = MemoryNonceStore()
+
+    with pytest.raises(RunnerAuthenticationError, match="request target"):
+        verify(signed_headers(path=path), store, path=path)
+
+    assert store.calls == []
+
+
+def test_duplicate_case_insensitive_authentication_headers_are_rejected():
+    headers = signed_headers()
+    headers["x-runner-timestamp"] = headers["X-Runner-Timestamp"]
+
+    with pytest.raises(RunnerAuthenticationError, match="duplicates"):
+        verify(headers, MemoryNonceStore())
+
+
+def test_non_string_authentication_header_is_rejected():
+    headers = signed_headers()
+    headers["X-Runner-Timestamp"] = 123
+
+    with pytest.raises(RunnerAuthenticationError, match="headers are invalid"):
+        verify(headers, MemoryNonceStore())
