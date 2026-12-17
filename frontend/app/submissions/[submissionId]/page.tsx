@@ -4,7 +4,14 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { apiRequest } from "../../../lib/api";
+import { apiRequest, getCsrfToken } from "../../../lib/api";
+
+type MistakeRecord = {
+  id: string;
+  submission_id: string;
+  review_status: "needs_review" | "reviewing" | "mastered" | "dismissed";
+  note: string;
+};
 
 type SubmissionDetail = {
   id: string;
@@ -53,6 +60,10 @@ export default function SubmissionDetailPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [mistakeRecord, setMistakeRecord] = useState<MistakeRecord | null>(null);
+  const [mistakeLoading, setMistakeLoading] = useState(false);
+  const [mistakeSaving, setMistakeSaving] = useState(false);
+  const [mistakeError, setMistakeError] = useState("");
 
   const loadSubmission = useCallback(async () => {
     setError("");
@@ -103,6 +114,58 @@ export default function SubmissionDetailPage() {
   const isPending = submission
     ? ["queued", "compiling", "judging"].includes(submission.status)
     : false;
+
+  const isMistakeEligible = submission
+    ? ["wrong_answer", "time_limit_exceeded", "memory_limit_exceeded", "runtime_error", "compile_error"].includes(submission.status)
+    : false;
+
+  useEffect(() => {
+    if (!isMistakeEligible) {
+      setMistakeRecord(null);
+      setMistakeError("");
+      return;
+    }
+    let active = true;
+    setMistakeLoading(true);
+    apiRequest<MistakeRecord[]>(
+      `/api/v1/learning/mistakes?submission_id=${encodeURIComponent(submissionId)}&limit=1`,
+    )
+      .then((records) => {
+        if (active) setMistakeRecord(records[0] ?? null);
+      })
+      .catch((caught) => {
+        if (active) {
+          setMistakeError(caught instanceof Error ? caught.message : "错题归档状态暂时无法加载。");
+        }
+      })
+      .finally(() => {
+        if (active) setMistakeLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isMistakeEligible, submissionId]);
+
+  async function saveMistake() {
+    setMistakeSaving(true);
+    setMistakeError("");
+    try {
+      const csrfToken = await getCsrfToken();
+      const result = await apiRequest<MistakeRecord>(
+        `/api/v1/learning/mistakes/${encodeURIComponent(submissionId)}`,
+        {
+          method: "PUT",
+          headers: { "X-CSRF-Token": csrfToken },
+        },
+      );
+      setMistakeRecord(result);
+    } catch (caught) {
+      setMistakeError(caught instanceof Error ? caught.message : "加入错题本失败，请稍后重试。");
+    } finally {
+      setMistakeSaving(false);
+    }
+  }
+
 
   // Pending submissions refresh automatically so students do not need to poll manually.
   // The interval is intentionally modest because a deployment may keep jobs queued
@@ -159,6 +222,27 @@ export default function SubmissionDetailPage() {
             <button className="secondaryButton" type="button" onClick={refresh} disabled={refreshing}>
               {refreshing ? "正在刷新…" : "刷新评测状态"}
             </button>
+            {isMistakeEligible ? (
+              <div className="mistakeArchiveAction">
+                {mistakeLoading ? <p className="smallNotice">正在检查错题归档…</p> : null}
+                {mistakeRecord ? (
+                  <p className="smallNotice" role="status">
+                    已加入错题本 · {mistakeRecord.review_status === "mastered" ? "已掌握" : "待复习"}
+                    <Link href="/learning">前往学习档案复习</Link>
+                  </p>
+                ) : (
+                  <button
+                    className="secondaryButton"
+                    type="button"
+                    onClick={saveMistake}
+                    disabled={mistakeSaving || mistakeLoading}
+                  >
+                    {mistakeSaving ? "正在加入…" : "加入错题本"}
+                  </button>
+                )}
+                {mistakeError ? <p className="formError" role="alert">{mistakeError}</p> : null}
+              </div>
+            ) : null}
           </section>
 
           <section className="dashboardCard">
