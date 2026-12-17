@@ -270,3 +270,16 @@
 - 上述提交已推送到 `feat/mvp-integration`；最终 CI 结果尚未从 GitHub Actions 确认，不能标记为通过。待 CI 完成后更新本节并记录准确 HEAD 与 run。
 - PR #24 仍必须保持 open/draft、`merged=false`；不得擅自合并。
 - 生产 Runner 服务端、服务端 timestamp/nonce 防重放、独立隔离执行环境、真实 C++17 端到端和安全对抗验收仍是学生正式使用前的强制门槛；API/Worker 不得在本机执行学生代码。
+
+
+## 2026-12-17 学生课程学习进度交接
+
+- 新增 `lesson_progress` 持久化模型和 Alembic 迁移 `0012_lesson_progress`；唯一约束为 `(user_id, lesson_id)`，课程 ID 长度受数据库约束，完成时间由数据库生成。
+- API：`GET /api/v1/lessons/me/progress` 只返回当前用户记录；`PUT /api/v1/lessons/{lesson_id}/progress` 只接受已发布课程目录中的 lesson ID，重复调用幂等；`DELETE /api/v1/lessons/{lesson_id}/progress` 只删除当前用户自己的完成标记，重复删除幂等。
+- 学生课程详情页新增“标记本课已完成/撤销完成标记”；课程列表显示已完成状态和“复习本课”入口。课程内容读取仍只读，状态写入遵守既有 CSRF/Origin 保护。
+- 新增测试覆盖：初始空列表、完成写入、重复写入不重复、进度列表、撤销和重复撤销、未知 lesson 404、跨用户读取/删除隔离。
+- 主要代码提交：模型 `6710f49ca63a761de5014a12a7f8319dd393cf52`；迁移 `d3cb066b318fd1c7abe2343348089edc27a6a76d`；API `7225b473523a6c915496026ee2faaa1cb03d7554`；路由路径修正 `7f330f08debdea1720acf048ac4e69ba034a0ca6`；测试 `d108f11716f298aaf0891372b207c3dabe2796a3`；详情页 `ee825747e77b3929267b684ed29f6bf4510ec1a6`；课程列表 `743cfbc97f07963c4e109ceeff823780ea03703f`；格式修正 `79015ca6992a889c5c42a85b470d2f09738389ae`、`803234af75c41407665389f0e18b025785afc1bf`。
+- 功能代码验证 HEAD `803234af75c41407665389f0e18b025785afc1bf`，CI run `50021709937`：frontend、backend、container-images 全部 completed/success；后端 `426 passed, 1 warning`，Ruff、Alembic 迁移、前端生产构建、容器 non-root 与 Compose health checks 全部通过。
+- API 文档提交 `28bc5aed8688557d15a7803383632b7dd5df489f`，路线图提交 `0f8ddfb7b32ab1ea5f208c41e34cc38b0244f243`；这两个文档提交之后的 CI 仍需单独确认，不得直接沿用功能代码 HEAD 的验证结论。
+- 下一阶段：把课程完成记录纳入学生学习档案总览；增加教师按班级/学生查看课程完成率的授权汇总；继续建设阶段报告、复习任务和知识点掌握证据链。
+- PR #24 继续保持 open/draft、`merged=false`，不得擅自合并。正式学生代码执行仍必须等待生产 Runner、服务端防重放、独立隔离执行环境、真实 C++17 端到端及安全对抗验收。
