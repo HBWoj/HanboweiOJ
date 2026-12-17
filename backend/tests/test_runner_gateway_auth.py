@@ -1,8 +1,10 @@
 import hashlib
 import hmac
 
+import httpx
 import pytest
 
+from app.runner_client import HTTPRunner
 from app.runner_gateway_auth import (
     RedisNonceStore,
     RunnerAuthenticationError,
@@ -204,3 +206,23 @@ def test_invalid_identity_and_clock_skew_settings_are_rejected():
         verify(signed_headers(), store, identity="worker with spaces")
     with pytest.raises(ValueError, match="clock-skew"):
         verify(signed_headers(), store, allowed_clock_skew_seconds=True)
+
+
+def test_verifier_accepts_the_exact_headers_generated_by_http_runner(monkeypatch):
+    monkeypatch.setattr("app.runner_client.time.time", lambda: NOW)
+    monkeypatch.setattr(
+        "app.runner_client.secrets.token_hex",
+        lambda _length: "abcdef0123456789abcdef0123456789",
+    )
+    client = httpx.Client(base_url="https://runner.example.test")
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        SECRET,
+        client=client,
+    )
+    store = MemoryNonceStore()
+    try:
+        headers = runner._headers(METHOD, PATH, BODY)
+        verify(headers, store)
+    finally:
+        runner.close()
