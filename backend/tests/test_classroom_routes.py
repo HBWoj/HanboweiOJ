@@ -772,6 +772,16 @@ def test_teacher_classroom_learning_summary_uses_latest_500_terminal_submissions
         assert point["error_types"] == {}
         assert len(point["evidence_submission_ids"]) == 5
         assert len(set(point["evidence_submission_ids"])) == 5
+        expected_evidence_ids = [
+            str(item)
+            for item in db.scalars(
+                select(Submission.id)
+                .where(Submission.user_id == student.id)
+                .order_by(Submission.created_at.desc(), Submission.id.desc())
+                .limit(5)
+            )
+        ]
+        assert point["evidence_submission_ids"] == expected_evidence_ids
         assert progress["recent_failures"] == []
     finally:
         cleanup(engine, db)
