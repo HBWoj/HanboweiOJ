@@ -913,9 +913,7 @@ def test_teacher_classroom_learning_trend_is_bounded_and_scoped():
         )
         db.commit()
 
-        response = client.get(
-            f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend?days=7"
-        )
+        response = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend?days=7")
 
         assert response.status_code == 200
         trend = response.json()
@@ -944,15 +942,11 @@ def test_teacher_classroom_learning_trend_is_bounded_and_scoped():
         db.add(other_teacher)
         db.commit()
         app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
-        forbidden_teacher = client.get(
-            f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend"
-        )
+        forbidden_teacher = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend")
         assert forbidden_teacher.status_code == 404
 
         app.dependency_overrides[get_authenticated_user] = lambda: student
-        forbidden_student = client.get(
-            f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend"
-        )
+        forbidden_student = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning/trend")
         assert forbidden_student.status_code == 403
     finally:
         cleanup(engine, db)
