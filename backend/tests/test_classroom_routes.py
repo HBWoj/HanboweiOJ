@@ -1019,9 +1019,7 @@ def test_teacher_classroom_curriculum_progress_aggregates_only_active_students()
         )
         db.commit()
 
-        response = client.get(
-            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum"
-        )
+        response = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum")
         assert response.status_code == 200
         payload = response.json()
         assert payload["classroom_id"] == str(classroom.id)
@@ -1052,9 +1050,7 @@ def test_teacher_classroom_curriculum_progress_aggregates_only_active_students()
         db.add(other_teacher)
         db.commit()
         app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
-        forbidden = client.get(
-            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum"
-        )
+        forbidden = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum")
         assert forbidden.status_code == 404
     finally:
         cleanup(engine, db)
@@ -1067,9 +1063,7 @@ def test_teacher_classroom_curriculum_progress_returns_zeroes_for_empty_class():
         db.add(classroom)
         db.commit()
 
-        response = client.get(
-            f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum"
-        )
+        response = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum")
         assert response.status_code == 200
         payload = response.json()
         assert payload["active_student_count"] == 0
