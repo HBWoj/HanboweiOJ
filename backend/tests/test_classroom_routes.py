@@ -671,3 +671,90 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
         assert forbidden_student.status_code == 403
     finally:
         cleanup(engine, db)
+
+def test_teacher_classroom_learning_summary_uses_latest_500_terminal_submissions():
+    engine, db, teacher, client = setup_client("teacher", "classlearningwindowteacher")
+    try:
+        student = User(
+            username="classlearningwindowstudent",
+            display_name="窗口学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        classroom = Classroom(teacher_id=teacher.id, name="分析窗口班")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        problem = Problem(
+            slug="class-learning-window-problem",
+            title="分析窗口题",
+            owner_id=teacher.id,
+            status="published",
+        )
+        db.add(problem)
+        db.flush()
+        version = ProblemVersion(
+            problem_id=problem.id,
+            version=1,
+            statement_md="题目内容",
+            input_format="输入",
+            output_format="输出",
+            constraints_text="数据范围",
+            status="published",
+            knowledge_point_ids=["beginner.cpp.constants_variables"],
+        )
+        db.add(version)
+        db.flush()
+        assignment = Assignment(
+            classroom_id=classroom.id,
+            created_by=teacher.id,
+            problem_version_id=version.id,
+            title="窗口练习",
+            status="published",
+        )
+        db.add(assignment)
+        db.flush()
+
+        now = datetime.now(UTC)
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    assignment_id=assignment.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="wrong_answer" if index == 0 else "accepted",
+                    score=0 if index == 0 else 100,
+                    created_at=now + timedelta(microseconds=index),
+                )
+                for index in range(501)
+            ]
+        )
+        db.commit()
+
+        response = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/learning")
+
+        assert response.status_code == 200
+        progress = response.json()[0]
+        assert progress["student_id"] == str(student.id)
+        assert progress["total_submission_count"] == 501
+        assert progress["analyzed_submission_count"] == 500
+        assert progress["analysis_limit_reached"] is True
+        assert progress["knowledge_points"] == [
+            {
+                "id": "beginner.cpp.constants_variables",
+                "title": "常量与变量",
+                "attempts": 500,
+                "accepted_attempts": 500,
+                "failed_attempts": 0,
+                "failure_rate": 0.0,
+                "review_signal": "steady",
+                "error_types": {},
+            }
+        ]
+        assert progress["recent_failures"] == []
+    finally:
+        cleanup(engine, db)
+
