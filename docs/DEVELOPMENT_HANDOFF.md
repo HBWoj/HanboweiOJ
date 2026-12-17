@@ -231,3 +231,13 @@
 - 筛选只影响当前页面展示，不改变服务端授权、分析口径或原始统计；显示筛选后人数与班级总人数。
 - 前端代码提交 `412bc9e6dccbb808f3b3b6fcc2d9160c060c95ad`，后续边界修正提交 `0b6439835c3dcf7aff0a57e3f3ae82db31fb40e5`，样式提交 `28dce40f006708687071b4239041b31ca9dda272`。最终 CI run `50014415766` 对应最新代码提交：frontend、backend、container-images 全部 `completed / success`；后端 `423 passed, 1 warning`，前端格式/类型检查和生产构建成功，容器 non-root 与 Compose health checks 成功。
 - PR #24 仍保持 open/draft、`merged=false`，不得擅自合并。
+
+## 2026-12-17 最新交接校准（教师学习分析筛选与成员边界）
+
+- 当前集成分支：`feat/mvp-integration`；PR #24：open/draft、`merged=false`，明确不得擅自合并。
+- 当前分支 HEAD：`986b893898b9b95e80a0ba020190608650d8fae7`。最新 CI run `50014909679` 对应此 HEAD，frontend、backend、container-images 三个 Job 全部 completed/success；后端 Ruff 检查通过，`423 passed, 1 warning`，Alembic 迁移、前端生产构建、镜像 non-root 与 Compose health checks 均通过。
+- 教师班级学习分析现在排除已退出班级成员和已停用账号；教师页面支持按学生姓名/用户名搜索，并按知识点信号筛选。数据不足筛选同时包含没有任何有效知识点记录的学生。
+- 500 条分析窗口边界回归仍有效：仅最近 500 条学生可见终态评测参与知识点分析，待评测和 system_error 不挤占窗口，完整提交数仍单独统计。
+- 当前学习分析仍是证据摘要，不是学生能力结论；教师阶段报告、长期趋势、赛后复盘和可追溯教学建议仍待开发。
+- 正式学生代码评测的强制阻塞项没有变化：生产 Runner 服务端、服务端 timestamp/nonce 防重放、独立隔离执行环境、真实 C++17 端到端和安全对抗验收均未完成。API/Worker 不得本机执行学生代码；不得把队列入队描述成代码已评测。
+- 本交接记录已同步至上述 HEAD；后续提交必须以对应 SHA 的 CI 结果为准，不沿用旧 SHA 的验证结论。
