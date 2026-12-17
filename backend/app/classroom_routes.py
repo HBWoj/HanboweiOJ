@@ -724,6 +724,7 @@ def read_classroom_learning_summary(
         )
     return summaries
 
+
 @router.get(
     "/api/v1/teacher/classrooms/{classroom_id}/learning/trend",
     response_model=list[ClassroomDailyLearningProgress],
