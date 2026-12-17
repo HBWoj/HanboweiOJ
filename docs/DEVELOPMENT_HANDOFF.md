@@ -145,3 +145,14 @@
 - 对应 CI run `49954980288`：frontend、backend、container-images 全部 `completed / success`。本次运行覆盖前述代码变更及 handoff/roadmap 文档更新；后端测试、Ruff、迁移验证、前端生产构建、镜像非 root 检查和 Compose 健康检查均通过。
 - 最新代码功能验证基线仍为 `75205104b705efd8fbd631bed0b11b388e5a0172` / CI run `49954609787`：414 项后端测试通过（4 条非阻断警告）。
 - PR #24 仍为 open/draft、`merged=false`。不合并，除非用户明确授权。
+
+
+## 2026-12-17 比赛结束时间边界检查点
+
+- 修正比赛排行榜统计时间窗：提交必须满足 `starts_at <= created_at < ends_at`；恰好发生在 `ends_at` 的提交不计入比赛成绩，与提交 API 的结束时刻拒绝规则保持一致。
+- 增加排行榜回归测试，验证结束时刻提交不会增加总分或逐题提交次数。
+- 代码提交：`a0f83665d89bf27d44ca8bb20bb1a96f0027b606`。
+- 对应 CI run `49963306219`：frontend、backend、container-images 全部 `completed / success`；后端 Ruff 检查通过，`415 passed`（4 条非阻断 warning），PostgreSQL Alembic 全量迁移通过；前端依赖审计、格式/类型检查与生产构建通过；应用镜像非 root 检查及 Compose stack 健康检查通过。
+- 该修复仅收紧比赛成绩统计边界，不改变比赛结束前的有效提交规则。
+- PR #24 继续保持 open/draft、`merged=false`，不得擅自合并。
+- 生产 Runner 服务端、服务端防重放存储、独立隔离执行环境和真实 C++17 端到端安全验收仍未完成。
