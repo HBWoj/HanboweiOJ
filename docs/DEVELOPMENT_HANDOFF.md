@@ -173,3 +173,15 @@
 - 最新代码提交：`040384dddb3f1bc262a761a15186df8e5d321dee`；CI run `49964650838`，frontend、backend、container-images 全部 `completed / success`。后端 Ruff check/format 通过，`415 passed`，剩余 1 条上游 Starlette/httpx TestClient 弃用警告；PostgreSQL Alembic 迁移通过。前端审计/类型/生产构建、容器 non-root 检查与 Compose health checks 全部通过。
 - 该改动不改变对外 API 的 422 响应语义。
 - PR #24 仍保持 open/draft、`merged=false`，不得擅自合并。
+
+
+## 2026-12-17 学生错题归档与复习闭环检查点
+
+- 新增 `mistake_records` 数据模型和 Alembic revision `0011_mistake_records`：按学生隔离记录，submission 唯一约束保证重复加入幂等；状态限定为 `needs_review / reviewing / mastered / dismissed`；支持 2000 字以内复盘笔记、下次复习时间和最近复习时间。
+- 学生 API：`GET /api/v1/learning/mistakes`（支持状态、submission 过滤与分页）、`PUT /api/v1/learning/mistakes/{submission_id}`（幂等加入本人失败提交）、`PATCH /api/v1/learning/mistakes/{mistake_id}`（更新状态/笔记/复习时间）、`DELETE`（移除本人归档）。拒绝成功提交、系统错误和其他学生的提交；所有查询按 actor 所有权过滤。
+- 错题列表查询只选取必要列，不 hydrate `Submission.source_code`；响应只含题目摘要、公开 verdict、知识点和复习元数据，不包含隐藏测试输入/输出。
+- 学生提交详情增加“加入错题本”入口；学习档案增加错题归档工作区，支持查看原提交、编辑复盘笔记、安排下次复习、标记已掌握/重新待复习和移出归档。所有写操作继续使用 CSRF token。
+- 关键代码提交：模型 `6747d3d457df445e3331d46167b70e711596b606`、迁移 `ffb25e7b7f2a11a41532f317b9620c0f5a6ffc5a`、API `dcb54fe37cc1c70a6e1468eebd66a2c05171a3ec`、回归测试 `3c4a4f636ab87906bd97000c0ba32024c7d54884`、筛选与前端整合后的最新提交 `064909cdbba6bd2a26eea6c1c4537c7c72b20598`（学习档案页面提交 `d77de243d06068f7775c7658e2b13977b6f5d681`）。
+- 最新完整 CI run `49966739042`：frontend、backend、container-images 全部 `completed / success`；后端 Ruff 通过，`419 passed`（1 条非阻断上游警告），PostgreSQL Alembic 全量迁移成功；前端审计、lint/typecheck/生产构建成功；容器 non-root 检查与 Compose health checks 成功。
+- 仍未完成：基于多次提交的更细粒度错误原因分类、可证据追溯的薄弱知识点复习任务、阶段报告和教师班级分析。错题归档只保存学生明确选择的失败提交，不自动把少量错误推断成能力缺陷。
+- PR #24 仍保持 open/draft、`merged=false`；不得擅自合并。生产 Runner、服务端防重放、独立隔离执行和真实 C++17 端到端安全验收仍未完成。
