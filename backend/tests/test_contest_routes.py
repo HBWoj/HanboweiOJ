@@ -812,6 +812,66 @@ def test_oi_leaderboard_includes_best_partial_score_per_problem():
         cleanup(engine, db)
 
 
+def test_leaderboard_excludes_submission_at_contest_end_boundary():
+    engine, db, teacher, client = setup_client("teacher", "endboundaryteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        now = datetime.now(UTC)
+        contest = Contest(
+            created_by=teacher.id,
+            title="结束边界测试",
+            mode="oi",
+            status="running",
+            starts_at=now - timedelta(minutes=10),
+            ends_at=now + timedelta(minutes=10),
+            penalty_minutes=20,
+            freeze_minutes=0,
+            is_public=True,
+        )
+        db.add(contest)
+        db.flush()
+        db.add(
+            ContestProblem(
+                contest_id=contest.id,
+                problem_version_id=version.id,
+                display_order=1,
+                label="A",
+                max_score=100,
+                partial_score_enabled=True,
+            )
+        )
+        student = User(
+            username="endboundarystudent",
+            display_name="结束边界学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        db.add(ContestParticipant(contest_id=contest.id, user_id=student.id))
+        db.add(
+            Submission(
+                user_id=student.id,
+                problem_version_id=version.id,
+                contest_id=contest.id,
+                language="cpp17",
+                source_code="int main() { return 0; }",
+                status="accepted",
+                score=100,
+                created_at=contest.ends_at,
+            )
+        )
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+
+        response = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
+        assert response.status_code == 200
+        assert response.json()[0]["total_score"] == 0
+        assert response.json()[0]["problem_scores"][0]["attempts"] == 0
+    finally:
+        cleanup(engine, db)
+
+
 def test_disqualified_contestant_is_excluded_from_leaderboard():
     engine, db, teacher, client = setup_client("teacher", "disqualifiedscoreteacher")
     try:
