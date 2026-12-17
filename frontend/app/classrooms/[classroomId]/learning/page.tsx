@@ -71,6 +71,21 @@ export default function ClassroomLearningPage() {
   const [students, setStudents] = useState<StudentLearningSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [studentQuery, setStudentQuery] = useState("");
+  const [signalFilter, setSignalFilter] = useState<
+    "all" | "needs_review" | "insufficient_data" | "steady"
+  >("all");
+  const normalizedStudentQuery = studentQuery.trim().toLocaleLowerCase("zh-CN");
+  const visibleStudents = students.filter((student) => {
+    const matchesQuery =
+      !normalizedStudentQuery ||
+      student.display_name.toLocaleLowerCase("zh-CN").includes(normalizedStudentQuery) ||
+      student.username.toLocaleLowerCase("zh-CN").includes(normalizedStudentQuery);
+    const matchesSignal =
+      signalFilter === "all" ||
+      student.knowledge_points.some((point) => point.review_signal === signalFilter);
+    return matchesQuery && matchesSignal;
+  });
 
   useEffect(() => {
     let active = true;
@@ -136,8 +151,42 @@ export default function ClassroomLearningPage() {
           </section>
 
           <section className="classroomList">
-            <h2>学生学习情况</h2>
-            {students.length ? students.map((student) => (
+            <div className="classroomHeading">
+              <h2>学生学习情况</h2>
+              <span className="status">{visibleStudents.length} / {students.length} 名学生</span>
+            </div>
+            <div className="learningFilters">
+              <label>
+                搜索学生
+                <input
+                  type="search"
+                  value={studentQuery}
+                  onChange={(event) => setStudentQuery(event.target.value)}
+                  placeholder="输入姓名或用户名"
+                />
+              </label>
+              <label>
+                知识点信号
+                <select
+                  value={signalFilter}
+                  onChange={(event) =>
+                    setSignalFilter(
+                      event.target.value as
+                        | "all"
+                        | "needs_review"
+                        | "insufficient_data"
+                        | "steady",
+                    )
+                  }
+                >
+                  <option value="all">全部学生</option>
+                  <option value="needs_review">有待复习知识点</option>
+                  <option value="insufficient_data">数据不足</option>
+                  <option value="steady">近期表现稳定</option>
+                </select>
+              </label>
+            </div>
+            {visibleStudents.length ? visibleStudents.map((student) => (
               <article className="dashboardCard classroomCard" key={student.student_id}>
                 <div className="classroomHeading">
                   <div>
@@ -218,7 +267,11 @@ export default function ClassroomLearningPage() {
                 </div>
               </article>
             )) : (
-              <p className="emptyState">班级目前没有在班学生，或尚未产生作业提交记录。</p>
+              <p className="emptyState">
+                {students.length
+                  ? "没有符合当前搜索和筛选条件的学生。"
+                  : "班级目前没有在班学生，或尚未产生作业提交记录。"}
+              </p>
             )}
           </section>
         </>
