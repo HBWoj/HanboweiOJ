@@ -274,12 +274,10 @@ def test_mistake_archive_rejects_successful_system_and_foreign_submissions():
     engine, db, student, client = setup_client()
     try:
         accepted = db.query(Submission).filter_by(user_id=student.id, status="accepted").one()
-        system_error = db.query(Submission).filter_by(user_id=student.id, status="system_error").one()
-        foreign = (
-            db.query(Submission)
-            .filter(Submission.user_id != student.id)
-            .one()
+        system_error = (
+            db.query(Submission).filter_by(user_id=student.id, status="system_error").one()
         )
+        foreign = db.query(Submission).filter(Submission.user_id != student.id).one()
 
         accepted_response = client.put(f"/api/v1/learning/mistakes/{accepted.id}")
         system_response = client.put(f"/api/v1/learning/mistakes/{system_error.id}")
