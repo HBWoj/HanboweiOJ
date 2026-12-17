@@ -326,3 +326,11 @@
 - 回归测试覆盖各状态数量、到期/逾期/未安排口径、跨学生数据隔离及教师角色拒绝访问。
 - 最新代码验证 HEAD：`4a3b8ba8420b014a2c55d0977d5f670d10985093`；CI run `50037092033`：backend、frontend、container-images 全部 completed/success；后端 Ruff 检查/格式检查通过，`430 passed, 1 warning`，PostgreSQL Alembic 全量迁移验证通过，前端格式/类型检查和生产构建通过，镜像 non-root 与 Compose health checks 通过。
 - PR #24 仍保持 open/draft、`merged=false`；不得擅自合并。生产 Runner 服务端、服务端防重放存储、独立隔离执行环境和真实 C++17 端到端安全验收仍未完成。
+
+
+## 2026-12-17 错题复习队列即时刷新
+
+- 学生在错题归档区修改复习状态、复盘日期或移出归档后，学习档案会重新请求服务端复习队列摘要，避免页面卡片继续显示修改前的到期/逾期数字。
+- 摘要仍以服务端全量个人归档聚合为准，不通过前端当前加载的分页记录推算；请求失败时保留原统计并显示刷新错误。
+- 最新代码 HEAD：`afe77caeacf8837f977dfc594d21f6075345d4e2`；CI run `50038028085`：frontend、backend、container-images 全部 completed/success；后端 `430 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移、前端生产构建、容器 non-root 和 Compose health checks 全部通过。
+- PR #24 保持 open/draft、`merged=false`；不得擅自合并。
