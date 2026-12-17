@@ -211,3 +211,10 @@
 - 首次验证发现 SQL 查询捕获测试使用大写 `FROM` 与 `statement.lower()` 比较，导致测试监听器未捕获查询；已修正为小写 `from submissions`，仅修复测试断言，不改变 API 行为。
 - 当前分支最新提交：`b70e34e61b8fb8c606395a28b0205887e2171fee`。CI run `49970316863` 的 frontend、backend、container-images 三个 Job 均为 `completed / success`；后端测试、Alembic 迁移验证、前端生产构建、容器 non-root 检查与 Compose health checks 均通过。
 - PR #24 仍为 open/draft、`merged=false`；继续禁止擅自合并。
+
+## 2026-12-17 班级学习分析 500 条窗口边界回归
+
+- 新增回归测试：为学生生成 501 条终态提交，确认总提交数仍为 501、分析数严格限制为最近 500 条、`analysis_limit_reached=true`；窗口外最旧失败记录不会进入知识点统计或近期失败列表，最近 500 条全部通过时知识点信号为稳定。
+- 测试提交：`ffbccac43d31321a6dd14897f5a765c5dc624420`；格式修正提交：`c31498f8e07e0ddd52b274a2a3dc5bda3c95b40d`、`916c6d4dfcc1b42d3285b847cb48cfbe4be733fc`。
+- 最终验证提交 `916c6d4dfcc1b42d3285b847cb48cfbe4be733fc` 对应 CI run `50012982086`：frontend、backend、container-images 全部 `completed / success`；Ruff 通过，后端 `423 passed, 1 warning`，Alembic 全量迁移通过，前端生产构建通过，镜像 non-root 检查与 Compose health checks 通过。
+- PR #24 仍为 open/draft、`merged=false`，不得擅自合并。生产 Runner、服务端 nonce 防重放、独立隔离执行和真实 C++17 端到端安全验收仍是学生正式使用前的强制门槛。
