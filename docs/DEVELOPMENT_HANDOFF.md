@@ -258,3 +258,15 @@
 - 最新完整验证 HEAD：`a0c1a561b20e63bdca25e24c49a41b8579e963cc`，CI run `50018178382`：frontend、backend、container-images 三个 Job 全部 completed/success；后端 Ruff check/format 通过，`423 passed, 1 warning in 61.41s`，Alembic 迁移验证通过；前端检查/生产构建与容器镜像/Compose 验证通过。
 - 当前 PR #24 仍 open/draft、`merged=false`；不合并，除非用户明确授权。上述 CI 验证的是 `a0c1a56...`；本交接文档的后续提交仍需自己的 CI 验证。
 - 正式学生代码评测的安全阻塞未改变：生产 Runner 服务端、服务端防重放、独立隔离执行环境、真实 C++17 端到端及安全对抗测试尚未完成。
+
+
+## 2026-12-17 教师班级学习趋势开发检查点
+
+- 在教师班级学习分析基础上新增每日趋势 API：`GET /api/v1/teacher/classrooms/{classroom_id}/learning/trend?days=30`，`days` 仅允许 7–90；按 UTC 自然日返回连续日期序列，空白日补零。
+- 指标限定为本班作业和当前有效班级成员，分开统计提交总数、已完成终态、通过、学生失败、待评测、系统异常及每日活跃学生数；不读取 source_code。访问控制沿用教师班级所有权与管理员权限，学生角色禁止访问。
+- 教师班级学习分析页面新增 7/30/90 天周期切换与逐日趋势摘要。
+- 新增后端回归测试覆盖统计口径、时间窗外记录、停用账号排除、空白日期、周期参数校验、跨教师 404 与学生 403。
+- 本轮相关代码提交：API `8e0e6e60c5ef008202e3e675903ee8c47b1e40b6`，测试 `35da1a3dd937d140860dd3f5f4b571d52784e7e4`，前端 `fecc75b708fedbd8c6434b0dca2ac3d45d27cd2b`，查询格式修正 `3d23996582b438b550ce34faf8350a73690ff88a`；API 文档 `0a13fa2a7c9ee9fa27c37ae0bf5b675c106f0ba8`，路线图 `ecedfb06a79db8e312d7b7268f4362985eefe419`。
+- 上述提交已推送到 `feat/mvp-integration`；最终 CI 结果尚未从 GitHub Actions 确认，不能标记为通过。待 CI 完成后更新本节并记录准确 HEAD 与 run。
+- PR #24 仍必须保持 open/draft、`merged=false`；不得擅自合并。
+- 生产 Runner 服务端、服务端 timestamp/nonce 防重放、独立隔离执行环境、真实 C++17 端到端和安全对抗验收仍是学生正式使用前的强制门槛；API/Worker 不得在本机执行学生代码。
