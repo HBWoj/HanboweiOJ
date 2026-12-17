@@ -229,7 +229,15 @@ def test_verifier_accepts_the_exact_headers_generated_by_http_runner(monkeypatch
 
 
 
-@pytest.mark.parametrize("path", ["/v1/jobs/has space", "/v1/jobs/with\\backslash", "/v1/jobs/with\ttab", "/v1/jobs/é"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/v1/jobs/has space",
+        "/v1/jobs/with\\backslash",
+        "/v1/jobs/with\ttab",
+        "/v1/jobs/é",
+    ],
+)
 def test_request_target_rejects_ambiguous_or_non_ascii_characters(path):
     store = MemoryNonceStore()
 
