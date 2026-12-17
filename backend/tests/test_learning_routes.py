@@ -350,7 +350,9 @@ def test_mistake_archive_update_and_delete_are_scoped_to_the_authenticated_stude
 def test_mistake_archive_list_never_exposes_another_students_records():
     engine, db, student, client = setup_client()
     try:
-        own_failure = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
+        own_failure = (
+            db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
+        )
         other_student = db.query(User).filter_by(username="otherlearning").one()
         version = db.query(ProblemVersion).one()
         other_failure = Submission(
