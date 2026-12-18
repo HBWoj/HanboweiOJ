@@ -7,7 +7,7 @@
 - 当前开发分支：`feat/mvp-integration`
 - 当前分支：以 GitHub `feat/mvp-integration` 最新提交为准；本文件按批次追加，不把固定 SHA 当作永久最新版本。
 - 最近一次代码功能验证提交：`184269f62a72646dcc95b1d55db5c3e36c2c0508`
-- 最近一次完整 CI：run `50201589047`，对应提交 `e1fd2269`，frontend、backend、container-images 均 completed/success。随后新增的项目状态页和 README 索引属于文档改动，其 CI 尚待完成。
+- 最近一次完整 CI：run `50203875880`（提交 `94398a73`）frontend 与 container-images success；backend 为 `461 passed, 1 failed`，失败定位为新增错题本 CSRF 测试用字符串查询 UUID 主键。该测试已修正；后续代码批次等待新 CI。
 - PR #24：open、draft、未合并；未经明确授权不合并。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未由助手访问用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境与账号流程。
 
@@ -94,3 +94,12 @@
 - 修复课程详情页将所有课程固定标成“入门级”的展示问题；现在依据课程 ID 前缀分别显示“入门级 / 提高级 / NOI级”，并统一标注 C++17。
 - 该修复与课程列表的分级筛选一致，避免学生进入提高级或 NOI 级课程后误判当前学习阶段。
 - 关键文件：`frontend/app/lessons/[lessonId]/page.tsx`。等待本批 CI 验证。
+
+
+### 2026-12-18：修正回归测试并统一自定义竞赛罚时
+
+- 根据 CI run `50203875880` 日志修复错题本 CSRF 回归测试：将 API 返回的记录 ID 转回 UUID 后再交给 SQLAlchemy 查询；原失败点属于测试查询类型错误，接口的 403 拒绝断言均已通过。
+- 竞赛计分复核发现 custom 模式计算总榜罚时一直使用默认 20 分钟，忽略竞赛创建时配置的 `penalty_minutes`；现将配置传入自定义计分函数，并对负数、布尔值和非整数配置做一致校验。
+- 新增 custom 罚时配置测试，覆盖自定义 5 分钟罚时及非法参数。
+- 关键文件：`backend/tests/test_learning_routes.py`、`backend/app/contest_scoring.py`、`backend/app/contest_routes.py`、`backend/tests/test_contest_scoring.py`。
+- 以上修改已推送到 `feat/mvp-integration`；尚未获得新一轮 CI 结果，未声称本机或 CI 已通过。
