@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 
-from app.runner_gateway_auth import RunnerAuthenticationError
+from app.runner_gateway_auth import RunnerAuthenticationError, RunnerReplayStoreUnavailable
 from app.runner_gateway_http import authenticate_runner_http_request
 
 SECRET = "runner-shared-secret-that-is-at-least-32-bytes"
@@ -57,6 +57,8 @@ def make_client(store: MemoryNonceStore, *, max_body_bytes: int = 1024):
                 now=NOW,
                 max_body_bytes=max_body_bytes,
             )
+        except RunnerReplayStoreUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Runner replay protection unavailable") from exc
         except RunnerAuthenticationError as exc:
             raise HTTPException(status_code=401, detail=str(exc)) from exc
         return {
@@ -156,3 +158,25 @@ def test_asgi_adapter_enforces_streaming_body_limit_before_replay_claim():
     assert response.status_code == 401
     assert "body is too large" in response.json()["detail"]
     assert store.calls == []
+
+
+
+class UnavailableNonceStore:
+    def claim(self, _key, *, ttl_seconds):
+        raise ConnectionError("redis unavailable")
+
+
+def test_asgi_adapter_fails_closed_when_replay_store_is_unavailable():
+    client = make_client(UnavailableNonceStore())
+    body = b'{"job_id":"abc"}'
+    headers = sign(
+        "POST",
+        "/v1/jobs",
+        body,
+        "55555555555555555555555555555555",
+    )
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Runner replay protection unavailable"
