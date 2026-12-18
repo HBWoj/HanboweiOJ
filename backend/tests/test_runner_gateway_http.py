@@ -1,5 +1,8 @@
+import asyncio
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
+from starlette.requests import Request as StarletteRequest
 
 from app.runner_gateway_auth import RunnerAuthenticationError, RunnerReplayStoreUnavailable
 from app.runner_gateway_http import authenticate_runner_http_request
@@ -69,6 +72,35 @@ def make_client(store: MemoryNonceStore, *, max_body_bytes: int = 1024):
         }
 
     return TestClient(app)
+
+
+def make_asgi_request(body: bytes, headers: list[tuple[bytes, bytes]]):
+    messages = [
+        {
+            "type": "http.request",
+            "body": body,
+            "more_body": False,
+        }
+    ]
+
+    async def receive():
+        return messages.pop(0)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/v1/jobs",
+        "raw_path": b"/v1/jobs",
+        "query_string": b"",
+        "root_path": "",
+        "headers": headers,
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 80),
+    }
+    return StarletteRequest(scope, receive)
 
 
 def test_asgi_adapter_verifies_raw_target_body_and_caches_body_for_endpoint():
@@ -224,3 +256,96 @@ def test_asgi_adapter_fails_closed_when_replay_store_is_unavailable():
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Runner replay protection unavailable"
+
+
+def test_asgi_adapter_streaming_limit_applies_when_content_length_is_absent():
+    store = MemoryNonceStore()
+    body = b"123456789"
+    headers = [
+        (key.lower().encode("ascii"), value.encode("ascii"))
+        for key, value in sign(
+            "POST",
+            "/v1/jobs",
+            body,
+            "77777777777777777777777777777777",
+        ).items()
+    ]
+    request = make_asgi_request(body, headers)
+
+    try:
+        asyncio.run(
+            authenticate_runner_http_request(
+                request,
+                shared_secret=SECRET,
+                identity=IDENTITY,
+                nonce_store=store,
+                now=NOW,
+                max_body_bytes=8,
+            )
+        )
+    except RunnerAuthenticationError as exc:
+        assert "body is too large" in str(exc)
+    else:
+        raise AssertionError("oversized streamed body was accepted")
+
+    assert store.calls == []
+
+
+def test_asgi_adapter_streaming_limit_rejects_understated_content_length():
+    store = MemoryNonceStore()
+    body = b"123456789"
+    headers = [
+        (key.lower().encode("ascii"), value.encode("ascii"))
+        for key, value in sign(
+            "POST",
+            "/v1/jobs",
+            body,
+            "88888888888888888888888888888888",
+        ).items()
+    ]
+    headers.append((b"content-length", b"1"))
+    request = make_asgi_request(body, headers)
+
+    try:
+        asyncio.run(
+            authenticate_runner_http_request(
+                request,
+                shared_secret=SECRET,
+                identity=IDENTITY,
+                nonce_store=store,
+                now=NOW,
+                max_body_bytes=8,
+            )
+        )
+    except RunnerAuthenticationError as exc:
+        assert "body is too large" in str(exc)
+    else:
+        raise AssertionError("understated Content-Length bypassed the body limit")
+
+    assert store.calls == []
+
+
+def test_asgi_adapter_accepts_chunked_streaming_body_without_content_length():
+    store = MemoryNonceStore()
+    body = b'{"job_id":"chunked"}'
+    nonce = "99999999999999999999999999999999"
+    headers = [
+        (key.lower().encode("ascii"), value.encode("ascii"))
+        for key, value in sign("POST", "/v1/jobs", body, nonce).items()
+    ]
+    request = make_asgi_request(body, headers)
+
+    asyncio.run(
+        authenticate_runner_http_request(
+            request,
+            shared_secret=SECRET,
+            identity=IDENTITY,
+            nonce_store=store,
+            now=NOW,
+            max_body_bytes=128,
+        )
+    )
+
+    assert request.state.runner_identity == IDENTITY
+    assert asyncio.run(request.json()) == {"job_id": "chunked"}
+    assert store.calls == [(f"{IDENTITY}:{nonce}", 61)]
