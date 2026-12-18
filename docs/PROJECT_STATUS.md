@@ -152,3 +152,10 @@
 - 关键文件：`backend/tests/test_contest_routes.py`；测试提交 `9f9ca56d`。待本批 GitHub Actions 完整验证。
 - 上一批提交 `9fe42f0a` 的 CI run `50208663531` 已全部通过：后端 `467 passed, 1 warning`，Ruff 通过，PostgreSQL 全量迁移通过；前端检查/构建、容器 non-root 与 Compose 健康检查通过。
 - 未进行用户本机测试；PR #24 保持 open/draft，不合并；题目发布门禁与学生代码执行安全边界不变。
+
+### 2026-12-18：比赛退赛后的提交权限回归覆盖
+
+- 扩展 `backend/tests/test_submission_routes.py` 中比赛提交测试：参赛者状态为 `withdrawn` 时，提交 API 必须返回 404 且不得创建 Submission；恢复为 `registered` 后，正常提交仍返回 202。
+- 与私有比赛列表/排行榜的退赛访问测试形成互补，覆盖“查看比赛”和“继续提交”两条独立权限路径。
+- 测试提交：`9819d972`。该提交的 CI 尚未取得可验证运行结果，不将其视为已通过。
+- PR #24 继续保持 open/draft；题目发布门禁保持关闭；学生代码仍不得在 API/worker 本机执行。
