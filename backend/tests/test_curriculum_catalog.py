@@ -72,3 +72,25 @@ def test_curriculum_route_returns_404_for_unknown_knowledge_point():
         assert response.status_code == 404
     finally:
         app.dependency_overrides.clear()
+
+
+def test_all_three_noi_stages_have_complete_bounded_knowledge_point_metadata():
+    stages = {stage["id"]: stage for stage in get_stages()}
+    all_points = get_knowledge_points()
+    all_ids = [point["id"] for point in all_points]
+
+    assert set(stages) == {"beginner", "intermediate", "noi"}
+    assert len(all_ids) == len(set(all_ids))
+
+    # Counts are a versioned baseline for the 2025 syllabus mapping.
+    expected_counts = {"beginner": 73, "intermediate": 20, "noi": 18}
+    for stage_id, stage in stages.items():
+        points = get_knowledge_points(stage_id)
+        assert len(points) == expected_counts[stage_id]
+        page_start, page_end = stage["source_pages"]
+        difficulty_min, difficulty_max = stage["difficulty_range"]
+
+        assert points, f"{stage_id} must have mapped knowledge points"
+        assert all(point["id"].startswith(f"{stage_id}.") for point in points)
+        assert all(page_start <= point["source_page"] <= page_end for point in points)
+        assert all(difficulty_min <= point["difficulty"] <= difficulty_max for point in points)
