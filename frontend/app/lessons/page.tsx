@@ -106,7 +106,7 @@ export default function LessonsPage() {
             {visibleLessons.map((lesson, index) => (
               <Link className="lessonListCard" href={`/lessons/${encodeURIComponent(lesson.id)}`} key={lesson.id}>
                 <span className="lessonNumber">
-                  第 {index + 1} 课 · {selectedStage.label}{completedLessonIds.includes(lesson.id) ? " · 已完成" : ""}
+                  {selectedStage.label}第 {index + 1} 课{completedLessonIds.includes(lesson.id) ? " · 已完成" : ""}
                 </span>
                 <h2>{lesson.title}</h2>
                 <p>难度系数 {lesson.difficulty} · 建议用时 {lesson.duration_minutes} 分钟</p>
