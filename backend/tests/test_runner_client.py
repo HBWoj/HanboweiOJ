@@ -320,3 +320,31 @@ def test_http_runner_rejects_oversized_request_before_network_io(monkeypatch):
             runner._request("POST", "/v1/jobs", b"12345")
     finally:
         client.close()
+
+def test_http_runner_never_follows_redirects_even_with_custom_client():
+    requests = []
+
+    def handler(request):
+        requests.append(request.url)
+        return httpx.Response(
+            307,
+            headers={"Location": "https://attacker.example.test/collect"},
+            json={},
+        )
+
+    client = httpx.Client(
+        base_url="https://runner.example.test",
+        transport=httpx.MockTransport(handler),
+        follow_redirects=True,
+    )
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        "runner-shared-secret-that-is-at-least-32-bytes",
+        client=client,
+    )
+    try:
+        with pytest.raises(RunnerExecutionError, match="acceptance response"):
+            runner.judge(make_task(), heartbeat=lambda _stage: True)
+        assert requests == [httpx.URL("https://runner.example.test/v1/jobs")]
+    finally:
+        client.close()
