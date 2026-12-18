@@ -1666,3 +1666,23 @@ def test_unreviewed_luogu_mappings_are_never_returned_to_students(monkeypatch):
 
     assert lesson is not None
     assert lesson["luogu_problems"] == []
+
+
+def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
+    from app.lesson_content import LESSONS, VERIFIED_LUOGU_PROBLEMS
+
+    lesson_by_id = {lesson["id"]: lesson for lesson in LESSONS}
+    problem_ids = []
+
+    for lesson_id, problems in VERIFIED_LUOGU_PROBLEMS.items():
+        assert lesson_id in lesson_by_id
+        lesson = lesson_by_id[lesson_id]
+        for problem in problems:
+            problem_ids.append(problem["problem_id"])
+            assert problem["url"] == (
+                f"https://www.luogu.com.cn/problem/{problem['problem_id']}"
+            )
+            assert lesson["stage"] == "beginner"
+            assert problem["verification_status"] in {"verified", "draft"}
+
+    assert len(problem_ids) == len(set(problem_ids))
