@@ -180,3 +180,10 @@
 - 关键文件：`backend/app/test_package_storage.py`、`backend/tests/test_test_package_storage.py`；代码提交 `57a60282`，测试提交 `62308562`。等待 CI 验证。
 
 - 补充密码修改失败路径测试：当前密码错误时必须返回 401，不能更新密码哈希、撤销任何现有会话或清除当前会话 Cookie。测试提交：`7022f9c8`；与成功路径的 Cookie 清理断言共同覆盖密码修改的成功/失败两侧。
+
+### 2026-12-18：Runner 签名请求强制禁止 HTTP 重定向
+
+- 审查 HTTP Runner 客户端发现：默认创建的 httpx.Client 禁止重定向，但调用方可以注入自定义 Client；若该 Client 开启重定向，签名请求中的学生源代码、测试包和自定义 HMAC 头可能被转发到重定向目标。
+- 在每次 `client.stream` 请求上显式设置 `follow_redirects=False`，不再依赖客户端实例的默认配置。
+- 新增回归测试：即使注入的 Client 配置为允许重定向，Runner 返回 307 时也不得向外部目标发出第二个请求。
+- 关键文件：`backend/app/runner_client.py`、`backend/tests/test_runner_client.py`；代码提交 `dfb636e5`，测试提交 `6ab23199`。等待 CI 验证。
