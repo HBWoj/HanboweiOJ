@@ -20,6 +20,7 @@ type LessonSection = {
 type Lesson = {
   id: string;
   title: string;
+  stage: "beginner" | "intermediate" | "noi";
   previous_lesson_id: string | null;
   next_lesson_id: string | null;
   duration_minutes: number;
@@ -46,13 +47,14 @@ export default function LessonDetailPage() {
   const [loading, setLoading] = useState(true);
   const [completedAt, setCompletedAt] = useState<string | null>(null);
   const [progressBusy, setProgressBusy] = useState(false);
-  const stageLabel = lesson?.id.startsWith("beginner.")
-    ? "入门级"
-    : lesson?.id.startsWith("intermediate.")
-      ? "提高级"
-      : lesson?.id.startsWith("noi.")
-        ? "NOI级"
-        : "C++课程";
+  const stageLabel =
+    lesson?.stage === "beginner"
+      ? "入门级"
+      : lesson?.stage === "intermediate"
+        ? "提高级"
+        : lesson?.stage === "noi"
+          ? "NOI级"
+          : "C++课程";
 
   useEffect(() => {
     let active = true;
