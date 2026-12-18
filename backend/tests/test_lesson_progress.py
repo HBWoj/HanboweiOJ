@@ -104,7 +104,6 @@ def test_lesson_progress_rejects_unknown_lessons_and_is_user_scoped():
         cleanup(engine, db)
 
 
-
 def test_lesson_progress_mutations_reject_failed_csrf(monkeypatch):
     engine, db, _student, _other_student, client = setup_client(monkeypatch)
     lesson_id = "beginner.cpp.input_output.lesson-01"
