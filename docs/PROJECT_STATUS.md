@@ -10,6 +10,7 @@
 - PR #31 已合并至 `main`（`7de0aff019da08ba32995053876cc96187e3fda8`），为比赛保存服务端分配的 `scoring_version`；新比赛与历史比赛初始版本均为 `1`，未知版本的排行榜请求在权限检查后 fail closed 返回 HTTP 409。
 - main 合并后 CI run `50223558984` 三个 Job 全部 success：后端 `477 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移至 `0014_contest_scoring_version`、前端依赖审计/格式/类型/生产构建、Compose 默认与 Worker profile、non-root 镜像及全栈健康检查均通过。
 - 题目内存配置限制为 16–4,096 MiB；迁移 `0013_problem_memory_limit_cap` 会将历史超限元数据收敛到上限。端到端教学试点测试覆盖题目审核/发布、班级、作业、提交入队、学生读取本人代码快照和教师进度隐私，但明确不执行学生代码。
+- PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。PR 两类 CI run `50238790373`（push）和 `50238795975`（pull_request）均成功，后端 `483 passed, 1 warning`，Ruff、迁移至 0014、前端构建和容器健康检查通过；合并后 CI run `50239129772` 待完成。
 - 学生 C++17 代码仍只进入持久化判题队列，不会被编译或执行；生产 Runner、独立沙箱监督器和资源限制对抗验收仍未完成。保持 `ALLOW_PROBLEM_PUBLICATION=false`。
 - 用户已授权助手自主决定常规 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未在用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境、账号流程和持久化数据。
@@ -286,3 +287,11 @@
 - 教学试用手册已更新至 PR #31 合并后的代码基线，明确 CI run `50223558984`（代码集成）和 `50223897556`（当前文档 HEAD）均成功。
 - 当前代码集成提交 `7de0aff019da08ba32995053876cc96187e3fda8`；文档 HEAD `07d307facd1bc6141c632a41d230207f2dae65fd`；run `50223897556` 的 frontend、backend、container-images 全部 success。
 - 这些文档修正不改变运行时代码，也不改变安全门禁：`ALLOW_PROBLEM_PUBLICATION=false`，学生代码只排队、不执行；生产 Runner 与独立沙箱尚未交付；Windows 本机与真实课堂验收仍待实际完成。
+
+
+### 2026-12-18：合并 ASGI Runner 请求认证适配器（非生产网关）
+
+- PR #32 已合并至 `main`，merge commit `2010c796a554b99c6853fd674103b539ca077e17`。
+- 新增 `backend/app/runner_gateway_http.py`：提取 ASGI 原始 path/query 与原始 body，拒绝重复认证头，限制流式请求体大小，并在线程池执行同步 HMAC/Redis nonce 验证；新增 6 项回归测试。
+- PR push CI run `50238790373` 与 pull_request CI run `50238795975` 均全部 success：后端 `483 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端审计/格式/类型/构建、容器 non-root 和 Compose 健康检查通过。
+- 该适配器仅为未来网关复用的库代码，没有生产 HTTP 路由、可信传输身份提供器、密钥轮换流程、沙箱监督器或隔离执行主机；不能据此开放学生代码执行。合并后 CI run `50239129772` 仍需完成。
