@@ -697,7 +697,7 @@ def test_contest_problem_statement_is_hidden_until_start_for_registered_students
 
 
 
-def test_custom_contest_leaderboard_uses_configured_penalty_minutes():
+def test_custom_contest_leaderboard_preserves_partial_scores_and_integer_penalties():
     engine, db, teacher, client = setup_client("teacher", "custompenaltyteacher")
     try:
         version = create_published_problem(db, teacher)
@@ -705,7 +705,7 @@ def test_custom_contest_leaderboard_uses_configured_penalty_minutes():
         starts_at = now - timedelta(minutes=10)
         contest = Contest(
             created_by=teacher.id,
-            title="自定义罚时排行榜",
+            title="自定义计分与罚时",
             mode="custom",
             status="running",
             starts_at=starts_at,
@@ -713,7 +713,7 @@ def test_custom_contest_leaderboard_uses_configured_penalty_minutes():
             penalty_minutes=5,
             freeze_minutes=0,
             is_public=True,
-            scoring_config={"rank_by": ["penalty_seconds"]},
+            scoring_config={"rank_by": ["total_score", "penalty_seconds"]},
         )
         db.add(contest)
         db.flush()
@@ -727,49 +727,70 @@ def test_custom_contest_leaderboard_uses_configured_penalty_minutes():
                 partial_score_enabled=True,
             )
         )
-        student = User(
-            username="custompenaltystudent",
-            display_name="自定义罚时选手",
+        alice = User(
+            username="custompartialstudent",
+            display_name="部分分选手",
             password_hash="test-hash",
             role="student",
         )
-        db.add(student)
+        bob = User(
+            username="custompenaltystudent",
+            display_name="罚时选手",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([alice, bob])
         db.flush()
-        db.add(ContestParticipant(contest_id=contest.id, user_id=student.id))
         db.add_all(
             [
+                ContestParticipant(contest_id=contest.id, user_id=alice.id),
+                ContestParticipant(contest_id=contest.id, user_id=bob.id),
                 Submission(
-                    user_id=student.id,
+                    user_id=alice.id,
+                    problem_version_id=version.id,
+                    contest_id=contest.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="wrong_answer",
+                    score=40,
+                    created_at=starts_at + timedelta(seconds=70, microseconds=500_000),
+                ),
+                Submission(
+                    user_id=bob.id,
                     problem_version_id=version.id,
                     contest_id=contest.id,
                     language="cpp17",
                     source_code="int main() { return 0; }",
                     status="wrong_answer",
                     score=0,
-                    created_at=starts_at + timedelta(seconds=60),
+                    created_at=starts_at + timedelta(seconds=60, microseconds=500_000),
                 ),
                 Submission(
-                    user_id=student.id,
+                    user_id=bob.id,
                     problem_version_id=version.id,
                     contest_id=contest.id,
                     language="cpp17",
                     source_code="int main() { return 0; }",
                     status="accepted",
                     score=100,
-                    created_at=starts_at + timedelta(seconds=120),
+                    created_at=starts_at + timedelta(seconds=120, microseconds=500_000),
                 ),
             ]
         )
         db.commit()
-        app.dependency_overrides[get_authenticated_user] = lambda: student
+        app.dependency_overrides[get_authenticated_user] = lambda: alice
 
         response = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
 
         assert response.status_code == 200
-        standing = response.json()[0]
-        assert standing["total_score"] == 100
-        assert standing["penalty_seconds"] == 420
-        assert standing["problem_scores"][0]["penalty_seconds"] == 420
+        standings = response.json()
+        assert standings[0]["total_score"] == 100
+        assert standings[0]["penalty_seconds"] == 420
+        assert standings[0]["problem_scores"][0]["score"] == 100
+        assert standings[0]["problem_scores"][0]["penalty_seconds"] == 420
+        assert standings[1]["total_score"] == 40
+        assert standings[1]["problem_scores"][0]["score"] == 40
+        assert standings[1]["problem_scores"][0]["solved"] is False
     finally:
         cleanup(engine, db)
 
