@@ -29,8 +29,8 @@
 - 仓库：`HBWoj/HanboweiOJ`
 - 默认分支：`main`；最近代码集成提交 `7de0aff019da08ba32995053876cc96187e3fda8`（PR #31 merge）。当前 main HEAD `8e0528cccc345d89e9954648258b33b757da154e`，包含交接、路线图、教学试用手册和项目状态文档更新。
 - PR #27、#30、#31 已合并至 main。PR #31 的比赛计分版本化迁移为 `0014_contest_scoring_version`。
-- 当前新增 PR #32：[#32](https://github.com/HBWoj/HanboweiOJ/pull/32)，分支 `feat/runner-asgi-auth-adapter`，HEAD `77b470098637342efa8ce139d6b719be905aba65`。内容仅为可复用 ASGI 请求提取/HMAC 认证适配器、对应测试和设计文档；它不是生产 Runner 路由，也不执行代码。等待该 HEAD 的完整 CI。
-- main 文档更新后的 CI run `50238442682` 正在执行；PR #32 CI run `50238528935` 正在执行。必须以这两个 run 的最终状态核对，不能仅因此前代码 run 通过而将后续文档/适配器提交标记为已验证。
+- PR #32 已合并至 `main`，merge commit `2010c796a554b99c6853fd674103b539ca077e17`：可复用 ASGI 请求提取/HMAC 认证适配器及 6 项回归测试。PR push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 483 passed、1 warning；合并后 CI run `50239129772` 待完成。该适配器不是生产 Runner 路由，也不执行代码。
+- 文档更新后的 main CI run `50238699536` 已全部 success，后端 477 passed、1 warning；PR #32 两个 CI run `50238790373` / `50238795975` 全部 success，后端 483 passed、1 warning。当前 merge commit 的 run `50239129772` 待完成。
 - 用户授权助手自主决定常规 PR 合并；只有在最新 HEAD 完整 CI 通过、差异审查无阻塞问题且不越过执行安全门禁时才合并。
 - 学生代码执行安全门槛：无生产 Runner 服务端、独立沙箱监督器/执行主机和对抗测试前，学生 C++17 只能持久化排队；`ALLOW_PROBLEM_PUBLICATION=false` 保持关闭。
 - 本机 Windows/课堂验收仍未完成。GitHub CI 不能代替用户电脑上的 Docker 启动、账号流程和数据持久化实测。
