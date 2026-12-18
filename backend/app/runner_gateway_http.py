@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.runner_gateway_auth import (
     MAX_RUNNER_REQUEST_BYTES,
+    NonceStore,
     RunnerAuthenticationError,
     verify_runner_request,
 )
@@ -73,7 +74,7 @@ async def authenticate_runner_http_request(
     *,
     shared_secret: str,
     identity: str,
-    nonce_store,
+    nonce_store: NonceStore,
     now: int | None = None,
     allowed_clock_skew_seconds: int = 30,
     max_body_bytes: int = MAX_RUNNER_REQUEST_BYTES,
