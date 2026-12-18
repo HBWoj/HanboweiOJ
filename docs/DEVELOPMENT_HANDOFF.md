@@ -27,12 +27,13 @@
 ## GitHub 工作位置
 
 - 仓库：`HBWoj/HanboweiOJ`
-- 当前后续开发分支：`feat/mvp-post-merge-hardening`（从 PR #24 的合并提交建立）
-- PR：[#24](https://github.com/HBWoj/HanboweiOJ/pull/24) 已于 2026-12-18 合并至 `feat/first-curriculum-lesson`；merge commit `a294794c674983efbf939d6c6a363c43416f2d45`。
-- 当前后续开发分支 HEAD：`95f6b16160f0045fbd8cd40862cfcef3f28c88ab`；对应 CI run `50217365323` 已全部 success：后端 `474 passed, 1 warning`、Ruff 和 PostgreSQL 全量迁移通过，前端依赖审计/格式/类型/生产构建通过，容器镜像 non-root 与 Compose 全栈健康检查通过。
-- 历史基线 `76336c91aabe006cd6c3d328e302365b66a9bdc5` 及其后续旧 SHA/CI 记录保留作历史追溯，不再代表当前状态。
-- 随后的 handoff 文档、README 链接和 roadmap 更新已提交；学习档案前端提示也已同步改为“最近 500 次已完成评测记录”，避免把排队提交误称为分析窗口中的记录。
-- 后续任何提交都会改变分支 HEAD 并触发新 CI；不得把旧 SHA 的成功误称为最新 SHA 的验证结果。
+- 默认分支：`main`；最近代码集成提交 `7de0aff019da08ba32995053876cc96187e3fda8`（PR #31 merge）。当前 main HEAD `8e0528cccc345d89e9954648258b33b757da154e`，包含交接、路线图、教学试用手册和项目状态文档更新。
+- PR #27、#30、#31 已合并至 main。PR #31 的比赛计分版本化迁移为 `0014_contest_scoring_version`。
+- 当前新增 PR #32：[#32](https://github.com/HBWoj/HanboweiOJ/pull/32)，分支 `feat/runner-asgi-auth-adapter`，HEAD `77b470098637342efa8ce139d6b719be905aba65`。内容仅为可复用 ASGI 请求提取/HMAC 认证适配器、对应测试和设计文档；它不是生产 Runner 路由，也不执行代码。等待该 HEAD 的完整 CI。
+- main 文档更新后的 CI run `50238442682` 正在执行；PR #32 CI run `50238528935` 正在执行。必须以这两个 run 的最终状态核对，不能仅因此前代码 run 通过而将后续文档/适配器提交标记为已验证。
+- 用户授权助手自主决定常规 PR 合并；只有在最新 HEAD 完整 CI 通过、差异审查无阻塞问题且不越过执行安全门禁时才合并。
+- 学生代码执行安全门槛：无生产 Runner 服务端、独立沙箱监督器/执行主机和对抗测试前，学生 C++17 只能持久化排队；`ALLOW_PROBLEM_PUBLICATION=false` 保持关闭。
+- 本机 Windows/课堂验收仍未完成。GitHub CI 不能代替用户电脑上的 Docker 启动、账号流程和数据持久化实测。
 
 ## 最近完成的代码变更
 
