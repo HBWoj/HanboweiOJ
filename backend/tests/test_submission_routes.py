@@ -260,23 +260,31 @@ def test_assignment_submission_requires_active_class_membership(monkeypatch):
         )
         assert denied.status_code == 404
 
-        db.add(
-            ClassroomMembership(
-                classroom_id=classroom.id,
-                student_id=student.id,
-                status="active",
-            )
+        membership = ClassroomMembership(
+            classroom_id=classroom.id,
+            student_id=student.id,
+            status="active",
         )
+        db.add(membership)
         db.commit()
-        allowed = client.post(
-            "/api/v1/submissions",
-            json={
-                "problem_version_id": str(version.id),
-                "assignment_id": str(assignment.id),
-                "source_code": "int main() {}",
-            },
-        )
+        payload = {
+            "problem_version_id": str(version.id),
+            "assignment_id": str(assignment.id),
+            "source_code": "int main() {}",
+        }
+        allowed = client.post("/api/v1/submissions", json=payload)
         assert allowed.status_code == 202
+
+        membership.status = "left"
+        db.commit()
+        left_member = client.post("/api/v1/submissions", json=payload)
+        assert left_member.status_code == 404
+
+        membership.status = "active"
+        classroom.status = "archived"
+        db.commit()
+        archived_class = client.post("/api/v1/submissions", json=payload)
+        assert archived_class.status_code == 404
     finally:
         cleanup(engine, db)
 
