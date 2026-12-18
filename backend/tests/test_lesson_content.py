@@ -1679,9 +1679,7 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
         lesson = lesson_by_id[lesson_id]
         for problem in problems:
             problem_ids.append(problem["problem_id"])
-            assert problem["url"] == (
-                f"https://www.luogu.com.cn/problem/{problem['problem_id']}"
-            )
+            assert problem["url"] == (f"https://www.luogu.com.cn/problem/{problem['problem_id']}")
             assert lesson["stage"] == "beginner"
             assert problem["verification_status"] in {"verified", "draft"}
 
