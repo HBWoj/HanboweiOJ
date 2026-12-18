@@ -104,3 +104,10 @@
 - 关键文件：`backend/tests/test_learning_routes.py`、`backend/app/contest_scoring.py`、`backend/app/contest_routes.py`、`backend/tests/test_contest_scoring.py`。复查时补齐该测试文件的 `UUID` 导入，避免测试运行阶段出现名称未定义。
 - CI run `50206679053` 首轮结果：前端通过；后端在 Ruff import-sort 阶段失败，原因是新增 `UUID` 导入顺序不符合规范，尚未运行后端测试；容器镜像仍在执行。已按 Ruff 要求调整导入顺序，修复提交 `8b501a0d`，等待下一轮完整 CI。
 - 以上修改已推送到 `feat/mvp-integration`；未声称本机测试通过。
+
+
+### 2026-12-18：课程详情级别改为读取课程元数据
+
+- 复核课程目录发现，课程列表和后端课程详情都提供明确的 `stage` 字段；仅从课程 ID 前缀推断级别并不可靠，可能在未来课程 ID 命名调整时显示错误。
+- 课程详情页现在直接读取 API 返回的 `stage`（beginner / intermediate / noi）显示级别，与课程列表的数据源保持一致。
+- 关键文件：`frontend/app/lessons/[lessonId]/page.tsx`。等待新 CI 验证。
