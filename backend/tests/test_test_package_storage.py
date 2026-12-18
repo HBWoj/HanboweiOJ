@@ -1,6 +1,6 @@
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
