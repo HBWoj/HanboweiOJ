@@ -156,9 +156,7 @@ def test_teacher_to_student_assignment_submission_pilot_flow(tmp_path, monkeypat
         assert submitted_for_review.json()["version_status"] == "review"
 
         current_actor[0] = admin
-        published = client.post(
-            f"/api/v1/problems/{problem.slug}/versions/{version.id}/publish"
-        )
+        published = client.post(f"/api/v1/problems/{problem.slug}/versions/{version.id}/publish")
         assert published.status_code == 200
         assert published.json()["version_status"] == "published"
 
