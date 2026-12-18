@@ -13,6 +13,7 @@ type Contest = {
   title: string;
   description: string;
   mode: "oi" | "acm" | "custom";
+  scoring_version: string;
   status: string;
   starts_at: string;
   ends_at: string;

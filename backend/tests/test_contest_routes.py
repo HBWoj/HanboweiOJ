@@ -95,6 +95,7 @@ def test_teacher_can_create_contest_add_problem_and_schedule(monkeypatch):
         version = create_published_problem(db, teacher)
         created = client.post("/api/v1/contests", json=contest_payload())
         assert created.status_code == 201
+        assert created.json()["scoring_version"] == "1"
         contest_id = created.json()["id"]
         assert created.json()["status"] == "draft"
 
@@ -1320,5 +1321,24 @@ def test_withdrawn_student_cannot_view_private_contest_or_leaderboard(monkeypatc
         app.dependency_overrides[get_authenticated_user] = lambda: teacher
         owner_view = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
         assert owner_view.status_code == 200
+    finally:
+        cleanup(engine, db)
+
+
+def test_contest_leaderboard_fails_closed_for_unknown_scoring_version(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "contestversionteacher")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        assert created.status_code == 201
+        contest_id = UUID(created.json()["id"])
+        contest = db.get(Contest, contest_id)
+        assert contest is not None
+        contest.scoring_version = "future"
+        db.commit()
+
+        response = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
+        assert response.status_code == 409
+        assert response.json()["detail"] == "Contest scoring version is not supported."
     finally:
         cleanup(engine, db)

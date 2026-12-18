@@ -68,8 +68,8 @@ Implemented:
 - SQLAlchemy domain models and Alembic migrations.
 - Draft problem creation, versioning and role-aware problem reads; publishing remains gated.
 - Teacher-owned classroom creation, student membership and assignment APIs.
-- Contest creation, problem selection, scheduling, public registration, private invitations, problem visibility, freeze policy and OI/ACM/custom standings.
-- Per-problem contest score breakdowns.
+- Contest creation, problem selection, scheduling, public registration, private invitations, problem visibility, freeze policy, OI/ACM/custom standings and an immutable scoring-algorithm version snapshot.
+- Per-problem contest score breakdowns; unsupported scoring versions fail closed instead of being silently recalculated with newer semantics.
 - C++17 submission creation, ownership-aware history and same-transaction judge outbox creation.
 - Atomic submission status transitions and lease-token-based queue claim/retry/recovery/result persistence.
 - Safe per-test result metadata returned from authorized submission detail.

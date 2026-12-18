@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 from app.auth_routes import _require_origin_and_csrf
 from app.authorization import get_authenticated_user, require_roles
 from app.contest_scoring import (
+    CURRENT_CONTEST_SCORING_VERSION,
+    SUPPORTED_CONTEST_SCORING_VERSIONS,
     ScoringSubmission,
     calculate_acm_standings,
     calculate_custom_standings,
@@ -102,6 +104,7 @@ class ContestSummary(BaseModel):
     title: str
     description: str
     mode: str
+    scoring_version: str
     status: str
     starts_at: datetime
     ends_at: datetime
@@ -236,6 +239,7 @@ def create_contest(
         freeze_minutes=payload.freeze_minutes,
         is_public=payload.is_public,
         scoring_config=payload.scoring_config,
+        scoring_version=CURRENT_CONTEST_SCORING_VERSION,
     )
     db.add(contest)
     db.commit()
@@ -246,6 +250,7 @@ def create_contest(
         title=contest.title,
         description=contest.description,
         mode=contest.mode,
+        scoring_version=contest.scoring_version,
         status=contest.status,
         starts_at=contest.starts_at,
         ends_at=contest.ends_at,
@@ -331,6 +336,7 @@ def schedule_contest(
         title=contest.title,
         description=contest.description,
         mode=contest.mode,
+        scoring_version=contest.scoring_version,
         status=contest.status,
         starts_at=contest.starts_at,
         ends_at=contest.ends_at,
@@ -393,6 +399,7 @@ def list_contests(
             title=item.title,
             description=item.description,
             mode=item.mode,
+            scoring_version=item.scoring_version,
             status=_effective_status(item, now),
             starts_at=item.starts_at,
             ends_at=item.ends_at,
@@ -464,6 +471,9 @@ def contest_leaderboard(
     )
     if not is_owner and actor.id not in participant_ids:
         raise HTTPException(status_code=404, detail="Contest not found.")
+
+    if contest.scoring_version not in SUPPORTED_CONTEST_SCORING_VERSIONS:
+        raise HTTPException(status_code=409, detail="Contest scoring version is not supported.")
 
     contest_problems = list(
         db.scalars(

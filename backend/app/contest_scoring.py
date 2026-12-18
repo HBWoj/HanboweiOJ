@@ -241,3 +241,10 @@ def calculate_custom_standings(
         )
         previous_rank_key = rank_key
     return standings
+
+
+# Bump only when persisted scoring semantics change. Keep every historical
+# version supported while contests still reference it; add version-specific
+# dispatch rather than replacing an older implementation in place.
+CURRENT_CONTEST_SCORING_VERSION = "1"
+SUPPORTED_CONTEST_SCORING_VERSIONS = frozenset({"1"})
