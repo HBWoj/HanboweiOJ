@@ -620,6 +620,18 @@ def test_problem_memory_limit_is_bounded_by_api_and_database(monkeypatch):
         assert rejected_create.status_code == 422
         assert db.query(Problem).count() == 0
 
+        at_limit = payload("memory-limit-boundary")
+        at_limit["memory_limit_mb"] = 4096
+        accepted_boundary = client.post("/api/v1/problems", json=at_limit)
+        assert accepted_boundary.status_code == 201
+        boundary_problem = db.scalar(
+            select(Problem).where(Problem.slug == "memory-limit-boundary")
+        )
+        boundary_version = db.scalar(
+            select(ProblemVersion).where(ProblemVersion.problem_id == boundary_problem.id)
+        )
+        assert boundary_version.memory_limit_mb == 4096
+
         created = client.post("/api/v1/problems", json=payload("memory-limit-problem"))
         assert created.status_code == 201
         problem = db.scalar(select(Problem).where(Problem.slug == "memory-limit-problem"))
