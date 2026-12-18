@@ -136,3 +136,10 @@
 - 新增 API 回归测试：覆盖 custom 模式部分分、错误提交后通过、5 分钟自定义罚时及含微秒时间戳的提交。
 - 关键文件：`backend/app/contest_routes.py`、`backend/tests/test_contest_routes.py`。
 - CI run `50207241085` 前端依赖审计、格式、类型检查和生产构建通过；后端在 Ruff 格式检查阶段失败，原因是新测试函数前多出一行空行，已修复。后端测试尚未执行，当前批次等待新 CI。
+
+### 2026-12-18：修复错题本 CSRF 回归测试的 UUID 查询类型
+
+- 最新代码提交 `b2e1bd1c` 的 CI run `50207558668`：frontend 与 container-images 通过；backend Ruff 通过，但测试为 `466 passed, 1 failed`，迁移检查因测试失败未执行。
+- 失败点仍是 SQLite 测试中把 API 返回的字符串 UUID 直接传给 SQLAlchemy UUID 主键查询；这次出现在 `test_mistake_archive_mutations_reject_failed_csrf` 的数据库状态复核步骤。CSRF 拒绝断言已通过，失败发生在验证记录未改变的查询类型转换。
+- 已在 `backend/tests/test_learning_routes.py` 将该查询改为 `UUID(mistake_id)`，提交 `f53911bb`。这是测试代码修正，不改变接口行为；等待新 CI 完整验证。
+- 未进行用户本机测试；PR #24 继续保持 open/draft，不合并；题目发布门禁与学生代码执行安全边界保持不变。
