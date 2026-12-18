@@ -5,12 +5,13 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth_routes import _require_origin_and_csrf
 from app.authorization import require_roles
 from app.curriculum_catalog import get_knowledge_point
 from app.db import get_db
@@ -430,9 +431,11 @@ def list_mistake_records(
 @router.put("/mistakes/{submission_id}", response_model=MistakeRecordResponse)
 def save_mistake_record(
     submission_id: UUID,
+    request: Request,
     actor: Annotated[User, Depends(require_roles("student"))],
     db: Annotated[Session, Depends(get_db)],
 ) -> MistakeRecordResponse:
+    _require_origin_and_csrf(request)
     submission = db.execute(
         select(Submission.id, Submission.status).where(
             Submission.id == submission_id,
@@ -481,10 +484,12 @@ def save_mistake_record(
 @router.patch("/mistakes/{mistake_id}", response_model=MistakeRecordResponse)
 def update_mistake_record(
     mistake_id: UUID,
+    request: Request,
     payload: MistakeRecordUpdateRequest,
     actor: Annotated[User, Depends(require_roles("student"))],
     db: Annotated[Session, Depends(get_db)],
 ) -> MistakeRecordResponse:
+    _require_origin_and_csrf(request)
     if not payload.model_fields_set:
         raise HTTPException(status_code=422, detail="Provide at least one field to update.")
     record = db.scalar(
@@ -517,9 +522,11 @@ def update_mistake_record(
 @router.delete("/mistakes/{mistake_id}", status_code=204)
 def delete_mistake_record(
     mistake_id: UUID,
+    request: Request,
     actor: Annotated[User, Depends(require_roles("student"))],
     db: Annotated[Session, Depends(get_db)],
 ) -> None:
+    _require_origin_and_csrf(request)
     record = db.scalar(
         select(MistakeRecord).where(
             MistakeRecord.id == mistake_id,
