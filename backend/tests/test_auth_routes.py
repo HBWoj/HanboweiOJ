@@ -130,3 +130,8 @@ def test_password_change_rehashes_password_and_requires_reauthentication(client,
     assert user.password_hash == "new-argon2id-hash"
     assert revoked == [user.id]
     assert response.json()["reauthentication_required"] is True
+    session_cookie_headers = response.headers.get_list("set-cookie")
+    assert any(
+        "hbw_session=" in header and "max-age=0" in header.lower()
+        for header in session_cookie_headers
+    )
