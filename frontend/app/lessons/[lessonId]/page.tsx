@@ -46,6 +46,13 @@ export default function LessonDetailPage() {
   const [loading, setLoading] = useState(true);
   const [completedAt, setCompletedAt] = useState<string | null>(null);
   const [progressBusy, setProgressBusy] = useState(false);
+  const stageLabel = lesson?.id.startsWith("beginner.")
+    ? "入门级"
+    : lesson?.id.startsWith("intermediate.")
+      ? "提高级"
+      : lesson?.id.startsWith("noi.")
+        ? "NOI级"
+        : "C++课程";
 
   useEffect(() => {
     let active = true;
@@ -113,7 +120,7 @@ export default function LessonDetailPage() {
       {error ? <p className="formError dashboardMessage" role="alert">{error}</p> : null}
       {lesson ? (
         <article className="lessonArticle">
-          <p className="eyebrow">入门级 · C++ 基础</p>
+          <p className="eyebrow">{stageLabel} · C++17</p>
           <h1>{lesson.title}</h1>
           <p className="lessonLead">建议学习时间：{lesson.duration_minutes} 分钟。读懂示例、亲自敲一遍代码，再完成课后练习。</p>
           <section className="lessonPanel">
