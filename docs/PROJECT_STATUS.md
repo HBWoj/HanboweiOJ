@@ -73,3 +73,10 @@
 - 只在有新提交后检查一次对应 CI；CI 失败时再读取失败 Job 日志，避免反复轮询无变化的运行。
 - 功能测试数和 CI 状态必须来自实际运行结果；没有本机验证时明确写“未验证”，不推测成功。
 - 交接文档只保留决策、架构、安全边界和阶段摘要；详细时间线放在本文件。
+
+
+### 2026-12-18：课程进度写操作补齐 CSRF 防护
+
+- `PUT /api/v1/lessons/{lesson_id}/progress` 与 `DELETE /api/v1/lessons/{lesson_id}/progress` 现在统一调用浏览器请求 Origin + CSRF 校验，与账号、作业、错题等状态修改接口保持一致。
+- 新增回归测试：拒绝 CSRF 校验失败的新增/删除请求，并确认数据库中的原有完成记录不被修改。
+- 关键文件：`backend/app/lesson_routes.py`、`backend/tests/test_lesson_progress.py`。尚待最新 GitHub Actions 验证；未声称已完成本机测试。
