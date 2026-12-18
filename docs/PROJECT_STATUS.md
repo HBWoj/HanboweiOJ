@@ -244,3 +244,11 @@
 
 - 项目状态页和交接记录已纠正 Runner 能力描述：仓库已有可复用 HMAC 验签与 Redis nonce claim 原语，但尚未集成到生产 Runner HTTP gateway，也没有部署独立隔离执行环境。
 - 当前文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 CI run `50218029471` 全部 success；后端 `474 passed, 1 warning`，前端、Ruff、迁移、镜像 non-root 与 Compose 全栈健康检查均通过。
+
+
+### 2026-12-18：作业开放与截止时刻边界测试修正
+
+- PR #26 已合并至 `feat/first-curriculum-lesson`，合并提交 `e227cf41df6e7871761292f3424df9e8246ddc8f`。
+- 修正边界测试的数据构造：数据库约束要求 `due_at > available_at`，因此分别使用两个合法时间窗口验证 `available_at` 与 `due_at` 的等时刻提交；两次提交均断言保存服务端接收时间。
+- 分支 HEAD `528e31e872abdba7c8d0e352e2adc9f2c4231ec2` 的 CI run `50218972282` 全部成功。合并提交后的目标分支 CI 尚待 GitHub Actions 触发/确认。
+- 本次仅调整测试覆盖，不改变作业业务规则；真实 C++17 Runner 与学生代码执行发布门禁保持关闭。
