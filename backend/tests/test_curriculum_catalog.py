@@ -81,8 +81,11 @@ def test_all_three_noi_stages_have_complete_bounded_knowledge_point_metadata():
     assert set(stages) == {"beginner", "intermediate", "noi"}
     assert len(all_ids) == len(set(all_ids))
 
+    # Counts are a versioned baseline for the 2025 syllabus mapping.
+    expected_counts = {"beginner": 73, "intermediate": 20, "noi": 18}
     for stage_id, stage in stages.items():
         points = get_knowledge_points(stage_id)
+        assert len(points) == expected_counts[stage_id]
         page_start, page_end = stage["source_pages"]
         difficulty_min, difficulty_max = stage["difficulty_range"]
 
