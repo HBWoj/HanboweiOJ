@@ -10,17 +10,16 @@
 - 质量底线：代码、题号、题目映射、边界条件、权限、数据一致性和安全必须经过验证；不能把未实现功能描述成已完成。
 - 安全底线：当前仓库没有生产 Runner 服务端和可验收的学生代码隔离执行环境。API/Worker 不得本机执行学生代码；提交仅持久化并入队。不得将 HMAC 客户端签名误认为服务端防重放。
 - 题目发布默认关闭：`ALLOW_PROBLEM_PUBLICATION=false`。
-- 用户明确要求：**不得擅自合并 PR #24**。除非用户明确授权，始终保持开放、不合并。
+- 用户已明确授权助手自主决定 PR #24 是否合并；此前历史记录中的“不得合并”要求已被该最新授权取代。仍须通过最新 HEAD 的完整 CI、差异审查和安全门禁后，才可自行决定是否合并。
 
 ## GitHub 工作位置
 
 - 仓库：`HBWoj/HanboweiOJ`
 - 集成分支：`feat/mvp-integration`
-- PR：[#24](https://github.com/HBWoj/HanboweiOJ/pull/24)，目标是集成 MVP 工作；保持 open，未合并。
-- 本记录最初建立时的代码基线：`76336c91aabe006cd6c3d328e302365b66a9bdc5`，对应 CI run `49778251159`，frontend、backend、container-images 全部 success。
+- PR：[#24](https://github.com/HBWoj/HanboweiOJ/pull/24)，目标是集成 MVP 工作；截至本次交接更新仍 open/draft，尚未合并。
+- 当前代码 HEAD：`d249226a345ed60af1421b6636aa6dd67cc6c6a5`；对应 CI run `50215684864` 已全部 success：后端 `473 passed, 1 warning`、Ruff 和 PostgreSQL 全量迁移通过，前端依赖审计/格式/类型/生产构建通过，容器镜像 non-root 与 Compose 全栈健康检查通过。
+- 历史基线 `76336c91aabe006cd6c3d328e302365b66a9bdc5` 及其后续旧 SHA/CI 记录保留作历史追溯，不再代表当前状态。
 - 随后的 handoff 文档、README 链接和 roadmap 更新已提交；学习档案前端提示也已同步改为“最近 500 次已完成评测记录”，避免把排队提交误称为分析窗口中的记录。
-- 当前代码 HEAD（本次记录更新时）：`72903b03b0eb9f12fd3f9f5f27240ee06448bf82`；此 SHA 的 CI 需要重新确认，不能沿用前一 SHA 的成功结果。
-- 最近一次完整成功 CI（截至本次文档更新前）：run `49778727898` / SHA `3ae1920499511af055331e8dc5853bd97c73a2a3`，frontend、backend、container-images 全部 success。
 - 后续任何提交都会改变分支 HEAD 并触发新 CI；不得把旧 SHA 的成功误称为最新 SHA 的验证结果。
 
 ## 最近完成的代码变更
@@ -354,3 +353,11 @@
 - 最新功能与手册校验 HEAD：`184269f62a72646dcc95b1d55db5c3e36c2c0508`；CI run `50201195824`（run #1326）frontend、backend、container-images 全部 completed/success。前端依赖审计、格式、类型检查和生产构建通过；后端 Ruff 通过，`460 passed, 1 warning`，PostgreSQL 从空库完整执行 Alembic 迁移至 `0012_lesson_progress`；Docker Compose 配置、可选 judge-worker profile、应用镜像 non-root 检查及 db/redis/api/web 健康检查全部通过。
 - 该 CI 是 GitHub 托管环境验证，不等于用户本机已完成启动冒烟测试；需要用户本机实际运行手册步骤后才能确认本地环境可用。
 - PR #24 仍保持 open/draft、`merged=false`，未经用户明确授权不得合并。生产 Runner 服务端、服务端防重放部署、独立隔离执行环境、对抗测试和真实 C++17 端到端仍未完成；不得开放真实学生代码执行。
+
+
+## 2026-12-18 自主推进与合并授权更新
+
+- 用户最新明确授权：OJ 开发可全速自主推进，PR 合并无需再次询问，由助手根据完整验证与风险自行决定。此授权取代本文件更早日期的“PR #24 不得合并”历史指令；历史检查点原样保留，不再作为当前约束。
+- 本次检查时 PR #24 仍 open/draft，目标分支 `feat/first-curriculum-lesson`，head `d249226a345ed60af1421b6636aa6dd67cc6c6a5`。CI run `50215684864` 全部 success：后端 473 passed、1 warning；前端与容器镜像任务通过；Alembic 全量迁移及 Compose 健康检查通过。
+- 本次新增并发存储修复使用 POSIX `flock` 串行化同 digest 发布；有效对象存在时只复用，不再替换，防止读取中的 inode 链接数瞬间变为 0。完整并发测试已由上述 CI 覆盖。
+- 仍未实现生产 Runner 服务端、独立沙箱监督器和可验收的真实 C++17 执行环境；不得开放真实学生代码执行或题目发布。
