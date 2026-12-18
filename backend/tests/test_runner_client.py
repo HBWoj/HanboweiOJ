@@ -321,6 +321,7 @@ def test_http_runner_rejects_oversized_request_before_network_io(monkeypatch):
     finally:
         client.close()
 
+
 def test_http_runner_never_follows_redirects_even_with_custom_client():
     requests = []
 
@@ -348,6 +349,7 @@ def test_http_runner_never_follows_redirects_even_with_custom_client():
         assert requests == [httpx.URL("https://runner.example.test/v1/jobs")]
     finally:
         client.close()
+
 
 def test_http_runner_uses_validated_origin_with_custom_client():
     requests = []
