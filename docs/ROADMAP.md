@@ -258,3 +258,13 @@
 - 最新提交 `827fa26bd607307661e044308297db27d496db5a`，CI run `50039573860`：backend、frontend、container-images 三个 Job 全部 success；Ruff 检查/格式检查通过，后端 `451 passed, 1 warning`，PostgreSQL Alembic 迁移、前端依赖审计/格式/类型/生产构建、容器 non-root 与 Compose health checks 均通过。
 - 当前实现仍是可复用的认证验证原语，不是已部署的 Runner HTTP 服务端；生产服务端路由、凭据配置与轮换、持久化 replay store 运维、独立沙箱监督器、隔离主机对抗测试和真实 C++17 端到端验收仍未完成。不得据此开放学生代码执行。
 - PR #24 继续保持 open/draft、未合并；未经用户明确授权不得合并。
+
+
+## 2026-12-18 教学试用收敛与课程级别入口
+
+- [x] 编写本机教学试用操作手册，明确账号/课程/班级/进度/教师分析的可试用范围、启动验收和数据保护步骤。
+- [x] 修正课程列表只展示入门级的问题，学生可在入门级、提高级和 NOI 级之间切换，并看到各级已发布课程数量及空状态。
+- [x] 校验本机试用配置说明与 Compose 实际行为一致；保持提交不执行、问题发布默认关闭和 localhost 绑定。
+- 最新验证 HEAD `184269f62a72646dcc95b1d55db5c3e36c2c0508`，CI run `50201195824`：frontend、backend、container-images 全部 success；后端 `460 passed, 1 warning`，Ruff 和 Alembic 全量迁移通过，前端依赖审计/格式/类型/生产构建通过，容器 non-root 与完整 Compose 健康检查通过。
+- GitHub CI 不能替代用户本机冒烟测试。明日试用仍须按 `docs/TEACHING_PILOT_RUNBOOK.md` 在本机验证。
+- PR #24 保持 open/draft、未合并。生产 Runner、隔离沙箱与真实 C++17 端到端安全验收仍未完成。
