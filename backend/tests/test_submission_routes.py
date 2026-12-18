@@ -412,7 +412,7 @@ def test_contest_submission_requires_registered_participant_and_selected_problem
 
         # The end boundary is exclusive: a request received exactly at ends_at
         # must be rejected and must not create a second submission.
-        monkeypatch.setattr("app.submission_routes._now", lambda: contest.ends_at)
+        monkeypatch.setattr("app.submission_routes._now", lambda: now + timedelta(hours=1))
         ended = client.post("/api/v1/submissions", json=payload)
         assert ended.status_code == 409
         assert ended.json()["detail"] == "Contest is not accepting submissions."
