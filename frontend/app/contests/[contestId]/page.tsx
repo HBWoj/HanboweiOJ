@@ -13,6 +13,7 @@ type Contest = {
   title: string;
   description: string;
   mode: "oi" | "acm" | "custom";
+  scoring_version: string;
   status: string;
   starts_at: string;
   ends_at: string;
@@ -432,6 +433,7 @@ export default function ContestDetailPage() {
         <>
           <section className="welcomePanel">
             <p className="eyebrow">CONTEST · {contest.mode.toUpperCase()}</p>
+            <p className="mutedText">计分规则版本：{contest.scoring_version}</p>
             <h1>{contest.title}</h1>
             <p>{contest.description}</p>
             <p>

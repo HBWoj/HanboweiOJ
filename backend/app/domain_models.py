@@ -426,6 +426,10 @@ class Contest(Base):
     __table_args__ = (
         CheckConstraint("mode IN ('oi', 'acm', 'custom')", name="ck_contests_mode"),
         CheckConstraint(
+            "length(scoring_version) BETWEEN 1 AND 16",
+            name="ck_contests_scoring_version_length",
+        ),
+        CheckConstraint(
             "status IN ('draft', 'scheduled', 'running', 'ended', 'cancelled')",
             name="ck_contests_status",
         ),
@@ -451,6 +455,9 @@ class Contest(Base):
     penalty_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
     freeze_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     scoring_config: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    scoring_version: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="1", server_default="1"
+    )
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
