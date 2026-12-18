@@ -5,9 +5,9 @@
 ## 当前状态（2026-12-18）
 
 - 当前开发分支：`feat/mvp-integration`
-- 当前分支 HEAD：`e1fd22697918e9f8ddea583d6ab5013b55fc9b09`
+- 当前分支：以 GitHub `feat/mvp-integration` 最新提交为准；本文件按批次追加，不把固定 SHA 当作永久最新版本。
 - 最近一次代码功能验证提交：`184269f62a72646dcc95b1d55db5c3e36c2c0508`
-- 最近一次完整 CI：run `50201589047`，对应 HEAD `e1fd2269`，frontend、backend、container-images 均 completed/success。
+- 最近一次完整 CI：run `50201589047`，对应提交 `e1fd2269`，frontend、backend、container-images 均 completed/success。随后新增的项目状态页和 README 索引属于文档改动，其 CI 尚待完成。
 - PR #24：open、draft、未合并；未经明确授权不合并。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未由助手访问用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境与账号流程。
 
@@ -30,6 +30,13 @@
 - 当前教学试用只限本机 localhost，不要直接暴露到局域网或公网。
 
 ## 最近验证记录
+
+### 2026-12-18：建立单一项目状态入口
+
+- 新增本文件，集中记录当前可试用范围、未交付边界、验证结果和下一阶段优先级；约定以后每批工作在此简要追加，避免多份文档重复长篇汇报。
+- README 增加本页入口，并明确区分 HMAC 验签/防重放原语与尚未部署的生产 Runner 服务端。
+- 状态页提交 `bc5b7940`、README 更新提交 `816bdf07`；对应文档 CI 需在 GitHub Actions 完成后确认。
+
 
 ### 2026-12-18：课程分级入口与教学试用手册
 
