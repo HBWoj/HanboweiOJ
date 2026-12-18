@@ -380,10 +380,19 @@ def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
         db.add(student)
         db.commit()
         app.dependency_overrides[get_authenticated_user] = lambda: student
+        received_at = datetime.now(UTC)
+        monkeypatch.setattr("app.contest_routes._now", lambda: received_at)
 
         registered = client.post(f"/api/v1/contests/{contest_id}/register")
         assert registered.status_code == 201
         assert registered.json()["status"] == "registered"
+        participant = db.query(ContestParticipant).one()
+        registered_at = (
+            participant.registered_at.replace(tzinfo=UTC)
+            if participant.registered_at.tzinfo is None
+            else participant.registered_at
+        )
+        assert registered_at == received_at
 
         db.add(
             Submission(
