@@ -80,3 +80,10 @@
 - `PUT /api/v1/lessons/{lesson_id}/progress` 与 `DELETE /api/v1/lessons/{lesson_id}/progress` 现在统一调用浏览器请求 Origin + CSRF 校验，与账号、作业、错题等状态修改接口保持一致。
 - 新增回归测试：拒绝 CSRF 校验失败的新增/删除请求，并确认数据库中的原有完成记录不被修改。
 - 关键文件：`backend/app/lesson_routes.py`、`backend/tests/test_lesson_progress.py`。尚待最新 GitHub Actions 验证；未声称已完成本机测试。
+
+
+### 2026-12-18：学习记录与错题本写操作统一 CSRF 防护
+
+- 延伸安全审查发现，错题本新增、修改复习状态/备注/复习日期、删除记录三个浏览器写接口也缺少服务端 CSRF 校验；前端带令牌不能代替服务端验证。
+- 已为课程进度 PUT/DELETE 及错题本 PUT/PATCH/DELETE 统一接入 Origin + double-submit CSRF 校验，并为两组接口增加拒绝校验失败请求、验证数据库记录不变的回归测试。
+- 关键文件：`backend/app/lesson_routes.py`、`backend/app/learning_routes.py` 及对应测试。最新代码批次等待 GitHub Actions；尚未进行用户本机测试。
