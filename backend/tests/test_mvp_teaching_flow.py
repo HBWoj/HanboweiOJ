@@ -20,7 +20,7 @@ from app.domain_models import (
     ProblemVersion,
     Submission,
     TestPackage,
-    TestPackageReview,
+    TestPackageReview as PackageReviewRecord,
 )
 from app.main import app
 from app.models import User
@@ -143,7 +143,7 @@ def test_teacher_to_student_assignment_submission_pilot_flow(tmp_path, monkeypat
         )
         assert reviewed.status_code == 201
         review = db.scalar(
-            select(TestPackageReview).where(TestPackageReview.test_package_id == package.id)
+            select(PackageReviewRecord).where(PackageReviewRecord.test_package_id == package.id)
         )
         assert review is not None
         assert review.reviewer_id == reviewer.id
