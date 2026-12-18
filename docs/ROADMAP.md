@@ -6,8 +6,8 @@
 
 以下状态覆盖本文件中更早的冲刺计划和历史检查点；历史记录保留用于追溯，不代表当前分支或当前验收结论。
 
-- 默认分支：`main`；最近代码集成提交为 `7de0aff019da08ba32995053876cc96187e3fda8`。项目状态文档更新 HEAD `07d307facd1bc6141c632a41d230207f2dae65fd` 的 CI run `50223897556` 全部成功。
-- PR #27/#30/#31 已合并至 main，分别完成教学型 MVP 核心集成、首版比赛范围确认和比赛计分算法版本化。PR #31 迁移 `0014_contest_scoring_version` 已通过 PostgreSQL CI。
+- 默认分支：`main`；最近代码集成提交为 PR #32 merge commit `2010c796a554b99c6853fd674103b539ca077e17`。当前文档 HEAD `27c46870c36a8f9b71d6dce9572b3fa9adf6f76b` 的 CI run `50239212696` 全部成功，后端 483 passed、1 warning。
+- PR #27/#30/#31/#32 已合并至 main，分别完成教学型 MVP 核心集成、首版比赛范围确认、比赛计分算法版本化和 ASGI Runner 请求认证适配器（仅库代码）。PR #31 迁移 `0014_contest_scoring_version` 已通过 PostgreSQL CI。
 - 已实现并经过 CI 验证的范围：认证与角色、NOI 课程与学习进度、题库/题目版本及测试包审核门禁、班级作业、比赛基础管理与 OI/ACM/custom 计分、学习档案、教师班级学习分析、持久化判题队列，以及仅供未来网关复用的 ASGI/HMAC 请求认证适配器（PR #32，已合并）。
 - PR #32 已将 ASGI 原始请求提取、重复认证头拒绝、流式请求体上限和 HMAC/Redis nonce 验证适配器合入 main；它仍不是生产 Runner HTTP 路由。尚不能称为完整在线评测：学生 C++17 只进入持久化队列，不会被编译/执行。生产 Runner HTTP 服务、独立沙箱监督器、隔离执行主机、真实 C++17 端到端和资源限制对抗验收仍未完成。保持 `ALLOW_PROBLEM_PUBLICATION=false`，不允许把普通 Docker Worker 当成沙箱。
 - 本机/课堂验收尚未由用户 Windows 设备完成；按 `docs/TEACHING_PILOT_RUNBOOK.md` 仅做 localhost 单机试用。不能把 GitHub CI 成功描述为本机部署成功。

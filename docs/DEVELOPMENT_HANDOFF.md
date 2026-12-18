@@ -2,8 +2,8 @@
 
 ## 当前权威状态（2026-12-18，优先于下方历史检查点）
 
-- 默认分支为 `main`。PR #27 已将教学型 MVP 核心集成至 main；PR #30 将校内比赛与模拟赛纳入首版范围；PR #31 已合并比赛计分算法版本化（迁移 `0014_contest_scoring_version`）。
-- 最近代码集成提交：`7de0aff019da08ba32995053876cc96187e3fda8`。其后的项目状态文档更新 HEAD：`07d307facd1bc6141c632a41d230207f2dae65fd`；对应 CI run `50223897556` 三个 Job 全部 success。PR #31 合并后代码 CI run `50223558984` 也全部 success，后端 477 passed、1 warning，迁移通过至 `0014_contest_scoring_version`。
+- 默认分支为 `main`。PR #27 已将教学型 MVP 核心集成至 main；PR #30 将校内比赛与模拟赛纳入首版范围；PR #31 已合并比赛计分算法版本化；PR #32 已合并 ASGI Runner 请求认证适配器（非生产网关）。
+- 最近代码集成提交：PR #32 merge commit `2010c796a554b99c6853fd674103b539ca077e17`。当前文档 HEAD `27c46870c36a8f9b71d6dce9572b3fa9adf6f76b` 的 main CI run `50239212696` 三个 Job 全部 success：后端 `483 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移至 `0014_contest_scoring_version`、前端依赖审计/格式/类型/生产构建、容器 non-root 和 Compose 健康检查通过。
 - 当前可验证的教学流程包括账号/角色、NOI 课程目录与课程进度、题目版本与测试包审核/发布门禁、班级作业、比赛管理与基础计分、学习档案和教师班级学习分析。教学试点 E2E 明确验证到“提交进入持久化队列”，不执行学生代码。
 - 比赛每场保存服务端分配的 `scoring_version`。新增计分语义时必须按版本分派并保留历史实现；未知版本排行榜 fail closed（HTTP 409）。
 - **不可越过的安全门槛**：`ALLOW_PROBLEM_PUBLICATION=false` 保持关闭；学生 C++17 代码只可进入持久化队列，不得在 API/普通 Worker/宿主机执行。当前没有已部署的生产 Runner HTTP 服务、独立沙箱监督器、隔离执行主机与资源限制对抗验收。普通 Docker 容器不等于安全沙箱。
@@ -27,10 +27,10 @@
 ## GitHub 工作位置
 
 - 仓库：`HBWoj/HanboweiOJ`
-- 默认分支：`main`；最近代码集成提交 `7de0aff019da08ba32995053876cc96187e3fda8`（PR #31 merge）。当前 main HEAD `8e0528cccc345d89e9954648258b33b757da154e`，包含交接、路线图、教学试用手册和项目状态文档更新。
-- PR #27、#30、#31 已合并至 main。PR #31 的比赛计分版本化迁移为 `0014_contest_scoring_version`。
-- PR #32 已合并至 `main`，merge commit `2010c796a554b99c6853fd674103b539ca077e17`：可复用 ASGI 请求提取/HMAC 认证适配器及 6 项回归测试。PR push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 483 passed、1 warning；合并后 CI run `50239129772` 待完成。该适配器不是生产 Runner 路由，也不执行代码。
-- 文档更新后的 main CI run `50238699536` 已全部 success，后端 477 passed、1 warning；PR #32 两个 CI run `50238790373` / `50238795975` 全部 success，后端 483 passed、1 warning。当前 merge commit 的 run `50239129772` 待完成。
+- 默认分支：`main`；最近代码集成提交 `2010c796a554b99c6853fd674103b539ca077e17`（PR #32 merge）。当前文档 HEAD `27c46870c36a8f9b71d6dce9572b3fa9adf6f76b`，包含交接、路线图、教学试用手册、README 和项目状态更新。
+- PR #27、#30、#31、#32 已合并至 main。PR #31 的比赛计分版本化迁移为 `0014_contest_scoring_version`；PR #32 的 ASGI 认证适配器仍仅为库代码。
+- PR #32 已合并至 `main`，merge commit `2010c796a554b99c6853fd674103b539ca077e17`：可复用 ASGI 请求提取/HMAC 认证适配器及 6 项回归测试。PR push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 483 passed、1 warning；合并后 main CI run `50239212696` 也全部 success。该适配器不是生产 Runner 路由，也不执行代码。
+- 文档更新后的 main CI run `50238699536` 全部 success，后端 477 passed、1 warning；PR #32 两个 CI run `50238790373` / `50238795975` 全部 success，后端 483 passed、1 warning；合并与最终文档同步后的 main CI run `50239212696` 全部 success，后端 483 passed、1 warning。
 - 用户授权助手自主决定常规 PR 合并；只有在最新 HEAD 完整 CI 通过、差异审查无阻塞问题且不越过执行安全门禁时才合并。
 - 学生代码执行安全门槛：无生产 Runner 服务端、独立沙箱监督器/执行主机和对抗测试前，学生 C++17 只能持久化排队；`ALLOW_PROBLEM_PUBLICATION=false` 保持关闭。
 - 本机 Windows/课堂验收仍未完成。GitHub CI 不能代替用户电脑上的 Docker 启动、账号流程和数据持久化实测。

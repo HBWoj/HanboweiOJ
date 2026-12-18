@@ -4,13 +4,13 @@
 
 ## 当前状态（2026-12-18）
 
-- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #31 merge）：`7de0aff019da08ba32995053876cc96187e3fda8`。
+- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #32 merge）：`2010c796a554b99c6853fd674103b539ca077e17`。
 - PR #27 已合并至 `main`（`a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`），集成账号/角色、NOI 课程、题库、班级作业、比赛、学习档案、判题队列和端到端教学试点测试。
 - PR #30 已合并至 `main`（`e136a2456d514583211ecee57ec0cc6ed2bfdbb6`），`docs/PRODUCT_REQUIREMENTS.md` 第 8 节明确首版校内比赛、模拟赛、OI/ACM/自定义计分范围及验收要求。
 - PR #31 已合并至 `main`（`7de0aff019da08ba32995053876cc96187e3fda8`），为比赛保存服务端分配的 `scoring_version`；新比赛与历史比赛初始版本均为 `1`，未知版本的排行榜请求在权限检查后 fail closed 返回 HTTP 409。
 - main 合并后 CI run `50223558984` 三个 Job 全部 success：后端 `477 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移至 `0014_contest_scoring_version`、前端依赖审计/格式/类型/生产构建、Compose 默认与 Worker profile、non-root 镜像及全栈健康检查均通过。
 - 题目内存配置限制为 16–4,096 MiB；迁移 `0013_problem_memory_limit_cap` 会将历史超限元数据收敛到上限。端到端教学试点测试覆盖题目审核/发布、班级、作业、提交入队、学生读取本人代码快照和教师进度隐私，但明确不执行学生代码。
-- PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。PR 两类 CI run `50238790373`（push）和 `50238795975`（pull_request）均成功，后端 `483 passed, 1 warning`，Ruff、迁移至 0014、前端构建和容器健康检查通过；合并后 CI run `50239129772` 待完成。
+- PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。PR 两类 CI run `50238790373`（push）和 `50238795975`（pull_request）均成功，后端 `483 passed, 1 warning`，Ruff、迁移至 0014、前端构建和容器健康检查通过；合并后及文档同步后的 main CI run `50239212696` 全部 success：后端 `483 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端审计/格式/类型/构建、容器 non-root 和 Compose 全栈健康检查通过。
 - 学生 C++17 代码仍只进入持久化判题队列，不会被编译或执行；生产 Runner、独立沙箱监督器和资源限制对抗验收仍未完成。保持 `ALLOW_PROBLEM_PUBLICATION=false`。
 - 用户已授权助手自主决定常规 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未在用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境、账号流程和持久化数据。
