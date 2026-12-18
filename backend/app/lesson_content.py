@@ -348,11 +348,13 @@ def get_lesson(lesson_id: str) -> dict | None:
             continue
 
         result = deepcopy(lesson)
-        result["luogu_problems"] = [
-            problem
-            for problem in VERIFIED_LUOGU_PROBLEMS.get(lesson_id, [])
-            if problem.get("verification_status") == "verified"
-        ]
+        result["luogu_problems"] = deepcopy(
+            [
+                problem
+                for problem in VERIFIED_LUOGU_PROBLEMS.get(lesson_id, [])
+                if problem.get("verification_status") == "verified"
+            ]
+        )
         stage_lessons = [item for item in published if item["stage"] == lesson["stage"]]
         stage_index = next(
             position for position, item in enumerate(stage_lessons) if item["id"] == lesson_id
