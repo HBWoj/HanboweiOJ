@@ -524,6 +524,7 @@ def contest_leaderboard(
             max_scores,
             rank_by=contest.scoring_config.get("rank_by", ["total_score", "penalty_seconds"]),
             participant_ids={str(user_id) for user_id in participant_ids},
+            penalty_minutes=contest.penalty_minutes,
         )
     else:
         standings = calculate_oi_standings(
