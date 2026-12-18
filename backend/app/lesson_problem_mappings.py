@@ -94,6 +94,28 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_source": "洛谷官方题目页的题号、标题、木棍长度每次整除 2 并向下取整的规则、输入输出格式及 1≤a≤10^9 数据范围；官方英文页的难度标记",
             "verified_at": "2026-12-18",
         },
+        {
+            "problem_id": "P5718",
+            "title": "〖深基4.例2〗找最小值",
+            "url": "https://www.luogu.com.cn/problem/P5718",
+            "practice_level": "综合应用",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方英文题目页标注为 Beginner",
+            "recommendation_reason": (
+                "题目要求读入 n 个非负整数并求最小值；可以在一次循环中逐个读入，"
+                "用条件判断更新当前最小值，无需数组或排序，直接训练循环遍历与状态维护。"
+            ),
+            "learning_goals": [
+                "根据 n 控制循环恰好读取 n 个数据。",
+                "使用首个输入值初始化当前最小值，避免错误地固定初始化为 0。",
+                "在后续每轮比较当前输入值并按需更新最小值。",
+                "理解在线处理只需维护一个当前答案，不必保存全部数据。",
+                "检查 n=1 及所有输入值相同等边界情况。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页的题号、标题、输入输出要求及 n≤100、0≤a_i≤1000 数据范围；官方英文题目页的 Beginner 难度标记",
+            "verified_at": "2026-12-18",
+        },
     ],
     "beginner.cpp.nested_loops.lesson-01": [
         {
