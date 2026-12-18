@@ -58,7 +58,9 @@ def make_client(store: MemoryNonceStore, *, max_body_bytes: int = 1024):
                 max_body_bytes=max_body_bytes,
             )
         except RunnerReplayStoreUnavailable as exc:
-            raise HTTPException(status_code=503, detail="Runner replay protection unavailable") from exc
+            raise HTTPException(
+                status_code=503, detail="Runner replay protection unavailable"
+            ) from exc
         except RunnerAuthenticationError as exc:
             raise HTTPException(status_code=401, detail=str(exc)) from exc
         return {
