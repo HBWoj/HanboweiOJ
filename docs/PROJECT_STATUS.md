@@ -4,7 +4,7 @@
 
 ## 当前状态（2026-12-18）
 
-- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #32 merge）：`2010c796a554b99c6853fd674103b539ca077e17`。
+- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #37 merge）：`782dc1962510731736445a0db40baadd1fb4f3cc`。
 - PR #27 已合并至 `main`（`a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`），集成账号/角色、NOI 课程、题库、班级作业、比赛、学习档案、判题队列和端到端教学试点测试。
 - PR #30 已合并至 `main`（`e136a2456d514583211ecee57ec0cc6ed2bfdbb6`），`docs/PRODUCT_REQUIREMENTS.md` 第 8 节明确首版校内比赛、模拟赛、OI/ACM/自定义计分范围及验收要求。
 - PR #31 已合并至 `main`（`7de0aff019da08ba32995053876cc96187e3fda8`），为比赛保存服务端分配的 `scoring_version`；新比赛与历史比赛初始版本均为 `1`，未知版本的排行榜请求在权限检查后 fail closed 返回 HTTP 409。
@@ -18,6 +18,13 @@
 - 学生 C++17 代码仍只进入持久化判题队列，不会被编译或执行；生产 Runner、独立沙箱监督器和资源限制对抗验收仍未完成。
 - 用户已授权助手自主决定常规 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未在用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境、账号流程和持久化数据。
+
+### 2026-12-18：Runner ASGI 请求体入口加固
+
+- PR #36 已合并（`6750a478c82b2495aaec268293ffd5af15732fcc`）：ASGI 适配器在读取请求体前拒绝重复、格式错误或声明超限的 Content-Length；保留流式实际字节数上限，不能依赖声明长度作为唯一限制。
+- PR #36 对应 CI run `50243078614` 的 backend、frontend、container-images 三个 Job 全部 success；未进行用户本机验证。
+- PR #37 已合并（`782dc1962510731736445a0db40baadd1fb4f3cc`）：新增原始 ASGI 请求回归，覆盖缺失 Content-Length、低报 Content-Length、流式超限 fail closed，以及没有 Content-Length 的有界请求验签和解析。
+- PR #37 对应 CI run `50245039337` 的 backend、frontend、container-images 三个 Job 全部 success。上述改动仍是可复用库与测试，不是生产 Runner 路由；反向代理/HTTP服务器预缓冲前的请求体限制、可信 Runner 身份、密钥运维和隔离执行环境仍未交付。
 
 ## 可试用范围
 
