@@ -14,8 +14,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "difficulty": "基础",
             "difficulty_basis": "本站教学分层判断；不冒充洛谷官方难度标记",
             "recommendation_reason": (
-                "题目要求保存固定数量的数据并逐个检查，适合练习一维数组的输入、"
-                "顺序遍历和条件计数。"
+                "题目要求保存固定数量的数据并逐个检查，适合练习一维数组的输入、顺序遍历和条件计数。"
             ),
             "learning_goals": [
                 "按题目给定数量读入数组元素。",
