@@ -371,17 +371,26 @@ def test_contest_submission_requires_registered_participant_and_selected_problem
                 partial_score_enabled=True,
             )
         )
-        db.add(ContestParticipant(contest_id=contest.id, user_id=student.id))
+        participant = ContestParticipant(
+            contest_id=contest.id,
+            user_id=student.id,
+            status="withdrawn",
+        )
+        db.add(participant)
         db.commit()
 
-        response = client.post(
-            "/api/v1/submissions",
-            json={
-                "problem_version_id": str(version.id),
-                "contest_id": str(contest.id),
-                "source_code": "int main() {}",
-            },
-        )
+        payload = {
+            "problem_version_id": str(version.id),
+            "contest_id": str(contest.id),
+            "source_code": "int main() {}",
+        }
+        withdrawn = client.post("/api/v1/submissions", json=payload)
+        assert withdrawn.status_code == 404
+        assert db.query(Submission).count() == 0
+
+        participant.status = "registered"
+        db.commit()
+        response = client.post("/api/v1/submissions", json=payload)
         assert response.status_code == 202
         saved = db.query(Submission).one()
         assert saved.contest_id == contest.id
