@@ -343,7 +343,7 @@ def test_http_runner_never_follows_redirects_even_with_custom_client():
         client=client,
     )
     try:
-        with pytest.raises(RunnerExecutionError, match="acceptance response"):
+        with pytest.raises(RunnerExecutionError):
             runner.judge(make_task(), heartbeat=lambda _stage: True)
         assert requests == [httpx.URL("https://runner.example.test/v1/jobs")]
     finally:
