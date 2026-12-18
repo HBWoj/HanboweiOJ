@@ -355,7 +355,8 @@ def test_contest_submission_requires_registered_participant_and_selected_problem
     engine, db, student, client = setup_client("contestsubmitstudent")
     try:
         _problem, version = create_problem(db)
-        now = datetime.now(UTC)
+        now = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+        monkeypatch.setattr("app.submission_routes._now", lambda: now)
         contest = Contest(
             created_by=student.id,
             title="比赛提交",
@@ -402,6 +403,20 @@ def test_contest_submission_requires_registered_participant_and_selected_problem
         assert response.status_code == 202
         saved = db.query(Submission).one()
         assert saved.contest_id == contest.id
+        saved_created_at = (
+            saved.created_at.replace(tzinfo=UTC)
+            if saved.created_at.tzinfo is None
+            else saved.created_at
+        )
+        assert saved_created_at == now
+
+        # The end boundary is exclusive: a request received exactly at ends_at
+        # must be rejected and must not create a second submission.
+        monkeypatch.setattr("app.submission_routes._now", lambda: contest.ends_at)
+        ended = client.post("/api/v1/submissions", json=payload)
+        assert ended.status_code == 409
+        assert ended.json()["detail"] == "Contest is not accepting submissions."
+        assert db.query(Submission).count() == 1
     finally:
         cleanup(engine, db)
 
