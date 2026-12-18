@@ -439,6 +439,56 @@ def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
         cleanup(engine, db)
 
 
+def test_public_contest_registration_closes_at_exact_start(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "exactstartteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        payload = contest_payload()
+        starts_at = datetime.fromisoformat(payload["starts_at"])
+        created = client.post("/api/v1/contests", json=payload)
+        contest_id = created.json()["id"]
+        client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+            },
+        )
+        client.post(f"/api/v1/contests/{contest_id}/schedule")
+
+        student = User(
+            username="exactstartstudent",
+            display_name="边界报名学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+
+        monkeypatch.setattr("app.contest_routes._now", lambda: starts_at)
+        at_start = client.post(f"/api/v1/contests/{contest_id}/register")
+        assert at_start.status_code == 409
+        assert db.query(ContestParticipant).count() == 0
+
+        received_at = starts_at - timedelta(microseconds=1)
+        monkeypatch.setattr("app.contest_routes._now", lambda: received_at)
+        before_start = client.post(f"/api/v1/contests/{contest_id}/register")
+        assert before_start.status_code == 201
+        participant = db.query(ContestParticipant).one()
+        registered_at = (
+            participant.registered_at.replace(tzinfo=UTC)
+            if participant.registered_at.tzinfo is None
+            else participant.registered_at
+        )
+        assert registered_at == received_at
+    finally:
+        cleanup(engine, db)
+
+
 def test_disqualified_student_cannot_self_register_again(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, teacher, client = setup_client("teacher", "disqualifiedregisterteacher")
