@@ -20,8 +20,8 @@ from app.domain_models import (
     ProblemVersion,
     Submission,
     TestPackage,
-    TestPackageReview as PackageReviewRecord,
 )
+from app.domain_models import TestPackageReview as PackageReviewRecord
 from app.main import app
 from app.models import User
 
