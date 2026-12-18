@@ -143,3 +143,12 @@
 - 失败点仍是 SQLite 测试中把 API 返回的字符串 UUID 直接传给 SQLAlchemy UUID 主键查询；这次出现在 `test_mistake_archive_mutations_reject_failed_csrf` 的数据库状态复核步骤。CSRF 拒绝断言已通过，失败发生在验证记录未改变的查询类型转换。
 - 已在 `backend/tests/test_learning_routes.py` 将该查询改为 `UUID(mistake_id)`，提交 `f53911bb`。这是测试代码修正，不改变接口行为；等待新 CI 完整验证。
 - 未进行用户本机测试；PR #24 继续保持 open/draft，不合并；题目发布门禁与学生代码执行安全边界保持不变。
+
+
+### 2026-12-18：私有比赛退赛访问权限回归测试
+
+- 对照比赛列表与排行榜访问逻辑，补齐私有比赛参赛者退赛后的权限回归测试：退赛学生不应继续在自己的比赛列表中看到该私有比赛，也不应继续访问排行榜；比赛创建教师仍可正常查看。
+- 测试直接构造 withdrawn 参赛状态，分别验证学生列表过滤、排行榜 404 和比赛所有者访问，避免仅覆盖“取消资格”而遗漏“主动退赛”状态。
+- 关键文件：`backend/tests/test_contest_routes.py`；测试提交 `9f9ca56d`。待本批 GitHub Actions 完整验证。
+- 上一批提交 `9fe42f0a` 的 CI run `50208663531` 已全部通过：后端 `467 passed, 1 warning`，Ruff 通过，PostgreSQL 全量迁移通过；前端检查/构建、容器 non-root 与 Compose 健康检查通过。
+- 未进行用户本机测试；PR #24 保持 open/draft，不合并；题目发布门禁与学生代码执行安全边界不变。
