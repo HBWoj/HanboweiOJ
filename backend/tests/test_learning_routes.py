@@ -542,7 +542,7 @@ def test_mistake_archive_mutations_reject_failed_csrf(monkeypatch):
         assert rejected_save.status_code == 403
         assert rejected_update.status_code == 403
         assert rejected_delete.status_code == 403
-        record = db.query(MistakeRecord).filter_by(id=mistake_id).one()
+        record = db.query(MistakeRecord).filter_by(id=UUID(mistake_id)).one()
         assert record.note == ""
         assert record.review_status == "needs_review"
     finally:
