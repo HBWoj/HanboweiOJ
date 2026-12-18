@@ -696,6 +696,84 @@ def test_contest_problem_statement_is_hidden_until_start_for_registered_students
         cleanup(engine, db)
 
 
+
+def test_custom_contest_leaderboard_uses_configured_penalty_minutes():
+    engine, db, teacher, client = setup_client("teacher", "custompenaltyteacher")
+    try:
+        version = create_published_problem(db, teacher)
+        now = datetime.now(UTC)
+        starts_at = now - timedelta(minutes=10)
+        contest = Contest(
+            created_by=teacher.id,
+            title="自定义罚时排行榜",
+            mode="custom",
+            status="running",
+            starts_at=starts_at,
+            ends_at=now + timedelta(hours=1),
+            penalty_minutes=5,
+            freeze_minutes=0,
+            is_public=True,
+            scoring_config={"rank_by": ["penalty_seconds"]},
+        )
+        db.add(contest)
+        db.flush()
+        db.add(
+            ContestProblem(
+                contest_id=contest.id,
+                problem_version_id=version.id,
+                display_order=1,
+                label="A",
+                max_score=100,
+                partial_score_enabled=True,
+            )
+        )
+        student = User(
+            username="custompenaltystudent",
+            display_name="自定义罚时选手",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        db.add(ContestParticipant(contest_id=contest.id, user_id=student.id))
+        db.add_all(
+            [
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    contest_id=contest.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="wrong_answer",
+                    score=0,
+                    created_at=starts_at + timedelta(seconds=60),
+                ),
+                Submission(
+                    user_id=student.id,
+                    problem_version_id=version.id,
+                    contest_id=contest.id,
+                    language="cpp17",
+                    source_code="int main() { return 0; }",
+                    status="accepted",
+                    score=100,
+                    created_at=starts_at + timedelta(seconds=120),
+                ),
+            ]
+        )
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+
+        response = client.get(f"/api/v1/contests/{contest.id}/leaderboard")
+
+        assert response.status_code == 200
+        standing = response.json()[0]
+        assert standing["total_score"] == 100
+        assert standing["penalty_seconds"] == 420
+        assert standing["problem_scores"][0]["penalty_seconds"] == 420
+    finally:
+        cleanup(engine, db)
+
+
 def test_oi_contest_can_disable_partial_scoring():
     engine, db, teacher, client = setup_client("teacher", "allornothingteacher")
     try:
