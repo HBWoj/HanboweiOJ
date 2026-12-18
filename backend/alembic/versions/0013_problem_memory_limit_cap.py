@@ -15,10 +15,7 @@ depends_on = None
 def upgrade() -> None:
     # Existing problem metadata may exceed the new policy ceiling. Clamp it
     # before adding the constraint so existing databases remain migratable.
-    op.execute(
-        "UPDATE problem_versions SET memory_limit_mb = 4096 "
-        "WHERE memory_limit_mb > 4096"
-    )
+    op.execute("UPDATE problem_versions SET memory_limit_mb = 4096 WHERE memory_limit_mb > 4096")
     with op.batch_alter_table("problem_versions") as batch_op:
         batch_op.drop_constraint("ck_problem_versions_memory_limit", type_="check")
         batch_op.create_check_constraint(
