@@ -27,13 +27,14 @@
 ## GitHub 工作位置
 
 - 仓库：`HBWoj/HanboweiOJ`
-- 默认分支：`main`；最近代码集成提交 `2010c796a554b99c6853fd674103b539ca077e17`（PR #32 merge）。当前文档 HEAD `27c46870c36a8f9b71d6dce9572b3fa9adf6f76b`，包含交接、路线图、教学试用手册、README 和项目状态更新。
-- PR #27、#30、#31、#32 已合并至 main。PR #31 的比赛计分版本化迁移为 `0014_contest_scoring_version`；PR #32 的 ASGI 认证适配器仍仅为库代码。
-- PR #32 已合并至 `main`，merge commit `2010c796a554b99c6853fd674103b539ca077e17`：可复用 ASGI 请求提取/HMAC 认证适配器及 6 项回归测试。PR push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 483 passed、1 warning；合并后 main CI run `50239212696` 也全部 success。该适配器不是生产 Runner 路由，也不执行代码。
-- 文档更新后的 main CI run `50238699536` 全部 success，后端 477 passed、1 warning；PR #32 两个 CI run `50238790373` / `50238795975` 全部 success，后端 483 passed、1 warning；合并与最终文档同步后的 main CI run `50239212696` 全部 success，后端 483 passed、1 warning。
+- 默认分支：`main`。最近一次功能代码集成是 PR #32（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），加入仅供未来网关复用的 ASGI/HMAC 请求认证适配器；它不是生产 Runner 路由。
+- PR #27、#30、#31、#32、#33 均已合并至 main。PR #31 的比赛计分版本化迁移为 `0014_contest_scoring_version`；PR #33 为三阶段知识点目录增加覆盖测试，当前 2025 NOI 目录基线为入门级 73、提高级 20、NOI 级 18。
+- PR #32 push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 483 passed、1 warning；PR #33 push/pull_request CI run `50240714473` 成功，合并后 main CI run `50241045454` 成功，后端 484 passed、1 warning，Ruff、Alembic 至 0014、前端构建和容器健康检查通过。
+- 最新项目状态、路线图与交接文档应以远端 `main` 为准；每次更新后必须核对 GitHub Actions 对应最新 HEAD 的 CI，不得引用旧 SHA 的成功结果冒充最新验证。
 - 用户授权助手自主决定常规 PR 合并；只有在最新 HEAD 完整 CI 通过、差异审查无阻塞问题且不越过执行安全门禁时才合并。
 - 学生代码执行安全门槛：无生产 Runner 服务端、独立沙箱监督器/执行主机和对抗测试前，学生 C++17 只能持久化排队；`ALLOW_PROBLEM_PUBLICATION=false` 保持关闭。
 - 本机 Windows/课堂验收仍未完成。GitHub CI 不能代替用户电脑上的 Docker 启动、账号流程和数据持久化实测。
+- 课程后续工作：issue #35 跟踪提高级/NOI 级课程正文整合与原编号保留；issue #34 跟踪洛谷练习题逐项核验和课程映射。
 
 ## 最近完成的代码变更
 
