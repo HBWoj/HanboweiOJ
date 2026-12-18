@@ -10,8 +10,11 @@
 - PR #31 已合并至 `main`（`7de0aff019da08ba32995053876cc96187e3fda8`），为比赛保存服务端分配的 `scoring_version`；新比赛与历史比赛初始版本均为 `1`，未知版本的排行榜请求在权限检查后 fail closed 返回 HTTP 409。
 - main 合并后 CI run `50223558984` 三个 Job 全部 success：后端 `477 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移至 `0014_contest_scoring_version`、前端依赖审计/格式/类型/生产构建、Compose 默认与 Worker profile、non-root 镜像及全栈健康检查均通过。
 - 题目内存配置限制为 16–4,096 MiB；迁移 `0013_problem_memory_limit_cap` 会将历史超限元数据收敛到上限。端到端教学试点测试覆盖题目审核/发布、班级、作业、提交入队、学生读取本人代码快照和教师进度隐私，但明确不执行学生代码。
-- PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。PR 两类 CI run `50238790373`（push）和 `50238795975`（pull_request）均成功，后端 `483 passed, 1 warning`，Ruff、迁移至 0014、前端构建和容器健康检查通过；合并后及文档同步后的 main CI run `50239212696` 全部 success：后端 `483 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端审计/格式/类型/构建、容器 non-root 和 Compose 全栈健康检查通过。
-- 学生 C++17 代码仍只进入持久化判题队列，不会被编译或执行；生产 Runner、独立沙箱监督器和资源限制对抗验收仍未完成。保持 `ALLOW_PROBLEM_PUBLICATION=false`。
+- PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。
+- PR #33 已合并至 `main`（merge commit `24565937800b5d04607d3344b1b12a2b0e6f5f15`），为 2025 NOI 三阶段知识点目录增加覆盖回归：入门级 73、提高级 20、NOI 级 18；检查 ID 唯一性、阶段前缀、来源页码和难度系数范围。合并后 CI run `50241045454` 全部 success，后端 `484 passed, 1 warning`，Alembic 至 `0014_contest_scoring_version`、前端和容器健康检查通过。PR 两类 CI run `50238790373`（push）和 `50238795975`（pull_request）均成功，后端 `483 passed, 1 warning`，Ruff、迁移至 0014、前端构建和容器健康检查通过；合并后及文档同步后的 main CI run `50239212696` 全部 success：后端 `483 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端审计/格式/类型/构建、容器 non-root 和 Compose 全栈健康检查通过。
+- 课程内容方面：自动化测试确认入门级已发布 74 节；三阶段知识点目录不等于三阶段课程正文已全部交付。提高级/NOI 级课程整合与洛谷练习题逐项核验分别跟踪在 issue #35、#34；目前抽查的课程模块 `luogu_problems` 均为空，不编造题号。
+- `.env.example` 已显式设置 `ALLOW_PROBLEM_PUBLICATION=false`，Compose 默认值也保持关闭。
+- 学生 C++17 代码仍只进入持久化判题队列，不会被编译或执行；生产 Runner、独立沙箱监督器和资源限制对抗验收仍未完成。
 - 用户已授权助手自主决定常规 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未在用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境、账号流程和持久化数据。
 
@@ -295,3 +298,11 @@
 - 新增 `backend/app/runner_gateway_http.py`：提取 ASGI 原始 path/query 与原始 body，拒绝重复认证头，限制流式请求体大小，并在线程池执行同步 HMAC/Redis nonce 验证；新增 6 项回归测试。
 - PR push CI run `50238790373` 与 pull_request CI run `50238795975` 均全部 success：后端 `483 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端审计/格式/类型/构建、容器 non-root 和 Compose 健康检查通过。
 - 该适配器仅为未来网关复用的库代码，没有生产 HTTP 路由、可信传输身份提供器、密钥轮换流程、沙箱监督器或隔离执行主机；不能据此开放学生代码执行。合并后 CI run `50239129772` 仍需完成。
+
+
+### 2026-12-18：补齐三阶段 NOI 知识点目录回归基线
+
+- PR #33 已合并至 `main`（merge commit `24565937800b5d04607d3344b1b12a2b0e6f5f15`）。
+- 新测试将当前 2025 NOI 知识点目录基线固定为入门级 73、提高级 20、NOI 级 18；校验三阶段均非空、ID 全局唯一、阶段前缀正确，来源页码和难度系数处于各阶段声明范围。
+- PR CI run `50240714473` 和合并后 CI run `50241045454` 均通过；合并后后端 `484 passed, 1 warning`，Ruff、Alembic、前端生产构建、non-root 镜像和 Compose 健康检查通过。
+- 另创建 issue #34 跟踪洛谷练习题的逐项核验和课程映射，issue #35 跟踪提高级/NOI 级课程内容整合并保留原课程编号。课程目录数据与已发布课程正文、练习题映射分别验收，不混为一谈。

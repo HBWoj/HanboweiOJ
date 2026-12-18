@@ -2,14 +2,14 @@
 
 ## 当前权威状态（2026-12-18，优先于下方历史检查点）
 
-- 默认分支为 `main`。PR #27 已将教学型 MVP 核心集成至 main；PR #30 将校内比赛与模拟赛纳入首版范围；PR #31 已合并比赛计分算法版本化；PR #32 已合并 ASGI Runner 请求认证适配器（非生产网关）。
-- 最近代码集成提交：PR #32 merge commit `2010c796a554b99c6853fd674103b539ca077e17`。当前文档 HEAD `27c46870c36a8f9b71d6dce9572b3fa9adf6f76b` 的 main CI run `50239212696` 三个 Job 全部 success：后端 `483 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移至 `0014_contest_scoring_version`、前端依赖审计/格式/类型/生产构建、容器 non-root 和 Compose 健康检查通过。
+- 默认分支为 `main`。PR #27 已将教学型 MVP 核心集成至 main；PR #30 将校内比赛与模拟赛纳入首版范围；PR #31 已合并比赛计分算法版本化；PR #32 已合并 ASGI Runner 请求认证适配器（非生产网关）；PR #33 已合并三阶段 NOI 知识点目录覆盖测试。
+- 最近代码集成提交：PR #32 merge commit `2010c796a554b99c6853fd674103b539ca077e17`。当前文档 HEAD `27c46870c36a8f9b71d6dce9572b3fa9adf6f76b` 的 main CI run `50239212696` 三个 Job 全部 success：后端 `484 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移至 `0014_contest_scoring_version`、前端依赖审计/格式/类型/生产构建、容器 non-root 和 Compose 健康检查通过。PR #33 固定知识点目录为 73/20/18，并验证阶段前缀、页码和难度范围。
 - 当前可验证的教学流程包括账号/角色、NOI 课程目录与课程进度、题目版本与测试包审核/发布门禁、班级作业、比赛管理与基础计分、学习档案和教师班级学习分析。教学试点 E2E 明确验证到“提交进入持久化队列”，不执行学生代码。
 - 比赛每场保存服务端分配的 `scoring_version`。新增计分语义时必须按版本分派并保留历史实现；未知版本排行榜 fail closed（HTTP 409）。
 - **不可越过的安全门槛**：`ALLOW_PROBLEM_PUBLICATION=false` 保持关闭；学生 C++17 代码只可进入持久化队列，不得在 API/普通 Worker/宿主机执行。当前没有已部署的生产 Runner HTTP 服务、独立沙箱监督器、隔离执行主机与资源限制对抗验收。普通 Docker 容器不等于安全沙箱。
 - Windows 本机启动、管理员/教师/学生账号流程和真实课堂试用尚未由用户设备验证。GitHub CI 通过不等于本机验收通过。按 `docs/TEACHING_PILOT_RUNBOOK.md` 进行 localhost 单机试用，不得直接暴露局域网/公网。
 - 用户已授权助手根据最新 HEAD 的完整 CI、差异审查和安全门禁自主决定常规 PR 合并；不因授权而跳过验证或安全门槛。
-- 未完成重点：生产 Runner 与独立沙箱、真实 C++17 E2E 与安全对抗测试；教师阶段报告/长期趋势/证据可追溯复习建议；本机实际试用验收；持续核查课程内容与练习题映射的教学质量。
+- 未完成重点：生产 Runner 与独立沙箱、真实 C++17 E2E 与安全对抗测试；教师阶段报告/长期趋势/证据可追溯复习建议；本机实际试用验收；提高级/NOI 级课程内容整合（issue #35）和洛谷练习题逐项核验（issue #34）。
 
 
 > 用途：新开发会话首先阅读本文，即可恢复 HanboweiOJ 当前状态；不要重新扫描整个仓库或重复确认已记录事项。每次结束一轮工作时更新本文件。
