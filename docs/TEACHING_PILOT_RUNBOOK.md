@@ -45,7 +45,7 @@ git pull --ff-only origin feat/mvp-integration
 git switch --track -c feat/mvp-integration origin/feat/mvp-integration
 ```
 
-确认使用已通过 CI 的 `feat/mvp-integration` 分支；本手册对应的最新验证提交为 `1ba2ed7d`（CI run `50197890073` 的 frontend、backend、container-images 三个 Job 均成功）。同步后可用 `git rev-parse --short HEAD` 核对提交。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
+确认使用已通过 CI 的 `feat/mvp-integration` 分支；本手册对应的最新功能验证提交为 `ae503202`（CI run `50216153899` 的 frontend、backend、container-images 三个 Job 均成功；后端 473 passed、1 warning，Ruff 与数据库迁移通过）。后续文档提交可能使 HEAD 前进，但不得把未通过 CI 的代码提交用于教学试用。同步后可用 `git rev-parse --short HEAD` 核对提交。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
 
 首次配置环境文件：
 
