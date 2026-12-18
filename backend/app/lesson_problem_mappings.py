@@ -25,7 +25,29 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页的题号、标题、题意、输入输出格式及数据范围",
             "verified_at": "2026-12-18",
-        }
+        },
+        {
+            "problem_id": "P1427",
+            "title": "小鱼的数字游戏",
+            "url": "https://www.luogu.com.cn/problem/P1427",
+            "practice_level": "综合应用",
+            "difficulty": "基础",
+            "difficulty_basis": "本站教学分层判断；洛谷官方题目页未提供可确认的难度标记",
+            "recommendation_reason": (
+                "题目要求先保存一段长度不超过 100 的整数序列，再按相反顺序输出；"
+                "适合练习数组存储、循环读入、记录有效元素数量和倒序遍历。"
+            ),
+            "learning_goals": [
+                "使用数组保存数量事先未知但有明确上限的一组整数。",
+                "识别输入结束标记，并且不把结束标记作为有效数据保存。",
+                "正确记录实际读入的元素个数。",
+                "从最后一个有效下标开始倒序遍历数组。",
+                "根据题目约定处理输出顺序和空格。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页的题号、标题、结束标记、输入输出要求及最多 100 个整数的数据范围",
+            "verified_at": "2026-12-18",
+        },
     ],
     "beginner.cpp.nested_loops.lesson-01": [
         {
