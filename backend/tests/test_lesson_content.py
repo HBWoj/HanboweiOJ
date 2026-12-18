@@ -1630,12 +1630,14 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     nested_loops = get_lesson("beginner.cpp.nested_loops.lesson-01")
     binary_search = get_lesson("beginner.algorithm.binary_search.lesson-01")
     sorting = get_lesson("beginner.algorithm.sorting.lesson-01")
+    greedy = get_lesson("beginner.algorithm.greedy.lesson-01")
 
     assert arrays is not None
     assert loops is not None
     assert nested_loops is not None
     assert binary_search is not None
     assert sorting is not None
+    assert greedy is not None
     assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046", "P1427"]
     assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722", "P5720", "P5718"]
     assert [item["problem_id"] for item in nested_loops["luogu_problems"]] == ["P1428"]
@@ -1645,8 +1647,12 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert [item["problem_id"] for item in sorting["luogu_problems"]] == ["P1059"]
     assert sorting["luogu_problems"][0]["practice_level"] == "迁移挑战"
     assert sorting["luogu_problems"][0]["difficulty"] == "普及−"
+    assert [item["problem_id"] for item in greedy["luogu_problems"]] == ["P1803"]
+    assert greedy["luogu_problems"][0]["practice_level"] == "迁移挑战"
+    assert greedy["luogu_problems"][0]["difficulty"] == "普及−"
+    assert "结束时间" in greedy["luogu_problems"][0]["recommendation_reason"]
 
-    for lesson in (arrays, loops, nested_loops, binary_search, sorting):
+    for lesson in (arrays, loops, nested_loops, binary_search, sorting, greedy):
         for problem in lesson["luogu_problems"]:
             assert problem["verification_status"] == "verified"
             assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem['problem_id']}"
