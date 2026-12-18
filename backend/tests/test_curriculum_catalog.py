@@ -73,6 +73,8 @@ def test_curriculum_route_returns_404_for_unknown_knowledge_point():
     finally:
         app.dependency_overrides.clear()
 
+
+
 def test_all_three_noi_stages_have_complete_bounded_knowledge_point_metadata():
     stages = {stage["id"]: stage for stage in get_stages()}
     all_points = get_knowledge_points()
