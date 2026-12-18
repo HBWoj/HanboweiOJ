@@ -1,5 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
@@ -11,6 +13,12 @@ from app.domain_models import LessonProgress, MistakeRecord, Problem, ProblemVer
 from app.main import app
 from app.models import User
 
+
+
+
+@pytest.fixture(autouse=True)
+def allow_csrf_in_route_tests(monkeypatch):
+    monkeypatch.setattr("app.learning_routes._require_origin_and_csrf", lambda request: None)
 
 def setup_client():
     engine = create_engine(
@@ -507,5 +515,36 @@ def test_mistake_review_summary_counts_only_own_records_and_due_items():
             "overdue_count": 2,
             "unscheduled_count": 1,
         }
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_mistake_archive_mutations_reject_failed_csrf(monkeypatch):
+    engine, db, student, client = setup_client()
+    try:
+        failed = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
+        saved = client.put(f"/api/v1/learning/mistakes/{failed.id}")
+        assert saved.status_code == 200
+        mistake_id = saved.json()["id"]
+
+        def reject_request(_request):
+            raise HTTPException(status_code=403, detail="Request rejected.")
+
+        monkeypatch.setattr("app.learning_routes._require_origin_and_csrf", reject_request)
+
+        rejected_save = client.put(f"/api/v1/learning/mistakes/{failed.id}")
+        rejected_update = client.patch(
+            f"/api/v1/learning/mistakes/{mistake_id}",
+            json={"note": "不应被写入"},
+        )
+        rejected_delete = client.delete(f"/api/v1/learning/mistakes/{mistake_id}")
+
+        assert rejected_save.status_code == 403
+        assert rejected_update.status_code == 403
+        assert rejected_delete.status_code == 403
+        record = db.query(MistakeRecord).filter_by(id=mistake_id).one()
+        assert record.note == ""
+        assert record.review_status == "needs_review"
     finally:
         cleanup(engine, db)
