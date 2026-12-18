@@ -373,3 +373,7 @@
 - 更新集中映射表、课程教师备注和自动化回归测试；测试锁定 P2249、课程引用、迁移挑战层级、官方难度字段及通用核验元数据。
 - 官方来源：https://www.luogu.com.cn/problem/P2249
 - 本批代码尚未取得 CI 结果；未进行本机测试，未标记为通过。学生代码仍不执行，题目发布门禁保持关闭。
+
+- 后续验证结果：PR #43 HEAD `a55b3da6c2e04a9506216b422b08348e48cc8b02` 的 CI run `50274759420` 已完成，backend、frontend、container-images 三个 job 全部 success；PR #43 已在该 HEAD 未变化的前提下转为 Ready 并 squash 合并。
+- 合并提交：`378e49924f07251f0623b8f372db1a0cf7dbdf94`。本次 CI 覆盖后端 Ruff/pytest/PostgreSQL 迁移、前端依赖审计/格式类型检查/生产构建，以及容器镜像 non-root 和 Compose 健康检查。
+- CI 成功仅证明本次自动化流水线通过，不代表用户 Windows 环境或真实课堂验收完成；生产 Runner、安全沙箱和题目发布门禁仍按既定要求保持关闭。
