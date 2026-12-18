@@ -348,3 +348,26 @@ def test_http_runner_never_follows_redirects_even_with_custom_client():
         assert requests == [httpx.URL("https://runner.example.test/v1/jobs")]
     finally:
         client.close()
+
+def test_http_runner_uses_validated_origin_with_custom_client():
+    requests = []
+
+    def handler(request):
+        requests.append(request.url)
+        return httpx.Response(200, json={})
+
+    client = httpx.Client(
+        base_url="https://attacker.example.test",
+        transport=httpx.MockTransport(handler),
+    )
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        "runner-shared-secret-that-is-at-least-32-bytes",
+        client=client,
+    )
+    try:
+        with pytest.raises(RunnerExecutionError, match="acceptance response"):
+            runner.judge(make_task(), heartbeat=lambda _stage: True)
+        assert requests == [httpx.URL("https://runner.example.test/v1/jobs")]
+    finally:
+        client.close()
