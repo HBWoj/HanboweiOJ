@@ -111,6 +111,7 @@ def test_read_only_storage_requires_existing_root(tmp_path):
     with pytest.raises(FileNotFoundError, match="root does not exist"):
         FilesystemTestPackageStorage(tmp_path / "missing", read_only=True)
 
+
 def test_concurrent_puts_publish_one_readable_immutable_object(tmp_path):
     storage = FilesystemTestPackageStorage(tmp_path / "private")
     payload = b"concurrent content-addressed package" * 100
