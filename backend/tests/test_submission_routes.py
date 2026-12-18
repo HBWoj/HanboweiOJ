@@ -342,10 +342,20 @@ def test_assignment_submission_enforces_available_and_due_windows(monkeypatch):
         assert late.status_code == 409
         assert late.json()["detail"] == "Assignment deadline has passed."
 
-        assignment.due_at = fixed_now + timedelta(hours=1)
+        # Both assignment boundaries are inclusive: opening exactly now
+        # and submitting exactly at due_at must be accepted.
+        assignment.available_at = fixed_now
+        assignment.due_at = fixed_now
         db.commit()
         on_time = client.post("/api/v1/submissions", json=payload)
         assert on_time.status_code == 202
+        saved = db.query(Submission).one()
+        saved_created_at = (
+            saved.created_at.replace(tzinfo=UTC)
+            if saved.created_at.tzinfo is None
+            else saved.created_at
+        )
+        assert saved_created_at == fixed_now
     finally:
         cleanup(engine, db)
 
