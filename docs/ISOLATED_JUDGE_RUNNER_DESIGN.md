@@ -116,6 +116,7 @@ Implemented today:
 - Teacher-owned test-package upload, independent reviewer audit history, and version review/publication state gates.
 - A worker orchestration module that claims jobs, validates the approved package before handing a task to an injected Runner contract, renews and recovers leases, updates compile/judge stages and persists results only under the current lease.
 - An HTTPS Runner client with HMAC-signed requests, claim-token propagation, bounded polling, cancellation on lease loss and strict result-shape validation.
+- A reusable ASGI request-authentication adapter that extracts the raw request target and body, rejects duplicate authentication headers, enforces a streaming body ceiling and invokes the HMAC verifier with the configured nonce store; no production HTTP route invokes it yet.
 - Automated tests for storage, validation, upload/review/publication gates, request-size limits, worker claims, lease recovery and result persistence.
 
 Not implemented today:
@@ -143,7 +144,7 @@ This is a library primitive, not a deployed gateway. The ASGI adapter described 
 The trusted test-package validator permits archives up to 64 MiB. The current HTTP control-plane protocol embeds the archive as base64 inside JSON, so the wire request can exceed 64 MiB even though the archive itself is valid. The client and request-authentication helper therefore share a hard 90 MiB request-body ceiling, leaving bounded room for base64 expansion, source code and manifest metadata. A future gateway must enforce the same or a stricter streaming body limit at the reverse proxy / HTTP server **before buffering the body**, then pass the exact bounded raw bytes to HMAC verification. It must never rely on the verifier's post-read check as a substitute for transport-level limits. Responses remain capped at 1 MiB.
 
 
-### 5.1.1 ASGI request extraction adapter (2026-12-18)
+## 2026-12-18 ASGI request extraction adapter
 
 `backend/app/runner_gateway_http.py` now provides a reusable FastAPI/Starlette adapter for a future Runner gateway. It extracts the exact ASCII ASGI raw path and query string, reads authentication headers from the raw scope while rejecting case-insensitive duplicates, streams the request body under a configurable global ceiling, and invokes the HMAC verifier in a thread pool so synchronous Redis operations do not block the event loop. On success it caches the exact raw body for subsequent endpoint parsing and records the server-resolved Runner identity on request state.
 
