@@ -440,8 +440,49 @@ async def upload_test_package(
             detail="Test package could not be stored safely.",
         ) from exc
 
+    # Re-check and lock the owning records after archive validation/storage.
+    # Review, publication and upload all acquire locks in problem -> version -> package
+    # order so a concurrent state transition cannot attach a package to a published
+    # version or publish while its package is being replaced/reviewed.
+    locked_problem = db.scalar(
+        select(Problem)
+        .where(Problem.id == problem.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    locked_version = db.scalar(
+        select(ProblemVersion)
+        .where(ProblemVersion.id == version.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if (
+        locked_problem is None
+        or locked_version is None
+        or locked_version.problem_id != locked_problem.id
+        or (actor.role != "admin" and locked_problem.owner_id != actor.id)
+    ):
+        raise HTTPException(status_code=404, detail="Problem version not found.")
+    if locked_problem.status == "archived" or locked_version.status in {
+        "published",
+        "archived",
+    }:
+        raise HTTPException(
+            status_code=409, detail="Archived or published versions cannot be changed."
+        )
+    existing = db.scalar(
+        select(TestPackage)
+        .where(TestPackage.problem_version_id == locked_version.id)
+        .with_for_update()
+    )
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A test package already exists for this problem version.",
+        )
+
     package = TestPackage(
-        problem_version_id=version.id,
+        problem_version_id=locked_version.id,
         storage_key=storage_key,
         sha256=sha256,
         manifest={
@@ -488,11 +529,21 @@ def review_test_package(
 ) -> TestPackageReviewResponse:
     """Record an independent review; authors cannot approve their own test package."""
     _require_origin_and_csrf(request)
-    problem = db.scalar(select(Problem).where(Problem.slug == slug))
+    problem = db.scalar(
+        select(Problem)
+        .where(Problem.slug == slug)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if problem is None:
         raise HTTPException(status_code=404, detail="Problem not found.")
-    version = db.get(ProblemVersion, version_id)
-    if version is None or version.problem_id != problem.id:
+    version = db.scalar(
+        select(ProblemVersion)
+        .where(ProblemVersion.id == version_id, ProblemVersion.problem_id == problem.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if version is None:
         raise HTTPException(status_code=404, detail="Problem version not found.")
     if version.status in {"published", "archived"} or problem.status == "archived":
         raise HTTPException(
@@ -542,16 +593,31 @@ def submit_problem_version_for_review(
 ) -> ProblemVersionWorkflowResponse:
     """Submit a draft version only after its test package has independent approval."""
     _require_origin_and_csrf(request)
-    problem = db.scalar(select(Problem).where(Problem.slug == slug))
+    problem = db.scalar(
+        select(Problem)
+        .where(Problem.slug == slug)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if problem is None or (actor.role != "admin" and problem.owner_id != actor.id):
         raise HTTPException(status_code=404, detail="Problem not found.")
-    version = db.get(ProblemVersion, version_id)
-    if version is None or version.problem_id != problem.id:
+    version = db.scalar(
+        select(ProblemVersion)
+        .where(ProblemVersion.id == version_id, ProblemVersion.problem_id == problem.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if version is None:
         raise HTTPException(status_code=404, detail="Problem version not found.")
     if version.status != "draft":
         raise HTTPException(status_code=409, detail="Only draft versions can enter review.")
 
-    package = db.scalar(select(TestPackage).where(TestPackage.problem_version_id == version.id))
+    package = db.scalar(
+        select(TestPackage)
+        .where(TestPackage.problem_version_id == version.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if package is None or package.status != "verified" or package.review_status != "approved":
         raise HTTPException(
             status_code=409,
@@ -608,16 +674,31 @@ def publish_problem_version(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Problem publication is disabled until the isolated Runner passes release gates.",
         )
-    problem = db.scalar(select(Problem).where(Problem.slug == slug))
+    problem = db.scalar(
+        select(Problem)
+        .where(Problem.slug == slug)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if problem is None:
         raise HTTPException(status_code=404, detail="Problem not found.")
-    version = db.get(ProblemVersion, version_id)
-    if version is None or version.problem_id != problem.id:
+    version = db.scalar(
+        select(ProblemVersion)
+        .where(ProblemVersion.id == version_id, ProblemVersion.problem_id == problem.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if version is None:
         raise HTTPException(status_code=404, detail="Problem version not found.")
     if version.status != "review":
         raise HTTPException(status_code=409, detail="Only reviewed versions can be published.")
 
-    package = db.scalar(select(TestPackage).where(TestPackage.problem_version_id == version.id))
+    package = db.scalar(
+        select(TestPackage)
+        .where(TestPackage.problem_version_id == version.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if package is None or package.status != "verified" or package.review_status != "approved":
         raise HTTPException(
             status_code=409,
