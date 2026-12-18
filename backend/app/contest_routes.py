@@ -313,7 +313,7 @@ def schedule_contest(
     actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
 ) -> ContestSummary:
     _require_origin_and_csrf(request)
-    contest = _owned_contest(db, contest_id, actor)
+    contest = _owned_contest(db, contest_id, actor, for_update=True)
     if contest.status != ContestStatus.DRAFT.value:
         raise HTTPException(status_code=409, detail="Only draft contests can be scheduled.")
     if not db.scalar(
