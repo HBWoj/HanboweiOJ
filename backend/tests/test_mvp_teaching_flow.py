@@ -45,8 +45,8 @@ def _test_package_archive(version_id: UUID) -> bytes:
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("manifest.json", json.dumps(manifest).encode())
-        archive.writestr("tests/1.in", b"1 2\\n")
-        archive.writestr("tests/1.out", b"3\\n")
+        archive.writestr("tests/1.in", b"1 2\n")
+        archive.writestr("tests/1.out", b"3\n")
     return output.getvalue()
 
 
@@ -199,7 +199,7 @@ def test_teacher_to_student_assignment_submission_pilot_flow(tmp_path, monkeypat
             json={
                 "problem_version_id": str(version.id),
                 "assignment_id": str(assignment_id),
-                "source_code": "#include <iostream>\\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b;} ",
+                "source_code": "#include <iostream>\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b;} ",
                 "language": "cpp17",
             },
         )
