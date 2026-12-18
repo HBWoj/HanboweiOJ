@@ -47,7 +47,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页的题号、标题、结束标记、输入输出要求及最多 100 个整数的数据范围",
             "verified_at": "2026-12-18",
-        }
+        },
     ],
     "beginner.cpp.nested_loops.lesson-01": [
         {
