@@ -69,6 +69,45 @@ def _authentication_headers(request: Request) -> dict[str, str]:
     return {_REQUIRED_HEADERS[name]: value for name, value in selected.items()}
 
 
+def _validate_declared_content_length(request: Request, max_body_bytes: int) -> None:
+    """Reject ambiguous or oversized Content-Length before consuming the body.
+
+    The streaming limit below remains authoritative because clients can omit or
+    misstate Content-Length. The reverse proxy must still enforce its own
+    pre-buffer request-body limit.
+    """
+    raw_headers = request.scope.get("headers")
+    if not isinstance(raw_headers, (list, tuple)):
+        raise RunnerAuthenticationError("request headers are invalid")
+
+    content_lengths: list[bytes] = []
+    for item in raw_headers:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            raise RunnerAuthenticationError("request headers are invalid")
+        name, value = item
+        if not isinstance(name, bytes) or not isinstance(value, bytes):
+            raise RunnerAuthenticationError("request headers are invalid")
+        if name.lower() == b"content-length":
+            content_lengths.append(value)
+
+    if not content_lengths:
+        return
+    if len(content_lengths) != 1:
+        raise RunnerAuthenticationError("duplicate Content-Length headers")
+
+    raw_length = content_lengths[0]
+    if (
+        not raw_length
+        or len(raw_length) > 20
+        or not raw_length.isdigit()
+        or not raw_length.isascii()
+    ):
+        raise RunnerAuthenticationError("Content-Length header is invalid")
+
+    if int(raw_length) > max_body_bytes:
+        raise RunnerAuthenticationError("request body is too large")
+
+
 async def authenticate_runner_http_request(
     request: Request,
     *,
@@ -96,6 +135,8 @@ async def authenticate_runner_http_request(
 
     headers = _authentication_headers(request)
     path = _request_target(request)
+    _validate_declared_content_length(request, max_body_bytes)
+
     chunks: list[bytes] = []
     total_bytes = 0
     async for chunk in request.stream():
