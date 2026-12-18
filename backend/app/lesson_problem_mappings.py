@@ -117,6 +117,31 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verified_at": "2026-12-18",
         },
     ],
+    "beginner.algorithm.sorting.lesson-01": [
+        {
+            "problem_id": "P1059",
+            "title": "[NOIP 2006 普及组] 明明的随机数",
+            "url": "https://www.luogu.com.cn/problem/P1059",
+            "practice_level": "迁移挑战",
+            "difficulty": "普及−",
+            "difficulty_basis": "洛谷官方题目页标注为普及−；高于基础排序概念练习，作为综合迁移挑战而非必做入门题",
+            "recommendation_reason": (
+                "题目要求对 1 到 1000 范围内的整数去重并升序输出，"
+                "直接对应本课计数排序的值域建模，也能综合检查去重、计数数组初始化和有序输出。"
+            ),
+            "learning_goals": [
+                "从题目约束识别值域只有 1 到 1000，判断可使用计数数组或布尔标记数组。",
+                "读入每个数时记录是否出现，避免重复值被输出多次。",
+                "按数值从小到大遍历值域，利用遍历顺序完成升序输出。",
+                "先统计不同数的数量，再按题目要求输出数量和去重后的序列。",
+                "区分计数排序与比较排序：本题的小值域使 O(n+K) 的计数方法适用。",
+                "检查重复全部相同、所有数均不同以及最小值和最大值边界。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、去重与升序要求、1≤x≤1000、N≤100、输入输出格式；官方题目页难度标注为普及−",
+            "verified_at": "2026-12-18",
+        }
+    ],
     "beginner.algorithm.binary_search.lesson-01": [
         {
             "problem_id": "P2249",
