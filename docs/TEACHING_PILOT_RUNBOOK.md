@@ -142,7 +142,7 @@ docker compose down
 
 至少记录：
 - 使用的 Git commit；
-- Docker Compose 三个核心服务（db、redis、api、web）的健康状态；
+- Docker Compose 四个核心服务（db、redis、api、web）的健康状态；
 - 管理员、教师、学生登录是否成功；
 - 班级创建/加入、课程访问、课程进度是否成功；
 - 作业/比赛是否有真实可用数据；
