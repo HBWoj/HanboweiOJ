@@ -35,8 +35,8 @@ docker compose version
 
 ```powershell
 git fetch origin
-git switch feat/mvp-post-merge-hardening
-git pull --ff-only origin feat/mvp-post-merge-hardening
+git switch main
+git pull --ff-only origin main
 ```
 
 如果提示本地不存在该分支，使用：
