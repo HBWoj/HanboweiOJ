@@ -199,7 +199,7 @@ export default function SubmissionDetailPage() {
                 <p className="eyebrow">VERDICT</p>
                 <h2>{verdictLabels[submission.status] ?? submission.status}</h2>
               </div>
-              <strong>{submission.score} 分</strong>
+              <strong>{isPending ? "待评测" : `${submission.score} 分`}</strong>
             </div>
             <div className="contestMeta">
               <small>提交时间：{displayTime(submission.created_at)}</small>
