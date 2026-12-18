@@ -227,6 +227,7 @@ def test_verifier_accepts_the_exact_headers_generated_by_http_runner(monkeypatch
     finally:
         runner.close()
 
+
 @pytest.mark.parametrize(
     "path",
     [
