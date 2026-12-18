@@ -17,6 +17,18 @@ type LessonSection = {
   expected_files?: Record<string, string>;
 };
 
+type LuoguProblem = {
+  problem_id: string;
+  title: string;
+  url: string;
+  practice_level: string;
+  difficulty: string;
+  difficulty_basis: string;
+  recommendation_reason: string;
+  learning_goals: string[];
+  verification_status: "verified";
+};
+
 type Lesson = {
   id: string;
   title: string;
@@ -35,6 +47,7 @@ type Lesson = {
   exercises: { id: string; level: string; prompt: string; input: string; output: string; hint: string }[];
   summary: string[];
   mastery_check: string[];
+  luogu_problems: LuoguProblem[];
   teacher_note: string;
 };
 
@@ -211,6 +224,24 @@ export default function LessonDetailPage() {
               </div>
             ))}
           </section>
+          {lesson.luogu_problems?.length ? (
+            <section className="lessonPanel">
+              <h2>洛谷配套练习</h2>
+              <p>以下题目已核对题号、标题、题意与本课知识点匹配关系。请先独立完成，再查看自己的思路是否符合学习目标。</p>
+              {lesson.luogu_problems.map((problem) => (
+                <article className="exerciseItem" key={problem.problem_id}>
+                  <p className="eyebrow">{problem.practice_level} · {problem.difficulty}</p>
+                  <h3>{problem.problem_id} · {problem.title}</h3>
+                  <p>{problem.recommendation_reason}</p>
+                  <ul>{problem.learning_goals.map((goal) => <li key={goal}>{goal}</li>)}</ul>
+                  <p className="lessonNote">{problem.difficulty_basis}</p>
+                  <a href={problem.url} target="_blank" rel="noreferrer">
+                    在洛谷打开题目（{problem.problem_id}）
+                  </a>
+                </article>
+              ))}
+            </section>
+          ) : null}
           <section className="lessonPanel">
             <h2>本课小结</h2>
             <ul>{lesson.summary.map((item) => <li key={item}>{item}</li>)}</ul>

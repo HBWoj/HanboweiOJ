@@ -1622,3 +1622,65 @@ def test_ascii_lesson_covers_character_codes_and_digit_conversion():
     assert lesson["sections"][2]["output"] == "7\n5"
     assert lesson["sections"][3]["output"] == "G"
     assert lesson["next_lesson"].startswith("阶段复习")
+
+
+def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
+    arrays = get_lesson("beginner.cpp.arrays.lesson-01")
+    nested_loops = get_lesson("beginner.cpp.nested_loops.lesson-01")
+
+    assert arrays is not None
+    assert nested_loops is not None
+    assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046"]
+    assert [item["problem_id"] for item in nested_loops["luogu_problems"]] == ["P1428"]
+
+    for lesson in (arrays, nested_loops):
+        for problem in lesson["luogu_problems"]:
+            assert problem["verification_status"] == "verified"
+            assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem['problem_id']}"
+            assert problem["title"]
+            assert problem["practice_level"]
+            assert problem["difficulty"]
+            assert problem["difficulty_basis"]
+            assert problem["recommendation_reason"]
+            assert problem["learning_goals"]
+            assert problem["verification_source"]
+            assert problem["verified_at"] == "2026-12-18"
+
+
+def test_unreviewed_luogu_mappings_are_never_returned_to_students(monkeypatch):
+    from app.lesson_content import VERIFIED_LUOGU_PROBLEMS
+
+    monkeypatch.setitem(
+        VERIFIED_LUOGU_PROBLEMS,
+        "beginner.cpp.arrays.lesson-01",
+        [
+            {
+                "problem_id": "P999999",
+                "title": "unreviewed placeholder",
+                "verification_status": "draft",
+            }
+        ],
+    )
+
+    lesson = get_lesson("beginner.cpp.arrays.lesson-01")
+
+    assert lesson is not None
+    assert lesson["luogu_problems"] == []
+
+
+def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
+    from app.lesson_content import LESSONS, VERIFIED_LUOGU_PROBLEMS
+
+    lesson_by_id = {lesson["id"]: lesson for lesson in LESSONS}
+    problem_ids = []
+
+    for lesson_id, problems in VERIFIED_LUOGU_PROBLEMS.items():
+        assert lesson_id in lesson_by_id
+        lesson = lesson_by_id[lesson_id]
+        for problem in problems:
+            problem_ids.append(problem["problem_id"])
+            assert problem["url"] == (f"https://www.luogu.com.cn/problem/{problem['problem_id']}")
+            assert lesson["stage"] == "beginner"
+            assert problem["verification_status"] in {"verified", "draft"}
+
+    assert len(problem_ids) == len(set(problem_ids))

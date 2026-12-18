@@ -74,6 +74,7 @@ from app.lesson_content_toolchain import TOOLCHAIN_LESSONS
 from app.lesson_content_tree_traversal import TREE_TRAVERSAL_LESSONS
 from app.lesson_content_union import UNION_LESSONS
 from app.lesson_content_variables import VARIABLE_LESSONS
+from app.lesson_problem_mappings import VERIFIED_LUOGU_PROBLEMS
 
 LESSONS = (
     COMPUTER_ARCHITECTURE_LESSONS
@@ -347,6 +348,13 @@ def get_lesson(lesson_id: str) -> dict | None:
             continue
 
         result = deepcopy(lesson)
+        result["luogu_problems"] = deepcopy(
+            [
+                problem
+                for problem in VERIFIED_LUOGU_PROBLEMS.get(lesson_id, [])
+                if problem.get("verification_status") == "verified"
+            ]
+        )
         stage_lessons = [item for item in published if item["stage"] == lesson["stage"]]
         stage_index = next(
             position for position, item in enumerate(stage_lessons) if item["id"] == lesson_id
