@@ -20,7 +20,13 @@ from app.auth_routes import _require_origin_and_csrf
 from app.authorization import get_authenticated_user, require_roles
 from app.curriculum_catalog import get_knowledge_point
 from app.db import get_db
-from app.domain_models import Problem, ProblemVersion, TestPackage, TestPackageReview
+from app.domain_models import (
+    MAX_PROBLEM_MEMORY_LIMIT_MB,
+    Problem,
+    ProblemVersion,
+    TestPackage,
+    TestPackageReview,
+)
 from app.models import User
 from app.test_package_manifest import validate_test_package_archive
 from app.test_package_storage import FilesystemTestPackageStorage
@@ -42,7 +48,7 @@ class ProblemCreateRequest(BaseModel):
     constraints_text: str = Field(min_length=1, max_length=20_000)
     samples: list[SamplePair] = Field(min_length=1, max_length=20)
     time_limit_ms: int = Field(default=1000, ge=100, le=60_000)
-    memory_limit_mb: int = Field(default=256, ge=16, le=1_048_576)
+    memory_limit_mb: int = Field(default=256, ge=16, le=MAX_PROBLEM_MEMORY_LIMIT_MB)
     knowledge_point_ids: list[Annotated[str, Field(max_length=100)]] = Field(
         default_factory=list, max_length=100
     )
@@ -58,7 +64,7 @@ class ProblemVersionCreateRequest(BaseModel):
     constraints_text: str = Field(min_length=1, max_length=20_000)
     samples: list[SamplePair] = Field(min_length=1, max_length=20)
     time_limit_ms: int = Field(default=1000, ge=100, le=60_000)
-    memory_limit_mb: int = Field(default=256, ge=16, le=1_048_576)
+    memory_limit_mb: int = Field(default=256, ge=16, le=MAX_PROBLEM_MEMORY_LIMIT_MB)
     knowledge_point_ids: list[str] = Field(default_factory=list, max_length=100)
     tags: list[str] = Field(default_factory=list, max_length=30)
     difficulty: str | None = Field(default=None, max_length=32)

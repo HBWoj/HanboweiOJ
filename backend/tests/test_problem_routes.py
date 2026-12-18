@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -605,5 +606,55 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
         versions = {item["slug"]: item["latest_version"] for item in response.json()}
         assert versions == {"other-published": 1, "owned-draft": 2}
         assert len(version_queries) == 1
+    finally:
+        cleanup(engine, db)
+
+
+def test_problem_memory_limit_is_bounded_by_api_and_database(monkeypatch):
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "memorylimitteacher")
+    try:
+        too_large = payload("memory-limit-too-large")
+        too_large["memory_limit_mb"] = 4097
+        rejected_create = client.post("/api/v1/problems", json=too_large)
+        assert rejected_create.status_code == 422
+        assert db.query(Problem).count() == 0
+
+        created = client.post("/api/v1/problems", json=payload("memory-limit-problem"))
+        assert created.status_code == 201
+        problem = db.scalar(select(Problem).where(Problem.slug == "memory-limit-problem"))
+
+        rejected_revision = client.post(
+            "/api/v1/problems/memory-limit-problem/versions",
+            json={
+                "statement_md": "新版本",
+                "input_format": "输入",
+                "output_format": "输出",
+                "constraints_text": "范围",
+                "samples": [{"input": "1", "output": "1"}],
+                "memory_limit_mb": 4097,
+            },
+        )
+        assert rejected_revision.status_code == 422
+        assert db.query(ProblemVersion).filter_by(problem_id=problem.id).count() == 1
+
+        db.add(
+            ProblemVersion(
+                problem_id=problem.id,
+                version=2,
+                statement_md="越界版本",
+                input_format="输入",
+                output_format="输出",
+                constraints_text="范围",
+                memory_limit_mb=4097,
+            )
+        )
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+        else:
+            db.rollback()
+            raise AssertionError("Database must reject memory limits above 4096 MiB")
     finally:
         cleanup(engine, db)

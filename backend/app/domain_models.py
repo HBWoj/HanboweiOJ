@@ -28,6 +28,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
+MAX_PROBLEM_MEMORY_LIMIT_MB = 4096
+
+
 class ProblemStatus(str, enum.Enum):
     DRAFT = "draft"
     REVIEW = "review"
@@ -115,7 +118,8 @@ class ProblemVersion(Base):
             "time_limit_ms BETWEEN 100 AND 60000", name="ck_problem_versions_time_limit"
         ),
         CheckConstraint(
-            "memory_limit_mb BETWEEN 16 AND 1048576", name="ck_problem_versions_memory_limit"
+            f"memory_limit_mb BETWEEN 16 AND {MAX_PROBLEM_MEMORY_LIMIT_MB}",
+            name="ck_problem_versions_memory_limit",
         ),
         CheckConstraint(
             "status IN ('draft', 'review', 'published', 'archived')",
