@@ -5,6 +5,7 @@
 ## 当前状态（2026-12-18）
 
 - 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。
+- 当前 main 文档 HEAD `46716bf073afbe99b44603f18c4d53ee4a7410f1` 对应 post-merge CI run `50221510360` 全部 success；后端 `476 passed, 1 warning`，前端、Ruff、PostgreSQL 迁移、容器 non-root 与全栈健康检查均通过。
 - PR #27 已于 2026-12-18 合并至 `main`，merge commit `a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`。该集成包含此前的 PR #24、#25、#26，以及端到端教学流程测试 PR #28。
 - 合并前源代码 HEAD：`9d8c39b3ab8efa67c4bcd275009624d694b752fa`；PR CI run `50220977463` 的 frontend、backend、container-images 三个 Job 全部 success。
 - 后端测试为 `476 passed, 1 warning`；Ruff、PostgreSQL Alembic 迁移至 `0013_problem_memory_limit_cap`、前端依赖审计/格式/类型/生产构建、Compose 默认与 Worker profile、non-root 镜像及全栈健康检查均通过。
@@ -260,3 +261,12 @@
 - 已修正 `docs/API_MVP.md` 的接口表和说明，使文档与服务端权限/可见性行为一致；未改变业务代码。
 
 - 补充校正 `/classrooms` 角色可见性说明：管理员可见全部班级，教师可见自己管理的班级，学生仅见自己仍在班且班级 active 的班级；对应说明已同步到 `docs/API_MVP.md`。
+
+
+### 2026-12-18：MVP 集成至 main 与端到端教学流程验收
+
+- PR #27 已合并到默认分支 `main`（merge commit `a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`），集成账号/角色、NOI 课程、题库、班级作业、比赛、学习档案、判题队列和安全文档。
+- 端到端教学试点测试覆盖：题目草稿创建、测试包上传与独立审核、管理员发布、教师建班/加学生/布置作业、学生可见作业并提交、持久化队列回执、学生读取自己的代码快照、教师查看不含源码的进度报告。测试明确停在队列，不执行 C++。
+- 题目内存限制从原先过宽的上限收紧为 16–4,096 MiB；新增数据库约束和迁移 `0013_problem_memory_limit_cap`，旧数据超限值在迁移时收敛到 4,096 MiB。
+- 源代码 HEAD `9d8c39b3ab8efa67c4bcd275009624d694b752fa` 的 PR CI run `50220977463` 全部 success（后端 476 passed, 1 warning）；main 合并后的 CI run `50221510360` 也全部 success。
+- README 与教学试用手册已同步为以 `main` 为本地试用分支，并校正 HMAC 原语已实现、生产 Runner HTTP 服务尚未部署的描述。Windows 本机试用仍待用户实际执行；生产 Runner 与真实代码执行继续保持关闭。
