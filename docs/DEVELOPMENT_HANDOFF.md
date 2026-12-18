@@ -50,7 +50,7 @@
 - `backend/app/runner_client.py`：HMAC 签名 HTTPS Runner client，严格校验 HTTPS origin、请求/响应大小、Content-Length、JSON 结构、重复 JSON 键、NaN/Infinity、布尔型数值字段。
 - `backend/tests/test_runner_client.py`：验证每次请求 nonce 不重复，32 位小写十六进制格式，timestamp 为十进制 ASCII。
 - `docs/ISOLATED_JUDGE_RUNNER_DESIGN.md`：规定服务端必须做 canonical request HMAC 验签、时间窗口、共享原子 nonce replay store、Redis 不可用时 fail closed、密钥轮换、独立租约授权与安全日志。
-- 当前没有 Runner gateway verifier 和 durable replay store；客户端 nonce 测试不代表防重放已经落地。
+- 已有可复用的服务端验签与 Redis nonce replay-store 原语（`backend/app/runner_gateway_auth.py`），但尚未集成到生产 Runner HTTP gateway，也未部署为独立服务；客户端 nonce 测试或原语存在均不代表生产防重放已验收。
 
 ## 当前模块状态摘要
 
@@ -369,3 +369,10 @@
 - 后续工作分支：`feat/mvp-post-merge-hardening`，从合并提交建立。当前 HEAD `95f6b16160f0045fbd8cd40862cfcef3f28c88ab`，CI run `50217365323` 全绿；后端 474 passed、1 warning。
 - 本轮新增比赛时序加固：提交 `created_at` 绑定服务端准入时间；比赛题目编排、排期、报名和邀请对 contest 行加锁；报名记录保存准确接收时间；精确覆盖 starts_at 的拒绝边界。
 - 仍未实现生产 Runner 服务端、独立沙箱监督器和可验收的真实 C++17 执行环境；`ALLOW_PROBLEM_PUBLICATION=false` 必须保持。
+
+
+## 2026-12-18 最新 CI 与 Runner 能力边界复核
+
+- 当前功能代码基线 `95f6b16160f0045fbd8cd40862cfcef3f28c88ab` 的 CI run `50217365323` 全部 success，后端 `474 passed, 1 warning`；交接、项目状态与教学试用手册更新后的文档 HEAD `3d53957ac55af2888c8b96678d6bab3616ef3740` 对应 run `50217700505` 也全部 success。
+- `backend/app/runner_gateway_auth.py` 已包含 HMAC request verification 和 Redis nonce claim primitives；尚无生产 Runner HTTP server、身份/密钥运维集成或独立隔离执行环境。不要将可复用原语表述为已上线的 Runner。
+- PR #24 已关闭并合并，合并提交 `a294794c674983efbf939d6c6a363c43416f2d45`。后续工作在 `feat/mvp-post-merge-hardening` 分支进行。
