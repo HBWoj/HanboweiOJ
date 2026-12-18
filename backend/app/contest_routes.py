@@ -172,8 +172,22 @@ def _effective_status(contest: Contest, now: datetime) -> str:
     return ContestStatus.SCHEDULED.value
 
 
-def _owned_contest(db: Session, contest_id: UUID, actor: User) -> Contest:
-    contest = db.get(Contest, contest_id)
+def _owned_contest(
+    db: Session,
+    contest_id: UUID,
+    actor: User,
+    *,
+    for_update: bool = False,
+) -> Contest:
+    if for_update:
+        contest = db.scalar(
+            select(Contest)
+            .where(Contest.id == contest_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    else:
+        contest = db.get(Contest, contest_id)
     if contest is None:
         raise HTTPException(status_code=404, detail="Contest not found.")
     if actor.role != "admin" and contest.created_by != actor.id:
@@ -252,7 +266,7 @@ def add_contest_problem(
     actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
 ) -> ContestProblemSummary:
     _require_origin_and_csrf(request)
-    contest = _owned_contest(db, contest_id, actor)
+    contest = _owned_contest(db, contest_id, actor, for_update=True)
     if contest.status != ContestStatus.DRAFT.value:
         raise HTTPException(status_code=409, detail="Contest problems are locked after scheduling.")
     version = db.get(ProblemVersion, payload.problem_version_id)
@@ -396,10 +410,16 @@ def register_for_contest(
     actor: Annotated[User, Depends(require_roles("student"))],
 ) -> dict:
     _require_origin_and_csrf(request)
-    contest = db.get(Contest, contest_id)
+    contest = db.scalar(
+        select(Contest)
+        .where(Contest.id == contest_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if contest is None or not contest.is_public:
         raise HTTPException(status_code=404, detail="Contest not found.")
-    if _effective_status(contest, _now()) != ContestStatus.SCHEDULED.value:
+    now = _now()
+    if _effective_status(contest, now) != ContestStatus.SCHEDULED.value:
         raise HTTPException(status_code=409, detail="Registration is closed.")
     participant = db.scalar(
         select(ContestParticipant).where(
@@ -413,9 +433,9 @@ def register_for_contest(
         if participant.status == "disqualified":
             raise HTTPException(status_code=409, detail="Disqualified contestants cannot register.")
         participant.status = "registered"
-        participant.registered_at = _now()
+        participant.registered_at = now
     else:
-        db.add(ContestParticipant(contest_id=contest.id, user_id=actor.id))
+        db.add(ContestParticipant(contest_id=contest.id, user_id=actor.id, registered_at=now))
     try:
         db.commit()
     except IntegrityError as exc:
@@ -677,8 +697,9 @@ def invite_contest_participant(
     actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
 ) -> ContestParticipantSummary:
     _require_origin_and_csrf(request)
-    contest = _owned_contest(db, contest_id, actor)
-    if _effective_status(contest, _now()) not in {
+    contest = _owned_contest(db, contest_id, actor, for_update=True)
+    now = _now()
+    if _effective_status(contest, now) not in {
         ContestStatus.DRAFT.value,
         ContestStatus.SCHEDULED.value,
     }:
@@ -698,6 +719,7 @@ def invite_contest_participant(
             contest_id=contest.id,
             user_id=student.id,
             status="registered",
+            registered_at=now,
         )
         db.add(participant)
     elif participant.status == "disqualified":
@@ -707,7 +729,7 @@ def invite_contest_participant(
         )
     elif participant.status == "withdrawn":
         participant.status = "registered"
-        participant.registered_at = _now()
+        participant.registered_at = now
     elif participant.status != "registered":
         raise HTTPException(status_code=409, detail="Participant status cannot be reactivated.")
     db.commit()
@@ -735,8 +757,9 @@ def invite_classroom_to_contest(
 ) -> ContestClassroomInviteSummary:
     """Register all active members of a teacher-owned classroom for a private contest."""
     _require_origin_and_csrf(request)
-    contest = _owned_contest(db, contest_id, actor)
-    if _effective_status(contest, _now()) not in {
+    contest = _owned_contest(db, contest_id, actor, for_update=True)
+    now = _now()
+    if _effective_status(contest, now) not in {
         ContestStatus.DRAFT.value,
         ContestStatus.SCHEDULED.value,
     }:
@@ -773,7 +796,6 @@ def invite_classroom_to_contest(
         else []
     )
     existing_by_user = {item.user_id: item for item in existing_rows}
-    now = _now()
     invited_count = 0
     already_registered_count = 0
     disqualified_count = 0
@@ -786,6 +808,7 @@ def invite_classroom_to_contest(
                     contest_id=contest.id,
                     user_id=student_id,
                     status="registered",
+                    registered_at=now,
                 )
             )
             invited_count += 1
