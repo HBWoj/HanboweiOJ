@@ -144,7 +144,50 @@ def test_asgi_adapter_rejects_duplicate_authentication_headers():
     assert store.calls == []
 
 
-def test_asgi_adapter_enforces_streaming_body_limit_before_replay_claim():
+def test_asgi_adapter_rejects_duplicate_content_length_headers():
+    store = MemoryNonceStore()
+    client = make_client(store)
+    body = b"{}"
+    headers = [
+        *sign(
+            "POST",
+            "/v1/jobs",
+            body,
+            "33333333333333333333333333333333",
+        ).items(),
+        ("Content-Length", str(len(body))),
+        ("content-length", str(len(body))),
+    ]
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 401
+    assert "duplicate Content-Length" in response.json()["detail"]
+    assert store.calls == []
+
+
+def test_asgi_adapter_rejects_invalid_content_length_header():
+    store = MemoryNonceStore()
+    client = make_client(store)
+    body = b"{}"
+    headers = [
+        *sign(
+            "POST",
+            "/v1/jobs",
+            body,
+            "44444444444444444444444444444444",
+        ).items(),
+        ("Content-Length", "+2"),
+    ]
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 401
+    assert "Content-Length header is invalid" in response.json()["detail"]
+    assert store.calls == []
+
+
+def test_asgi_adapter_enforces_declared_body_limit_before_replay_claim():
     store = MemoryNonceStore()
     client = make_client(store, max_body_bytes=8)
     body = b"123456789"
@@ -152,7 +195,7 @@ def test_asgi_adapter_enforces_streaming_body_limit_before_replay_claim():
         "POST",
         "/v1/jobs",
         body,
-        "44444444444444444444444444444444",
+        "55555555555555555555555555555555",
     )
 
     response = client.post("/v1/jobs", content=body, headers=headers)
@@ -174,7 +217,7 @@ def test_asgi_adapter_fails_closed_when_replay_store_is_unavailable():
         "POST",
         "/v1/jobs",
         body,
-        "55555555555555555555555555555555",
+        "66666666666666666666666666666666",
     )
 
     response = client.post("/v1/jobs", content=body, headers=headers)
