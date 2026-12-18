@@ -176,6 +176,7 @@ def calculate_custom_standings(
     problem_max_scores: dict[str, int],
     rank_by: list[str],
     participant_ids: set[str] | None = None,
+    penalty_minutes: int = 20,
 ) -> list[ContestStanding]:
     """Apply a validated configurable ranking order to score, solves and penalty.
 
@@ -189,6 +190,9 @@ def calculate_custom_standings(
     if len(set(rank_by)) != len(rank_by) or set(rank_by) - _CUSTOM_RANK_FIELDS:
         raise ValueError("rank_by contains duplicate or unsupported fields")
 
+    if type(penalty_minutes) is not int or penalty_minutes < 0:
+        raise ValueError("penalty_minutes must be a non-negative integer")
+
     attempts = list(submissions)
     oi_rows = calculate_oi_standings(
         attempts,
@@ -198,6 +202,7 @@ def calculate_custom_standings(
     acm_rows = calculate_acm_standings(
         attempts,
         set(problem_max_scores),
+        penalty_minutes=penalty_minutes,
         participant_ids=participant_ids,
     )
     acm_by_user = {row.user_id: row for row in acm_rows}
