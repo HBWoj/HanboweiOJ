@@ -143,4 +143,5 @@ def test_put_rejects_tampered_existing_content_addressed_object(tmp_path):
     with pytest.raises(ValueError, match="existing content-addressed object"):
         storage.put(payload, expected_sha256=checksum)
 
-    assert storage.get(key, expected_sha256=checksum) != payload
+    with pytest.raises(ValueError, match="digest does not match"):
+        storage.get(key, expected_sha256=checksum)
