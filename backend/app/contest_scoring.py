@@ -243,7 +243,8 @@ def calculate_custom_standings(
     return standings
 
 
-# Bump only when persisted scoring semantics change. Existing contests keep
-# their stored version and are never silently reinterpreted by a newer release.
+# Bump only when persisted scoring semantics change. Keep every historical
+# version supported while contests still reference it; add version-specific
+# dispatch rather than replacing an older implementation in place.
 CURRENT_CONTEST_SCORING_VERSION = "1"
-SUPPORTED_CONTEST_SCORING_VERSIONS = frozenset({CURRENT_CONTEST_SCORING_VERSION})
+SUPPORTED_CONTEST_SCORING_VERSIONS = frozenset({"1"})
