@@ -135,3 +135,31 @@ def test_password_change_rehashes_password_and_requires_reauthentication(client,
         "hbw_session=" in header and "max-age=0" in header.lower()
         for header in session_cookie_headers
     )
+
+def test_password_change_with_wrong_current_password_does_not_revoke_sessions(client, monkeypatch):
+    user = SimpleNamespace(id=uuid4(), password_hash="existing-hash")
+    monkeypatch.setattr("app.auth_routes._current_user", lambda request, db: user)
+    monkeypatch.setattr("app.auth_routes.verify_password", lambda password, stored: False)
+    revoked = []
+    monkeypatch.setattr(
+        "app.auth_routes.revoke_all_sessions",
+        lambda db, user_id: revoked.append(user_id) or 1,
+    )
+    csrf_token = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+
+    response = client.post(
+        "/api/v1/auth/password",
+        json={
+            "current_password": "incorrect current password",
+            "new_password": "a new secure password",
+        },
+        headers={"Origin": "http://localhost:3000", "X-CSRF-Token": csrf_token},
+    )
+
+    assert response.status_code == 401
+    assert user.password_hash == "existing-hash"
+    assert revoked == []
+    assert not any(
+        "hbw_session=" in header and "max-age=0" in header.lower()
+        for header in response.headers.get_list("set-cookie")
+    )
