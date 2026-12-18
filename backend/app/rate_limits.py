@@ -1,8 +1,8 @@
-"""Atomic Redis-backed login rate-limit primitives.
+"""Atomic Redis-backed rate-limit primitives for authentication and submissions.
 
-The service is intentionally not wired to HTTP routes yet. Callers must apply
-both username and client-IP limits before attempting password verification.
-Redis errors are allowed to propagate so authentication can fail closed.
+Login callers apply username and client-IP limits before password verification.
+Submission callers apply per-account limits before accepting source snapshots.
+Redis errors propagate so callers can fail closed rather than bypassing limits.
 """
 
 import hashlib
@@ -146,5 +146,77 @@ def consume_login_rate_limit(
         allowed=allowed,
         username_attempts=username_attempts,
         ip_attempts=ip_attempts,
+        retry_after_seconds=retry_after_seconds,
+    )
+
+
+_SUBMISSION_LIMIT_SCRIPT = """
+local count = redis.call("INCR", KEYS[1])
+if count == 1 then
+    redis.call("PEXPIRE", KEYS[1], ARGV[2])
+end
+local ttl = redis.call("PTTL", KEYS[1])
+if ttl < 0 then
+    redis.call("PEXPIRE", KEYS[1], ARGV[2])
+    ttl = tonumber(ARGV[2])
+end
+return {count, ttl}
+"""
+
+
+@dataclass(frozen=True)
+class SubmissionRateLimitDecision:
+    """Per-account submission limit decision."""
+
+    allowed: bool
+    attempts: int
+    retry_after_seconds: int
+
+
+def consume_submission_rate_limit(
+    redis_client: Redis,
+    *,
+    secret: str | bytes,
+    user_id: str,
+    per_user_limit: int,
+    window_seconds: int,
+) -> SubmissionRateLimitDecision:
+    """Atomically limit source submissions per account in a fixed time window."""
+    if not isinstance(user_id, str) or not user_id.strip():
+        raise ValueError("user_id must be a non-empty string.")
+    if (
+        isinstance(per_user_limit, bool)
+        or not isinstance(per_user_limit, int)
+        or per_user_limit < 1
+    ):
+        raise ValueError("per_user_limit must be a positive integer.")
+    if isinstance(window_seconds, bool) or not isinstance(window_seconds, int):
+        raise TypeError("window_seconds must be an integer.")
+    if window_seconds < 1:
+        raise ValueError("window_seconds must be a positive integer.")
+
+    key_secret = _secret_bytes(secret)
+    digest = hmac.new(
+        key_secret,
+        f"submission:{user_id}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    key = f"hanboweioj:submission:{digest}"
+    window_ms = window_seconds * 1000
+    result = redis_client.eval(
+        _SUBMISSION_LIMIT_SCRIPT,
+        1,
+        key,
+        per_user_limit,
+        window_ms,
+    )
+    if not isinstance(result, (list, tuple)) or len(result) != 2:
+        raise RuntimeError("Redis returned an invalid submission rate-limit result.")
+    attempts, ttl_ms = (int(value) for value in result)
+    allowed = attempts <= per_user_limit
+    retry_after_seconds = 0 if allowed else max(1, (ttl_ms + 999) // 1000)
+    return SubmissionRateLimitDecision(
+        allowed=allowed,
+        attempts=attempts,
         retry_after_seconds=retry_after_seconds,
     )
