@@ -71,7 +71,29 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页的题号、标题、禁止使用求和公式的要求、输入输出格式及数据范围；官方题目列表的难度标记",
             "verified_at": "2026-12-18",
-        }
+        },
+        {
+            "problem_id": "P5720",
+            "title": "〖深基4.例4〗一尺之棰",
+            "url": "https://www.luogu.com.cn/problem/P5720",
+            "practice_level": "综合应用",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方英文题目页标注为 Beginner",
+            "recommendation_reason": (
+                "题目需要反复将当前长度整除以 2，直到长度变为 1；"
+                "适合练习 while 循环的结束条件、状态更新、计数器和整数除法向下取整。"
+            ),
+            "learning_goals": [
+                "把“长度变为 1”转化为清晰的循环结束条件。",
+                "理解 while 先判断条件、再执行循环体的过程。",
+                "每轮更新当前长度，确保程序逐步接近结束条件。",
+                "正确记录初始天数和操作次数，避免答案差一天。",
+                "检查输入 a=1 时循环体不执行的边界情况。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页的题号、标题、木棍长度每次整除 2 并向下取整的规则、输入输出格式及 1≤a≤10^9 数据范围；官方英文页的难度标记",
+            "verified_at": "2026-12-18",
+        },
     ],
     "beginner.cpp.nested_loops.lesson-01": [
         {
