@@ -109,9 +109,12 @@ class HTTPRunner:
         if len(body) > self.MAX_REQUEST_BYTES:
             raise RunnerExecutionError("Runner gateway request exceeds the size limit")
         try:
+            # Use the validated configured origin explicitly. An injected
+            # httpx.Client may have a different base_url; relative requests
+            # would otherwise send signed source/package data to that origin.
             with self.client.stream(
                 method,
-                path,
+                f"{self.base_url}{path}",
                 content=body if body else None,
                 headers=self._headers(method, path, body),
                 follow_redirects=False,
