@@ -102,4 +102,5 @@
 - 竞赛计分复核发现 custom 模式计算总榜罚时一直使用默认 20 分钟，忽略竞赛创建时配置的 `penalty_minutes`；现将配置传入自定义计分函数，并对负数、布尔值和非整数配置做一致校验。
 - 新增 custom 罚时配置测试，覆盖自定义 5 分钟罚时及非法参数。
 - 关键文件：`backend/tests/test_learning_routes.py`、`backend/app/contest_scoring.py`、`backend/app/contest_routes.py`、`backend/tests/test_contest_scoring.py`。复查时补齐该测试文件的 `UUID` 导入，避免测试运行阶段出现名称未定义。
-- 以上修改已推送到 `feat/mvp-integration`；尚未获得新一轮 CI 结果，未声称本机或 CI 已通过。
+- CI run `50206679053` 首轮结果：前端通过；后端在 Ruff import-sort 阶段失败，原因是新增 `UUID` 导入顺序不符合规范，尚未运行后端测试；容器镜像仍在执行。已按 Ruff 要求调整导入顺序，修复提交 `8b501a0d`，等待下一轮完整 CI。
+- 以上修改已推送到 `feat/mvp-integration`；未声称本机测试通过。
