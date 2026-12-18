@@ -321,7 +321,7 @@ def test_student_can_update_mistake_review_status_note_and_schedule():
     try:
         failed = db.query(Submission).filter_by(user_id=student.id, status="wrong_answer").one()
         saved = client.put(f"/api/v1/learning/mistakes/{failed.id}")
-        mistake_id = saved.json()["id"]
+        mistake_id = UUID(saved.json()["id"])
         next_review_at = (datetime.now(UTC) + timedelta(days=2)).isoformat()
 
         updated = client.patch(
