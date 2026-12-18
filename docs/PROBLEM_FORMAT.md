@@ -12,7 +12,7 @@
 - constraints：明确上下界、数据类型和特殊条件。
 - samples：公开样例及解释。
 - time_limit_ms / memory_limit_mb。
-- 题目资源配置上限：时间限制为 100–60,000 ms，内存限制为 16–4,096 MiB；部署中的 Runner 还必须执行不高于宿主机策略的硬上限，不能仅信任题目元数据。
+- 题目资源配置上限：时间限制为 100–60,000 ms，内存限制为 16–4,096 MiB；部署中的 Runner 还必须执行不高于宿主机策略的硬上限，不能仅信任题目元数据；数据库升级会将历史上超过 4,096 MiB 的配置收敛到该上限。
 - language_policy：允许语言与编译标准。
 - knowledge_point_ids：关联知识点。
 - knowledge_point_ids 必须使用系统 NOI 知识体系中的稳定 ID；未知 ID 和重复 ID 会被 API 拒绝，避免学习统计产生错误归因。
