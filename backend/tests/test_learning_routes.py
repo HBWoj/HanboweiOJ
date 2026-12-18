@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
+from uuid import UUID
 
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
