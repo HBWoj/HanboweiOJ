@@ -15,8 +15,8 @@
 ## GitHub 工作位置
 
 - 仓库：`HBWoj/HanboweiOJ`
-- 当前后续开发分支：`feat/mvp-post-merge-hardening`（从 PR #24 的合并提交建立）
-- PR：[#24](https://github.com/HBWoj/HanboweiOJ/pull/24) 已于 2026-12-18 合并至 `feat/first-curriculum-lesson`；merge commit `a294794c674983efbf939d6c6a363c43416f2d45`。
+- 当前后续开发分支：`feat/runner-gateway-foundation`（从 PR #27 合并至 main 的提交建立）
+- PR #24–#27 均已合并；PR #27 将 MVP 集成至 `main`，merge commit `a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`。
 - 当前后续开发分支 HEAD：`95f6b16160f0045fbd8cd40862cfcef3f28c88ab`；对应 CI run `50217365323` 已全部 success：后端 `474 passed, 1 warning`、Ruff 和 PostgreSQL 全量迁移通过，前端依赖审计/格式/类型/生产构建通过，容器镜像 non-root 与 Compose 全栈健康检查通过。
 - 历史基线 `76336c91aabe006cd6c3d328e302365b66a9bdc5` 及其后续旧 SHA/CI 记录保留作历史追溯，不再代表当前状态。
 - 随后的 handoff 文档、README 链接和 roadmap 更新已提交；学习档案前端提示也已同步改为“最近 500 次已完成评测记录”，避免把排队提交误称为分析窗口中的记录。
@@ -378,3 +378,10 @@
 - PR #24 已关闭并合并，合并提交 `a294794c674983efbf939d6c6a363c43416f2d45`。后续工作在 `feat/mvp-post-merge-hardening` 分支进行。
 
 - 最新交接文档提交 `d3563f89` 的 CI run `50218029471` 全部 success，后端 474 passed、1 warning；当前无需再依赖旧的 PR #24 draft/open 状态记录。
+
+
+## 2026-12-18 MVP main 集成
+
+- PR #27 在 head `9d8c39b3ab8efa67c4bcd275009624d694b752fa` 的 push 与 PR CI 全部成功后，已合并到 `main`，merge commit `a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`。合并提交 CI run `50221293797` 当时仍在执行。
+- 主要端到端试点测试 `backend/tests/test_mvp_teaching_flow.py` 覆盖从教师建题到学生提交与教师查看安全汇总的流程；它不执行学生 C++。
+- 当前新分支 `feat/runner-gateway-foundation` 基于 main 合并提交，后续先做 Runner 协议与安全验收，不在没有隔离环境时开放执行。
