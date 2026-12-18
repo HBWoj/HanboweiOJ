@@ -193,3 +193,4 @@
 - CI 对提交 `3df8fd4f` 的后端任务已定位到唯一失败：`test_test_package_storage.py` 的标准库 import 顺序未通过 Ruff（I001），并非测试逻辑失败。已按 Ruff 要求调整 import 顺序，修复提交 `8da0aeb8`。该 CI 运行的前端任务通过；容器任务当时仍在运行。修复后的最新提交需要新的 CI 结果确认。
 
 - 第二轮 CI 已确认 Python Ruff lint 全部通过，但 `ruff format --check` 指出三个新增测试文件在函数间少了一个空行（格式问题，不是逻辑错误）；已按 Ruff 格式规范修正 `test_auth_routes.py`、`test_runner_client.py`、`test_test_package_storage.py`。修复提交分别为 `deaa3ef7`、`06bc036a`、`15953c2e`。等待最新 CI 重新确认格式、测试和迁移。
+- 同时将密码修改失败测试的长函数签名按 Ruff 自动格式拆行；提交：`f3c07f52`。
