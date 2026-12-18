@@ -87,3 +87,10 @@
 - 延伸安全审查发现，错题本新增、修改复习状态/备注/复习日期、删除记录三个浏览器写接口也缺少服务端 CSRF 校验；前端带令牌不能代替服务端验证。
 - 已为课程进度 PUT/DELETE 及错题本 PUT/PATCH/DELETE 统一接入 Origin + double-submit CSRF 校验，并为两组接口增加拒绝校验失败请求、验证数据库记录不变的回归测试。
 - 关键文件：`backend/app/lesson_routes.py`、`backend/app/learning_routes.py` 及对应测试。最新代码批次等待 GitHub Actions；尚未进行用户本机测试。
+
+
+### 2026-12-18：课程详情页显示真实课程级别
+
+- 修复课程详情页将所有课程固定标成“入门级”的展示问题；现在依据课程 ID 前缀分别显示“入门级 / 提高级 / NOI级”，并统一标注 C++17。
+- 该修复与课程列表的分级筛选一致，避免学生进入提高级或 NOI 级课程后误判当前学习阶段。
+- 关键文件：`frontend/app/lessons/[lessonId]/page.tsx`。等待本批 CI 验证。
