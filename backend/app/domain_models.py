@@ -28,9 +28,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
-MAX_PROBLEM_MEMORY_LIMIT_MB = 4096
-
-
 class ProblemStatus(str, enum.Enum):
     DRAFT = "draft"
     REVIEW = "review"
@@ -105,6 +102,9 @@ class Problem(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+MAX_PROBLEM_MEMORY_LIMIT_MB = 4096
 
 
 class ProblemVersion(Base):
