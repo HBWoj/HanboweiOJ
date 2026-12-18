@@ -11,7 +11,8 @@
 - main 合并后 CI run `50223558984` 三个 Job 全部 success：后端 `477 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移至 `0014_contest_scoring_version`、前端依赖审计/格式/类型/生产构建、Compose 默认与 Worker profile、non-root 镜像及全栈健康检查均通过。
 - 题目内存配置限制为 16–4,096 MiB；迁移 `0013_problem_memory_limit_cap` 会将历史超限元数据收敛到上限。端到端教学试点测试覆盖题目审核/发布、班级、作业、提交入队、学生读取本人代码快照和教师进度隐私，但明确不执行学生代码。
 - PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。
-- PR #33 已合并至 `main`（merge commit `24565937800b5d04607d3344b1b12a2b0e6f5f15`），为 2025 NOI 三阶段知识点目录增加覆盖回归：入门级 73、提高级 20、NOI 级 18；检查 ID 唯一性、阶段前缀、来源页码和难度系数范围。合并后 CI run `50241045454` 全部 success，后端 `484 passed, 1 warning`，Alembic 至 `0014_contest_scoring_version`、前端和容器健康检查通过。PR 两类 CI run `50238790373`（push）和 `50238795975`（pull_request）均成功，后端 `483 passed, 1 warning`，Ruff、迁移至 0014、前端构建和容器健康检查通过；合并后及文档同步后的 main CI run `50239212696` 全部 success：后端 `483 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端审计/格式/类型/构建、容器 non-root 和 Compose 全栈健康检查通过。
+- PR #32 的 push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 `483 passed, 1 warning`；合并后 main CI run `50239212696` 也全部 success。该 PR 仅加入 ASGI/HMAC 认证适配器库代码，不是生产 Runner 路由。
+- PR #33 已合并至 `main`（merge commit `24565937800b5d04607d3344b1b12a2b0e6f5f15`），为 2025 NOI 三阶段知识点目录增加覆盖回归：入门级 73、提高级 20、NOI 级 18；检查 ID 唯一性、阶段前缀、来源页码和难度系数范围。PR CI run `50240714473`、合并后 main CI run `50241045454` 全部 success，后端 `484 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端生产构建和容器健康检查通过。
 - 课程内容方面：自动化测试确认入门级已发布 74 节；三阶段知识点目录不等于三阶段课程正文已全部交付。提高级/NOI 级课程整合与洛谷练习题逐项核验分别跟踪在 issue #35、#34；目前抽查的课程模块 `luogu_problems` 均为空，不编造题号。
 - `.env.example` 已显式设置 `ALLOW_PROBLEM_PUBLICATION=false`，Compose 默认值也保持关闭。
 - 学生 C++17 代码仍只进入持久化判题队列，不会被编译或执行；生产 Runner、独立沙箱监督器和资源限制对抗验收仍未完成。
