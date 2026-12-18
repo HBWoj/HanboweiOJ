@@ -4,14 +4,14 @@
 
 ## 当前状态（2026-12-18）
 
-- 当前开发分支：`feat/mvp-post-merge-hardening`
-- 当前分支：以 GitHub `feat/mvp-post-merge-hardening` 最新提交为准；本文件按批次追加，不把固定 SHA 当作永久最新版本。
-- 最近一次功能代码验证提交：`95f6b16160f0045fbd8cd40862cfcef3f28c88ab`；该提交对应 CI run `50217365323` 全部 success。后续仅文档更新的验证见下方最新记录。
-- PR #24 已于 2026-12-18 合并到 `feat/first-curriculum-lesson`，merge commit `a294794c674983efbf939d6c6a363c43416f2d45`；合并提交 CI run `50216854507` 全部 success。
-- 功能代码 HEAD `95f6b16160f0045fbd8cd40862cfcef3f28c88ab` 对应 CI run `50217365323` 全部 success：后端 `474 passed, 1 warning`，Ruff、PostgreSQL Alembic 全量迁移、前端检查/生产构建、Compose 镜像 non-root 与全栈健康检查通过。
-- 当前文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 CI run `50218029471` 也全部 success；覆盖相同代码基线及最新交接更新。
-- 用户已授权助手自主决定后续 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
-- 本机状态：GitHub CI 已完成自动化验证，但尚未由助手访问用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境与账号流程。
+- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。
+- PR #27 已于 2026-12-18 合并至 `main`，merge commit `a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`。该集成包含此前的 PR #24、#25、#26，以及端到端教学流程测试 PR #28。
+- 合并前源代码 HEAD：`9d8c39b3ab8efa67c4bcd275009624d694b752fa`；PR CI run `50220977463` 的 frontend、backend、container-images 三个 Job 全部 success。
+- 后端测试为 `476 passed, 1 warning`；Ruff、PostgreSQL Alembic 迁移至 `0013_problem_memory_limit_cap`、前端依赖审计/格式/类型/生产构建、Compose 默认与 Worker profile、non-root 镜像及全栈健康检查均通过。
+- 题目内存配置已限制为 16–4,096 MiB；迁移会将历史超出 4,096 MiB 的元数据收敛到上限。教师到学生的端到端教学试点测试覆盖题目审核/发布、班级、作业、提交入队和教师进度隐私，但明确不执行学生代码。
+- 学生 C++17 代码仍只进入持久化判题队列，不会被编译或执行；生产 Runner、独立沙箱监督器和资源限制对抗验收仍未完成。保持 `ALLOW_PROBLEM_PUBLICATION=false`。
+- 用户已授权助手自主决定常规 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
+- 本机状态：GitHub CI 已完成自动化验证，但尚未在用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境、账号流程和持久化数据。
 
 ## 可试用范围
 
