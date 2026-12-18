@@ -14,11 +14,10 @@ from app.main import app
 from app.models import User
 
 
-
-
 @pytest.fixture(autouse=True)
 def allow_csrf_in_route_tests(monkeypatch):
     monkeypatch.setattr("app.learning_routes._require_origin_and_csrf", lambda request: None)
+
 
 def setup_client():
     engine = create_engine(
@@ -517,7 +516,6 @@ def test_mistake_review_summary_counts_only_own_records_and_due_items():
         }
     finally:
         cleanup(engine, db)
-
 
 
 def test_mistake_archive_mutations_reject_failed_csrf(monkeypatch):
