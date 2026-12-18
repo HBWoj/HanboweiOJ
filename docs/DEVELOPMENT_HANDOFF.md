@@ -344,3 +344,13 @@
 - 最新提交 `827fa26bd607307661e044308297db27d496db5a`，CI run `50039573860`：backend、frontend、container-images 三个 Job 全部 success；Ruff 检查/格式检查通过，后端 `451 passed, 1 warning`，PostgreSQL Alembic 迁移、前端依赖审计/格式/类型/生产构建、容器 non-root 与 Compose health checks 均通过。
 - 当前实现仍是可复用的认证验证原语，不是已部署的 Runner HTTP 服务端；生产服务端路由、凭据配置与轮换、持久化 replay store 运维、独立沙箱监督器、隔离主机对抗测试和真实 C++17 端到端验收仍未完成。不得据此开放学生代码执行。
 - PR #24 继续保持 open/draft、未合并；未经用户明确授权不得合并。
+
+
+## 2026-12-18 教学试用交付与课程分级入口
+
+- 新增 `docs/TEACHING_PILOT_RUNBOOK.md`，说明 Windows + Docker Desktop 本机教学试用的分支同步、环境变量、启动迁移、管理员初始化、账号创建、课前冒烟测试、课堂流程和安全边界；README 已链接该手册。
+- 手册明确当前只适合单机内部试用：Compose 端口绑定 localhost；不得把它当作公网/局域网部署；提交只进入持久化队列，未部署 Runner，不执行 C++17；`ALLOW_PROBLEM_PUBLICATION=false` 必须保持默认关闭。修正了数据库连接配置说明：Compose 内部连接串由 `POSTGRES_*` 变量构造，示例 `DATABASE_URL` 仅供 Compose 外运行后端时参考。
+- 课程列表此前固定请求 `stage=beginner`，学生无法从课程页面切换 NOI 三个级别。现在一次读取已发布课程目录与本人进度，提供入门级/提高级/NOI 级筛选、每级课程数量和无已发布课程时的明确空状态；不会把尚未发布的课程伪装成已开放内容。
+- 最新功能与手册校验 HEAD：`184269f62a72646dcc95b1d55db5c3e36c2c0508`；CI run `50201195824`（run #1326）frontend、backend、container-images 全部 completed/success。前端依赖审计、格式、类型检查和生产构建通过；后端 Ruff 通过，`460 passed, 1 warning`，PostgreSQL 从空库完整执行 Alembic 迁移至 `0012_lesson_progress`；Docker Compose 配置、可选 judge-worker profile、应用镜像 non-root 检查及 db/redis/api/web 健康检查全部通过。
+- 该 CI 是 GitHub 托管环境验证，不等于用户本机已完成启动冒烟测试；需要用户本机实际运行手册步骤后才能确认本地环境可用。
+- PR #24 仍保持 open/draft、`merged=false`，未经用户明确授权不得合并。生产 Runner 服务端、服务端防重放部署、独立隔离执行环境、对抗测试和真实 C++17 端到端仍未完成；不得开放真实学生代码执行。
