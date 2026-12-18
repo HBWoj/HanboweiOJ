@@ -4,10 +4,10 @@
 
 ## 当前状态（2026-12-18）
 
-- 当前开发分支：`feat/mvp-post-merge-hardening`
+- 当前开发分支：`feat/runner-gateway-foundation`
 - 当前分支：以 GitHub `feat/mvp-post-merge-hardening` 最新提交为准；本文件按批次追加，不把固定 SHA 当作永久最新版本。
 - 最近一次功能代码验证提交：`95f6b16160f0045fbd8cd40862cfcef3f28c88ab`；该提交对应 CI run `50217365323` 全部 success。后续仅文档更新的验证见下方最新记录。
-- PR #24 已于 2026-12-18 合并到 `feat/first-curriculum-lesson`，merge commit `a294794c674983efbf939d6c6a363c43416f2d45`；合并提交 CI run `50216854507` 全部 success。
+- PR #24、#25、#26、#27 均已合并；PR #27 已将 MVP 集成到 `main`，merge commit `a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`。PR #27 源分支 head `9d8c39b3ab8efa67c4bcd275009624d694b752fa` 的 push 与 pull_request CI 全部 success；合并提交 CI run `50221293797` 正在执行。
 - 功能代码 HEAD `95f6b16160f0045fbd8cd40862cfcef3f28c88ab` 对应 CI run `50217365323` 全部 success：后端 `474 passed, 1 warning`，Ruff、PostgreSQL Alembic 全量迁移、前端检查/生产构建、Compose 镜像 non-root 与全栈健康检查通过。
 - 当前文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 CI run `50218029471` 也全部 success；覆盖相同代码基线及最新交接更新。
 - 用户已授权助手自主决定后续 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
@@ -260,3 +260,11 @@
 - 已修正 `docs/API_MVP.md` 的接口表和说明，使文档与服务端权限/可见性行为一致；未改变业务代码。
 
 - 补充校正 `/classrooms` 角色可见性说明：管理员可见全部班级，教师可见自己管理的班级，学生仅见自己仍在班且班级 active 的班级；对应说明已同步到 `docs/API_MVP.md`。
+
+
+### 2026-12-18：MVP 集成 main 与教学试点闭环
+
+- PR #27 已将 MVP 整体合并到 `main`。在合并前，head `9d8c39b3` 的 push 和 PR CI 全部通过；后端 476 passed、1 warning。合并提交 `a27c8a0d` 的全量 CI 正在执行，完成后再更新主线验收状态。
+- 新增 `backend/tests/test_mvp_teaching_flow.py`，覆盖教师建题、上传题包、独立教师审核、管理员发布、建班、加入学生、布置作业、学生查看与提交、持久化评测队列、学生查看自己的源码快照，以及教师进度报告不暴露源码的完整闭环。
+- 试点流程明确停在持久化队列，不执行 C++；测试中临时打开发布门禁仅作用于测试进程，运行环境默认仍为 `ALLOW_PROBLEM_PUBLICATION=false`。
+- 后续分支 `feat/runner-gateway-foundation` 将聚焦 Runner 服务端协议/隔离执行的安全验收基础，不会把协议桩或 mock 当成真实沙箱。
