@@ -5,6 +5,7 @@ Revises: 0013_problem_memory_limit_cap
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "0014_contest_scoring_version"
