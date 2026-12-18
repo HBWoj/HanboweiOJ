@@ -7,7 +7,7 @@
 - 当前开发分支：`feat/mvp-integration`
 - 当前分支：以 GitHub `feat/mvp-integration` 最新提交为准；本文件按批次追加，不把固定 SHA 当作永久最新版本。
 - 最近一次代码功能验证提交：以本文件末尾最新记录及 GitHub 分支 HEAD 为准；最近新增的测试包并发存储修复尚待 CI 完成。
-- 当前最新完整 CI：run `50215379966`（HEAD `7bb23f62`）全部 success；后端 `473 passed, 1 warning`，Ruff 通过，PostgreSQL 空库 Alembic 全量迁移通过；前端依赖审计、格式/类型检查和生产构建通过；Compose 配置、Worker profile、应用镜像 non-root 检查与全栈健康检查通过。
+- 当前最新完整 CI：run `50216153899`（HEAD `ae503202`）全部 success；后端 `473 passed, 1 warning`，Ruff 通过，PostgreSQL 空库 Alembic 全量迁移通过；前端依赖审计、格式/类型检查和生产构建通过；Compose 配置、Worker profile、应用镜像 non-root 检查与全栈健康检查通过。
 - PR #24：open、draft、未合并。用户已明确授权助手自主决定合并；仍须以最新 HEAD 的完整 CI、差异审查、迁移与安全门禁为前提，不因授权而跳过验证。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未由助手访问用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境与账号流程。
 
@@ -214,3 +214,10 @@
 
 
 - 修复后的完整验证：CI run `50215379966`（HEAD `7bb23f6233c74d5a7a30d25560eaa9f91ca86785`）全部任务 success。后端 `473 passed, 1 warning`，Ruff 与 PostgreSQL 空库 Alembic 全量迁移通过；前端依赖审计、格式/类型检查和生产构建通过；容器 Compose 配置、可选 Worker profile、API/Web non-root 镜像检查和全栈健康检查通过。该结果覆盖目录锁串行化与不可变对象复用修复。
+
+
+### 2026-12-18：串行化题目测试包审核与发布状态转换
+
+- 安全复核发现上传测试包、独立审核、提交审核和发布流程存在并发状态竞态：请求可能基于旧的题目/版本状态继续写入，导致包在版本已发布后仍被附加或审核状态在发布后被更改。
+- 统一按 problem → problem version → test package 的顺序获取行锁；上传在完成 ZIP 校验和私有存储后重新锁定并复核版本状态与现存包；审核、送审和发布均在锁内重新读取状态及包审核结果，避免互相穿越。
+- 关键文件：`backend/app/problem_routes.py`。修复提交 `ae503202`；CI run `50216153899` 全部 success，后端 `473 passed, 1 warning`，Ruff、迁移、前端和容器健康检查均通过。
