@@ -3,12 +3,13 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth_routes import _require_origin_and_csrf
 from app.authorization import get_authenticated_user
 from app.db import get_db
 from app.domain_models import LessonProgress
@@ -65,10 +66,12 @@ def read_lesson_progress(
 @router.put("/{lesson_id}/progress", response_model=LessonProgressResponse)
 def mark_lesson_completed(
     lesson_id: str,
+    request: Request,
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> LessonProgressResponse:
     """Idempotently mark an existing published lesson as completed."""
+    _require_origin_and_csrf(request)
     if get_lesson(lesson_id) is None:
         raise HTTPException(status_code=404, detail="Lesson not found.")
 
@@ -102,10 +105,12 @@ def mark_lesson_completed(
 @router.delete("/{lesson_id}/progress", status_code=status.HTTP_204_NO_CONTENT)
 def reset_lesson_progress(
     lesson_id: str,
+    request: Request,
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Response:
     """Remove only the authenticated user's completion marker."""
+    _require_origin_and_csrf(request)
     record = db.scalar(
         select(LessonProgress).where(
             LessonProgress.user_id == actor.id,
