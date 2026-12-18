@@ -19,7 +19,7 @@ Problem creation and revisions accept only unique knowledge-point IDs present in
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | POST | `/teacher/classrooms` | Teacher/Admin | Create a classroom |
-| GET | `/classrooms` | Authenticated | List owned or joined active classrooms |
+| GET | `/classrooms` | Authenticated | Admins see all classrooms; teachers see owned classrooms; students see active classrooms they actively belong to |
 | POST | `/teacher/classrooms/{id}/students` | Owning Teacher/Admin | Add or reactivate a student membership |
 | POST | `/teacher/classrooms/{id}/assignments` | Owning Teacher/Admin | Publish an assignment using a published problem version |
 | GET | `/assignments` | Authenticated | List assignments visible to the actor; students see only assignments whose opening time has arrived |
