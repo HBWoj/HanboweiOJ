@@ -117,6 +117,31 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verified_at": "2026-12-18",
         },
     ],
+    "beginner.algorithm.binary_search.lesson-01": [
+        {
+            "problem_id": "P2249",
+            "title": "〖深基13.例1〗查找",
+            "url": "https://www.luogu.com.cn/problem/P2249",
+            "practice_level": "迁移挑战",
+            "difficulty": "普及−",
+            "difficulty_basis": "洛谷官方题目页标注为普及−；高于基础练习，作为本课迁移挑战而非必做入门题",
+            "recommendation_reason": (
+                "题目在单调不减序列中进行多次查询，并要求返回目标值第一次出现的 1-based 编号；"
+                "直接对应本课的 lower_bound 边界思想，同时训练重复元素处理、未命中判断和下标转换。"
+            ),
+            "learning_goals": [
+                "确认输入序列单调不减，理解二分查找依赖的有序性前提。",
+                "对每次查询寻找第一个不小于目标值的位置，保证重复元素返回第一次出现的位置。",
+                "检查候选位置是否仍在序列范围内，并确认元素值等于查询值，否则输出 -1。",
+                "把 C++ 从 0 开始的数组下标转换为题目要求的从 1 开始的编号。",
+                "根据 n≤10^6、m≤10^5 的规模使用快速输入输出，避免逐次线性查找。",
+                "分析预处理存储 O(n)、每次查询 O(log n) 的时间复杂度，总查询复杂度 O(m log n)。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、单调不减序列、首次出现的 1-based 编号、未命中输出 -1、输入输出格式和 n≤10^6、m≤10^5 数据范围；官方题目页难度标注为普及−",
+            "verified_at": "2026-12-18",
+        }
+    ],
     "beginner.cpp.nested_loops.lesson-01": [
         {
             "problem_id": "P1428",
