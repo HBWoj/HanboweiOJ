@@ -141,3 +141,12 @@ This is a library primitive, not a deployed or wired gateway. No HTTP endpoint c
 ### 5.2 Bounded job-envelope size
 
 The trusted test-package validator permits archives up to 64 MiB. The current HTTP control-plane protocol embeds the archive as base64 inside JSON, so the wire request can exceed 64 MiB even though the archive itself is valid. The client and request-authentication helper therefore share a hard 90 MiB request-body ceiling, leaving bounded room for base64 expansion, source code and manifest metadata. A future gateway must enforce the same or a stricter streaming body limit at the reverse proxy / HTTP server **before buffering the body**, then pass the exact bounded raw bytes to HMAC verification. It must never rely on the verifier's post-read check as a substitute for transport-level limits. Responses remain capped at 1 MiB.
+
+
+## 2026-12-18 ASGI request extraction adapter (library only)
+
+The backend now has an optional reusable adapter in `app.runner_gateway_http` for a future Runner gateway. It extracts the exact ASCII ASGI raw path and query string, reads the authentication headers from the raw ASGI scope and rejects case-insensitive duplicates, streams the request body under a bounded ceiling, then invokes the HMAC verifier in a thread pool so synchronous Redis nonce claims do not block the event loop. After successful verification it caches the exact raw body for endpoint parsing and records the server-resolved Runner identity on request state.
+
+Automated tests cover a valid signed request with query-string binding, nonce replay, body tampering, duplicate authentication headers, body-size rejection before nonce claim and replay-store outage (fail closed).
+
+**This remains a library adapter, not a production gateway.** No production HTTP route invokes it; no authenticated transport identity provider, key provisioning/rotation workflow, reverse-proxy pre-buffer body limit, production replay-store operations, isolated execution backend or sandbox supervisor is included. The caller must resolve Runner identity from a trusted transport/network layer, never from a client-supplied header. The API and ordinary Worker must continue to refuse local student-code execution, and `ALLOW_PROBLEM_PUBLICATION=false` remains in force.
