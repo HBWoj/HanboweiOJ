@@ -5,6 +5,8 @@
 ## 当前状态（2026-12-18）
 
 - 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #42 merge）：`ad8c1014f0616e51bc9e5f1979d8fea2e6a9390d`。
+- PR #43 已合并（merge commit `378e49924f07251f0623b8f372db1a0cf7dbdf94`）：为入门级二分查找课增加洛谷 P2249「查找」迁移挑战，明确其普及−难度高于基础必做；CI run `50274759420` 的 backend、frontend、container-images 三个 Job 全部 success。
+- PR #44 已合并（merge commit `9137e81223ea6db324b7b2e499065f9eab4a6d34`）：为入门级排序课增加洛谷 P1059「明明的随机数」迁移挑战，覆盖小值域去重与升序输出；CI run `50279840002` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #27 已合并至 `main`（`a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`），集成账号/角色、NOI 课程、题库、班级作业、比赛、学习档案、判题队列和端到端教学试点测试。
 - PR #30 已合并至 `main`（`e136a2456d514583211ecee57ec0cc6ed2bfdbb6`），`docs/PRODUCT_REQUIREMENTS.md` 第 8 节明确首版校内比赛、模拟赛、OI/ACM/自定义计分范围及验收要求。
 - PR #31 已合并至 `main`（`7de0aff019da08ba32995053876cc96187e3fda8`），为比赛保存服务端分配的 `scoring_version`；新比赛与历史比赛初始版本均为 `1`，未知版本的排行榜请求在权限检查后 fail closed 返回 HTTP 409。
