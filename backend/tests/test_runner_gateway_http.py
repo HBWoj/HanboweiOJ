@@ -1,0 +1,183 @@
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.testclient import TestClient
+
+from app.runner_gateway_auth import RunnerAuthenticationError, RunnerReplayStoreUnavailable
+from app.runner_gateway_http import authenticate_runner_http_request
+
+SECRET = "runner-shared-secret-that-is-at-least-32-bytes"
+IDENTITY = "judge-worker-test"
+NOW = 1_800_000_000
+
+
+class MemoryNonceStore:
+    def __init__(self):
+        self.claimed = set()
+        self.calls = []
+
+    def claim(self, key, *, ttl_seconds):
+        self.calls.append((key, ttl_seconds))
+        if key in self.claimed:
+            return False
+        self.claimed.add(key)
+        return True
+
+
+def sign(method: str, path: str, body: bytes, nonce: str) -> dict[str, str]:
+    import hashlib
+    import hmac
+
+    signed = b".".join(
+        (
+            method.upper().encode("ascii"),
+            path.encode("ascii"),
+            str(NOW).encode("ascii"),
+            nonce.encode("ascii"),
+            body,
+        )
+    )
+    signature = hmac.new(SECRET.encode(), signed, hashlib.sha256).hexdigest()
+    return {
+        "X-Runner-Timestamp": str(NOW),
+        "X-Runner-Nonce": nonce,
+        "X-Runner-Signature": signature,
+    }
+
+
+def make_client(store: MemoryNonceStore, *, max_body_bytes: int = 1024):
+    app = FastAPI()
+
+    @app.post("/v1/jobs")
+    async def create_job(request: Request):
+        try:
+            await authenticate_runner_http_request(
+                request,
+                shared_secret=SECRET,
+                identity=IDENTITY,
+                nonce_store=store,
+                now=NOW,
+                max_body_bytes=max_body_bytes,
+            )
+        except RunnerReplayStoreUnavailable as exc:
+            raise HTTPException(
+                status_code=503, detail="Runner replay protection unavailable"
+            ) from exc
+        except RunnerAuthenticationError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        return {
+            "identity": request.state.runner_identity,
+            "payload": await request.json(),
+        }
+
+    return TestClient(app)
+
+
+def test_asgi_adapter_verifies_raw_target_body_and_caches_body_for_endpoint():
+    store = MemoryNonceStore()
+    client = make_client(store)
+    body = b'{"job_id":"abc"}'
+    path = "/v1/jobs?queue=cpp17"
+    headers = sign("POST", path, body, "0123456789abcdef0123456789abcdef")
+
+    response = client.post(path, content=body, headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"identity": IDENTITY, "payload": {"job_id": "abc"}}
+    assert store.calls == [(f"{IDENTITY}:0123456789abcdef0123456789abcdef", 61)]
+
+
+def test_asgi_adapter_rejects_replayed_nonce():
+    store = MemoryNonceStore()
+    client = make_client(store)
+    body = b'{"job_id":"abc"}'
+    headers = sign(
+        "POST",
+        "/v1/jobs",
+        body,
+        "abcdef0123456789abcdef0123456789",
+    )
+
+    first = client.post("/v1/jobs", content=body, headers=headers)
+    second = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert first.status_code == 200
+    assert second.status_code == 401
+    assert "already been used" in second.json()["detail"]
+
+
+def test_asgi_adapter_rejects_body_tampering_before_nonce_claim():
+    store = MemoryNonceStore()
+    client = make_client(store)
+    signed_body = b'{"job_id":"expected"}'
+    headers = sign(
+        "POST",
+        "/v1/jobs",
+        signed_body,
+        "11111111111111111111111111111111",
+    )
+
+    response = client.post("/v1/jobs", content=b'{"job_id":"changed"}', headers=headers)
+
+    assert response.status_code == 401
+    assert "signature is invalid" in response.json()["detail"]
+    assert store.calls == []
+
+
+def test_asgi_adapter_rejects_duplicate_authentication_headers():
+    store = MemoryNonceStore()
+    client = make_client(store)
+    body = b'{"job_id":"abc"}'
+    signed_headers = sign(
+        "POST",
+        "/v1/jobs",
+        body,
+        "22222222222222222222222222222222",
+    )
+    headers = [
+        *signed_headers.items(),
+        ("x-runner-nonce", "33333333333333333333333333333333"),
+    ]
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 401
+    assert "duplicate authentication headers" in response.json()["detail"]
+    assert store.calls == []
+
+
+def test_asgi_adapter_enforces_streaming_body_limit_before_replay_claim():
+    store = MemoryNonceStore()
+    client = make_client(store, max_body_bytes=8)
+    body = b"123456789"
+    headers = sign(
+        "POST",
+        "/v1/jobs",
+        body,
+        "44444444444444444444444444444444",
+    )
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 401
+    assert "body is too large" in response.json()["detail"]
+    assert store.calls == []
+
+
+class UnavailableNonceStore:
+    def claim(self, _key, *, ttl_seconds):
+        raise ConnectionError("redis unavailable")
+
+
+def test_asgi_adapter_fails_closed_when_replay_store_is_unavailable():
+    client = make_client(UnavailableNonceStore())
+    body = b'{"job_id":"abc"}'
+    headers = sign(
+        "POST",
+        "/v1/jobs",
+        body,
+        "55555555555555555555555555555555",
+    )
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Runner replay protection unavailable"
