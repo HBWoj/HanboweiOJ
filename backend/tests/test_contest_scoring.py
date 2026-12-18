@@ -224,3 +224,30 @@ def test_acm_compile_or_system_error_does_not_add_wrong_attempt_penalty():
     ]
     standings = calculate_acm_standings(attempts, {"A"}, penalty_minutes=20)
     assert standings[0].penalty_seconds == 120
+
+
+def test_custom_ranking_uses_contest_configured_penalty_minutes():
+    attempts = [
+        ScoringSubmission("alice", "A", 60, 0, False),
+        ScoringSubmission("alice", "A", 120, 100, True),
+    ]
+
+    standings = calculate_custom_standings(
+        attempts,
+        {"A": 100},
+        rank_by=["penalty_seconds"],
+        penalty_minutes=5,
+    )
+
+    assert standings[0].penalty_seconds == 420
+
+
+@pytest.mark.parametrize("penalty", [True, 1.5, -1])
+def test_custom_ranking_rejects_invalid_penalty_minutes(penalty):
+    with pytest.raises(ValueError):
+        calculate_custom_standings(
+            [],
+            {"A": 100},
+            rank_by=["total_score"],
+            penalty_minutes=penalty,
+        )
