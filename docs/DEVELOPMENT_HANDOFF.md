@@ -15,9 +15,9 @@
 ## GitHub 工作位置
 
 - 仓库：`HBWoj/HanboweiOJ`
-- 集成分支：`feat/mvp-integration`
-- PR：[#24](https://github.com/HBWoj/HanboweiOJ/pull/24)，目标是集成 MVP 工作；截至本次交接更新仍 open/draft，尚未合并。
-- 当前代码 HEAD：`ae503202a4a00ba6808576767f70ea768bc17739`；对应 CI run `50216153899` 已全部 success：后端 `473 passed, 1 warning`、Ruff 和 PostgreSQL 全量迁移通过，前端依赖审计/格式/类型/生产构建通过，容器镜像 non-root 与 Compose 全栈健康检查通过。
+- 当前后续开发分支：`feat/mvp-post-merge-hardening`（从 PR #24 的合并提交建立）
+- PR：[#24](https://github.com/HBWoj/HanboweiOJ/pull/24) 已于 2026-12-18 合并至 `feat/first-curriculum-lesson`；merge commit `a294794c674983efbf939d6c6a363c43416f2d45`。
+- 当前后续开发分支 HEAD：`95f6b16160f0045fbd8cd40862cfcef3f28c88ab`；对应 CI run `50217365323` 已全部 success：后端 `474 passed, 1 warning`、Ruff 和 PostgreSQL 全量迁移通过，前端依赖审计/格式/类型/生产构建通过，容器镜像 non-root 与 Compose 全栈健康检查通过。
 - 历史基线 `76336c91aabe006cd6c3d328e302365b66a9bdc5` 及其后续旧 SHA/CI 记录保留作历史追溯，不再代表当前状态。
 - 随后的 handoff 文档、README 链接和 roadmap 更新已提交；学习档案前端提示也已同步改为“最近 500 次已完成评测记录”，避免把排队提交误称为分析窗口中的记录。
 - 后续任何提交都会改变分支 HEAD 并触发新 CI；不得把旧 SHA 的成功误称为最新 SHA 的验证结果。
@@ -50,7 +50,7 @@
 - `backend/app/runner_client.py`：HMAC 签名 HTTPS Runner client，严格校验 HTTPS origin、请求/响应大小、Content-Length、JSON 结构、重复 JSON 键、NaN/Infinity、布尔型数值字段。
 - `backend/tests/test_runner_client.py`：验证每次请求 nonce 不重复，32 位小写十六进制格式，timestamp 为十进制 ASCII。
 - `docs/ISOLATED_JUDGE_RUNNER_DESIGN.md`：规定服务端必须做 canonical request HMAC 验签、时间窗口、共享原子 nonce replay store、Redis 不可用时 fail closed、密钥轮换、独立租约授权与安全日志。
-- 当前没有 Runner gateway verifier 和 durable replay store；客户端 nonce 测试不代表防重放已经落地。
+- 已有可复用的服务端验签与 Redis nonce replay-store 原语（`backend/app/runner_gateway_auth.py`），但尚未集成到生产 Runner HTTP gateway，也未部署为独立服务；客户端 nonce 测试或原语存在均不代表生产防重放已验收。
 
 ## 当前模块状态摘要
 
@@ -361,3 +361,20 @@
 - 本次检查时 PR #24 仍 open/draft，目标分支 `feat/first-curriculum-lesson`，head `ae503202a4a00ba6808576767f70ea768bc17739`。CI run `50216153899` 全部 success：后端 473 passed、1 warning；前端与容器镜像任务通过；Alembic 全量迁移及 Compose 健康检查通过。
 - 本次新增并发存储修复使用 POSIX `flock` 串行化同 digest 发布；有效对象存在时只复用，不再替换，防止读取中的 inode 链接数瞬间变为 0。另对题目测试包上传、审核、送审和发布状态转换统一加锁并在锁内重新校验，防止并发请求绕过版本状态门禁。上述改动均由最新 CI 覆盖。
 - 仍未实现生产 Runner 服务端、独立沙箱监督器和可验收的真实 C++17 执行环境；不得开放真实学生代码执行或题目发布。
+
+
+## 2026-12-18 PR #24 合并与后续分支
+
+- 用户已明确授权助手自主决定合并。PR #24 在最新 HEAD `e8f5c602799c3febf4fb09dcb37e03a591123268` 完整 CI run `50216498968` 全绿后，已标记 ready 并合并至 `feat/first-curriculum-lesson`。合并提交 `a294794c674983efbf939d6c6a363c43416f2d45` 的 CI run `50216854507` 也全部 success；后端 473 passed、1 warning。
+- 后续工作分支：`feat/mvp-post-merge-hardening`，从合并提交建立。当前 HEAD `95f6b16160f0045fbd8cd40862cfcef3f28c88ab`，CI run `50217365323` 全绿；后端 474 passed、1 warning。
+- 本轮新增比赛时序加固：提交 `created_at` 绑定服务端准入时间；比赛题目编排、排期、报名和邀请对 contest 行加锁；报名记录保存准确接收时间；精确覆盖 starts_at 的拒绝边界。
+- 仍未实现生产 Runner 服务端、独立沙箱监督器和可验收的真实 C++17 执行环境；`ALLOW_PROBLEM_PUBLICATION=false` 必须保持。
+
+
+## 2026-12-18 最新 CI 与 Runner 能力边界复核
+
+- 当前功能代码基线 `95f6b16160f0045fbd8cd40862cfcef3f28c88ab` 的 CI run `50217365323` 全部 success，后端 `474 passed, 1 warning`；交接、项目状态与教学试用手册更新后的文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 run `50218029471` 也全部 success。
+- `backend/app/runner_gateway_auth.py` 已包含 HMAC request verification 和 Redis nonce claim primitives；尚无生产 Runner HTTP server、身份/密钥运维集成或独立隔离执行环境。不要将可复用原语表述为已上线的 Runner。
+- PR #24 已关闭并合并，合并提交 `a294794c674983efbf939d6c6a363c43416f2d45`。后续工作在 `feat/mvp-post-merge-hardening` 分支进行。
+
+- 最新交接文档提交 `d3563f89` 的 CI run `50218029471` 全部 success，后端 474 passed、1 warning；当前无需再依赖旧的 PR #24 draft/open 状态记录。

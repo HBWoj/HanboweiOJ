@@ -4,11 +4,13 @@
 
 ## 当前状态（2026-12-18）
 
-- 当前开发分支：`feat/mvp-integration`
-- 当前分支：以 GitHub `feat/mvp-integration` 最新提交为准；本文件按批次追加，不把固定 SHA 当作永久最新版本。
-- 最近一次代码功能验证提交：以本文件末尾最新记录及 GitHub 分支 HEAD 为准；最近新增的测试包并发存储修复尚待 CI 完成。
-- 当前最新完整 CI：run `50216153899`（HEAD `ae503202`）全部 success；后端 `473 passed, 1 warning`，Ruff 通过，PostgreSQL 空库 Alembic 全量迁移通过；前端依赖审计、格式/类型检查和生产构建通过；Compose 配置、Worker profile、应用镜像 non-root 检查与全栈健康检查通过。
-- PR #24：open、draft、未合并。用户已明确授权助手自主决定合并；仍须以最新 HEAD 的完整 CI、差异审查、迁移与安全门禁为前提，不因授权而跳过验证。
+- 当前开发分支：`feat/mvp-post-merge-hardening`
+- 当前分支：以 GitHub `feat/mvp-post-merge-hardening` 最新提交为准；本文件按批次追加，不把固定 SHA 当作永久最新版本。
+- 最近一次功能代码验证提交：`95f6b16160f0045fbd8cd40862cfcef3f28c88ab`；该提交对应 CI run `50217365323` 全部 success。后续仅文档更新的验证见下方最新记录。
+- PR #24 已于 2026-12-18 合并到 `feat/first-curriculum-lesson`，merge commit `a294794c674983efbf939d6c6a363c43416f2d45`；合并提交 CI run `50216854507` 全部 success。
+- 功能代码 HEAD `95f6b16160f0045fbd8cd40862cfcef3f28c88ab` 对应 CI run `50217365323` 全部 success：后端 `474 passed, 1 warning`，Ruff、PostgreSQL Alembic 全量迁移、前端检查/生产构建、Compose 镜像 non-root 与全栈健康检查通过。
+- 当前文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 CI run `50218029471` 也全部 success；覆盖相同代码基线及最新交接更新。
+- 用户已授权助手自主决定后续 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未由助手访问用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境与账号流程。
 
 ## 可试用范围
@@ -221,3 +223,24 @@
 - 安全复核发现上传测试包、独立审核、提交审核和发布流程存在并发状态竞态：请求可能基于旧的题目/版本状态继续写入，导致包在版本已发布后仍被附加或审核状态在发布后被更改。
 - 统一按 problem → problem version → test package 的顺序获取行锁；上传在完成 ZIP 校验和私有存储后重新锁定并复核版本状态与现存包；审核、送审和发布均在锁内重新读取状态及包审核结果，避免互相穿越。
 - 关键文件：`backend/app/problem_routes.py`。修复提交 `ae503202`；CI run `50216153899` 全部 success，后端 `473 passed, 1 warning`，Ruff、迁移、前端和容器健康检查均通过。
+
+
+### 2026-12-18：比赛时间边界与状态转换并发加固
+
+- 提交记录现在使用与作业/比赛准入校验相同的服务端接收时间，避免请求在截止前被接受、但数据库默认时间因提交延迟落到截止之后而被排行榜排除。
+- 比赛题目编排与比赛排期统一锁定比赛记录；公开报名、单人邀请和班级批量邀请也锁定比赛记录，避免与排期/开赛状态转换交错。所有新增或重新报名的参赛记录都保存同一接收时间。
+- 新增回归测试覆盖比赛开始时刻的半开边界：恰好在 starts_at 报名必须拒绝；开始前一微秒接受，并保存准确的服务端接收时间。
+- 关键文件：`backend/app/submission_routes.py`、`backend/app/contest_routes.py`、对应测试。CI run `50217365323` 全部 success，后端 `474 passed, 1 warning`。
+
+
+### 2026-12-18：合并后分支与交接信息复核
+
+- PR #24 已合并，合并提交 `a294794c674983efbf939d6c6a363c43416f2d45` 的 CI run `50216854507` 全绿。
+- 后续分支 `feat/mvp-post-merge-hardening` 的功能代码提交 `95f6b161` 通过 CI run `50217365323`（474 passed, 1 warning）；交接记录、项目状态和教学试用手册更新后的 HEAD `3d53957a` 通过 CI run `50217700505` 全绿。
+- 仍未在用户 Windows 设备执行本机冒烟或实际课堂验收；当前自动化 CI 不等于用户本机已部署。
+
+
+### 2026-12-18：最终交接信息与自动化验证同步
+
+- 项目状态页和交接记录已纠正 Runner 能力描述：仓库已有可复用 HMAC 验签与 Redis nonce claim 原语，但尚未集成到生产 Runner HTTP gateway，也没有部署独立隔离执行环境。
+- 当前文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 CI run `50218029471` 全部 success；后端 `474 passed, 1 warning`，前端、Ruff、迁移、镜像 non-root 与 Compose 全栈健康检查均通过。

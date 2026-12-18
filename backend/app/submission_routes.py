@@ -252,6 +252,10 @@ def create_submission(
         language=payload.language,
         source_code=payload.source_code,
         status="queued",
+        # Use the same server-received timestamp as the contest/assignment
+        # eligibility check. A slow commit must not move an accepted attempt
+        # past the contest end boundary in leaderboard queries.
+        created_at=current_time,
     )
     db.add(submission)
     db.flush()
