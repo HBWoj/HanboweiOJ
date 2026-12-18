@@ -129,3 +129,18 @@ def test_concurrent_puts_publish_one_readable_immutable_object(tmp_path):
     assert storage.get(keys[0], expected_sha256=checksum) == payload
     stored = tmp_path / "private" / "sha256" / checksum[:2] / f"{checksum}.zip"
     assert stored.stat().st_nlink == 1
+
+
+def test_put_rejects_tampered_existing_content_addressed_object(tmp_path):
+    storage_root = tmp_path / "private"
+    storage = FilesystemTestPackageStorage(storage_root)
+    payload = b"expected immutable package"
+    checksum = digest(payload)
+    key = storage.put(payload, expected_sha256=checksum)
+    object_path = storage_root / "sha256" / checksum[:2] / f"{checksum}.zip"
+    object_path.write_bytes(b"tampered")
+
+    with pytest.raises(ValueError, match="existing content-addressed object"):
+        storage.put(payload, expected_sha256=checksum)
+
+    assert storage.get(key, expected_sha256=checksum) != payload
