@@ -101,5 +101,5 @@
 - 根据 CI run `50203875880` 日志修复错题本 CSRF 回归测试：将 API 返回的记录 ID 转回 UUID 后再交给 SQLAlchemy 查询；原失败点属于测试查询类型错误，接口的 403 拒绝断言均已通过。
 - 竞赛计分复核发现 custom 模式计算总榜罚时一直使用默认 20 分钟，忽略竞赛创建时配置的 `penalty_minutes`；现将配置传入自定义计分函数，并对负数、布尔值和非整数配置做一致校验。
 - 新增 custom 罚时配置测试，覆盖自定义 5 分钟罚时及非法参数。
-- 关键文件：`backend/tests/test_learning_routes.py`、`backend/app/contest_scoring.py`、`backend/app/contest_routes.py`、`backend/tests/test_contest_scoring.py`。
+- 关键文件：`backend/tests/test_learning_routes.py`、`backend/app/contest_scoring.py`、`backend/app/contest_routes.py`、`backend/tests/test_contest_scoring.py`。复查时补齐该测试文件的 `UUID` 导入，避免测试运行阶段出现名称未定义。
 - 以上修改已推送到 `feat/mvp-integration`；尚未获得新一轮 CI 结果，未声称本机或 CI 已通过。
