@@ -114,6 +114,7 @@ class HTTPRunner:
                 path,
                 content=body if body else None,
                 headers=self._headers(method, path, body),
+                follow_redirects=False,
             ) as response:
                 response.raise_for_status()
                 content_length = response.headers.get("content-length")
