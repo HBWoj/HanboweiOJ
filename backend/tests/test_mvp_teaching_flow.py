@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi.testclient import TestClient
-from redis.exceptions import RedisError
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -16,8 +15,6 @@ from app.authorization import get_authenticated_user
 from app.db import Base, get_db
 from app.domain_models import (
     Assignment,
-    Classroom,
-    ClassroomMembership,
     JudgeJob,
     Problem,
     ProblemVersion,
