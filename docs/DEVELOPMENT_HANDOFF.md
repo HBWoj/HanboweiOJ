@@ -373,6 +373,8 @@
 
 ## 2026-12-18 最新 CI 与 Runner 能力边界复核
 
-- 当前功能代码基线 `95f6b16160f0045fbd8cd40862cfcef3f28c88ab` 的 CI run `50217365323` 全部 success，后端 `474 passed, 1 warning`；交接、项目状态与教学试用手册更新后的文档 HEAD `3d53957ac55af2888c8b96678d6bab3616ef3740` 对应 run `50217700505` 也全部 success。
+- 当前功能代码基线 `95f6b16160f0045fbd8cd40862cfcef3f28c88ab` 的 CI run `50217365323` 全部 success，后端 `474 passed, 1 warning`；交接、项目状态与教学试用手册更新后的文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 run `50218029471` 也全部 success。
 - `backend/app/runner_gateway_auth.py` 已包含 HMAC request verification 和 Redis nonce claim primitives；尚无生产 Runner HTTP server、身份/密钥运维集成或独立隔离执行环境。不要将可复用原语表述为已上线的 Runner。
 - PR #24 已关闭并合并，合并提交 `a294794c674983efbf939d6c6a363c43416f2d45`。后续工作在 `feat/mvp-post-merge-hardening` 分支进行。
+
+- 最新交接文档提交 `d3563f89` 的 CI run `50218029471` 全部 success，后端 474 passed、1 warning；当前无需再依赖旧的 PR #24 draft/open 状态记录。
