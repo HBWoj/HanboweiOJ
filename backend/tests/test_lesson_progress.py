@@ -1,3 +1,4 @@
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -10,7 +11,8 @@ from app.main import app
 from app.models import User
 
 
-def setup_client():
+def setup_client(monkeypatch):
+    monkeypatch.setattr("app.lesson_routes._require_origin_and_csrf", lambda request: None)
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -44,7 +46,7 @@ def cleanup(engine, db):
 
 
 def test_lesson_progress_is_idempotent_and_can_be_reset():
-    engine, db, _student, _other_student, client = setup_client()
+    engine, db, _student, _other_student, client = setup_client(monkeypatch)
     lesson_id = "beginner.cpp.input_output.lesson-01"
     try:
         empty = client.get("/api/v1/lessons/me/progress")
@@ -77,7 +79,7 @@ def test_lesson_progress_is_idempotent_and_can_be_reset():
 
 
 def test_lesson_progress_rejects_unknown_lessons_and_is_user_scoped():
-    engine, db, student, other_student, client = setup_client()
+    engine, db, student, other_student, client = setup_client(monkeypatch)
     lesson_id = "beginner.cpp.input_output.lesson-01"
     try:
         unknown = client.put("/api/v1/lessons/not-a-real-lesson/progress")
@@ -98,5 +100,31 @@ def test_lesson_progress_rejects_unknown_lessons_and_is_user_scoped():
         own_list = client.get("/api/v1/lessons/me/progress")
         assert len(own_list.json()) == 1
         assert own_list.json()[0]["lesson_id"] == lesson_id
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_lesson_progress_mutations_reject_failed_csrf(monkeypatch):
+    engine, db, _student, _other_student, client = setup_client(monkeypatch)
+    lesson_id = "beginner.cpp.input_output.lesson-01"
+    try:
+        created = client.put(f"/api/v1/lessons/{lesson_id}/progress")
+        assert created.status_code == 200
+        original_record = db.scalars(select(LessonProgress)).one()
+
+        def reject_request(_request):
+            raise HTTPException(status_code=403, detail="Request rejected.")
+
+        monkeypatch.setattr("app.lesson_routes._require_origin_and_csrf", reject_request)
+
+        rejected_put = client.put(
+            "/api/v1/lessons/beginner.cpp.constants_variables.lesson-01/progress"
+        )
+        rejected_delete = client.delete(f"/api/v1/lessons/{lesson_id}/progress")
+
+        assert rejected_put.status_code == 403
+        assert rejected_delete.status_code == 403
+        assert db.scalars(select(LessonProgress)).one().id == original_record.id
     finally:
         cleanup(engine, db)
