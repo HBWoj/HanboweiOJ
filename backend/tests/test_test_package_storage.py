@@ -117,7 +117,12 @@ def test_concurrent_puts_publish_one_readable_immutable_object(tmp_path):
     checksum = digest(payload)
 
     with ThreadPoolExecutor(max_workers=8) as executor:
-        keys = list(executor.map(lambda _index: storage.put(payload, expected_sha256=checksum), range(32)))
+        keys = list(
+            executor.map(
+                lambda _index: storage.put(payload, expected_sha256=checksum),
+                range(32),
+            )
+        )
 
     assert set(keys) == {f"sha256/{checksum[:2]}/{checksum}.zip"}
     assert storage.get(keys[0], expected_sha256=checksum) == payload
