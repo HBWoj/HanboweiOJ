@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { apiRequest } from "../../../lib/api";
+import { apiRequest, getCsrfToken } from "../../../lib/api";
 
 type LessonSection = {
   heading: string;
@@ -20,6 +20,7 @@ type LessonSection = {
 type Lesson = {
   id: string;
   title: string;
+  stage: "beginner" | "intermediate" | "noi";
   previous_lesson_id: string | null;
   next_lesson_id: string | null;
   duration_minutes: number;
@@ -44,12 +45,27 @@ export default function LessonDetailPage() {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [completedAt, setCompletedAt] = useState<string | null>(null);
+  const [progressBusy, setProgressBusy] = useState(false);
+  const stageLabel =
+    lesson?.stage === "beginner"
+      ? "入门级"
+      : lesson?.stage === "intermediate"
+        ? "提高级"
+        : lesson?.stage === "noi"
+          ? "NOI级"
+          : "C++课程";
 
   useEffect(() => {
     let active = true;
-    apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`)
-      .then((data) => {
-        if (active) setLesson(data);
+    Promise.all([
+      apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`),
+      apiRequest<{ lesson_id: string; completed_at: string }[]>("/api/v1/lessons/me/progress"),
+    ])
+      .then(([data, progress]) => {
+        if (!active) return;
+        setLesson(data);
+        setCompletedAt(progress.find((item) => item.lesson_id === lessonId)?.completed_at ?? null);
       })
       .catch((caught: unknown) => {
         if (!active) return;
@@ -67,6 +83,35 @@ export default function LessonDetailPage() {
     };
   }, [lessonId, router]);
 
+  async function toggleLessonCompletion() {
+    if (!lesson || progressBusy) return;
+    setProgressBusy(true);
+    setError("");
+    try {
+      const csrfToken = await getCsrfToken();
+      if (completedAt) {
+        await apiRequest<void>(`/api/v1/lessons/${encodeURIComponent(lessonId)}/progress`, {
+          method: "DELETE",
+          headers: { "X-CSRF-Token": csrfToken },
+        });
+        setCompletedAt(null);
+      } else {
+        const result = await apiRequest<{ lesson_id: string; completed_at: string }>(
+          `/api/v1/lessons/${encodeURIComponent(lessonId)}/progress`,
+          {
+            method: "PUT",
+            headers: { "X-CSRF-Token": csrfToken },
+          },
+        );
+        setCompletedAt(result.completed_at);
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "保存课程进度失败。");
+    } finally {
+      setProgressBusy(false);
+    }
+  }
+
   return (
     <main className="dashboardShell">
       <header className="dashboardTopbar">
@@ -77,9 +122,21 @@ export default function LessonDetailPage() {
       {error ? <p className="formError dashboardMessage" role="alert">{error}</p> : null}
       {lesson ? (
         <article className="lessonArticle">
-          <p className="eyebrow">入门级 · C++ 基础</p>
+          <p className="eyebrow">{stageLabel} · C++17</p>
           <h1>{lesson.title}</h1>
           <p className="lessonLead">建议学习时间：{lesson.duration_minutes} 分钟。读懂示例、亲自敲一遍代码，再完成课后练习。</p>
+          <section className="lessonPanel">
+            <h2>本课学习记录</h2>
+            <p>{completedAt ? "已记录本课完成。可以随时重新打开课程复习。" : "学完课程并完成自检后，可以在这里标记完成。"}</p>
+            <button
+              className="secondaryButton"
+              type="button"
+              disabled={progressBusy}
+              onClick={() => void toggleLessonCompletion()}
+            >
+              {progressBusy ? "正在保存…" : completedAt ? "撤销完成标记" : "标记本课已完成"}
+            </button>
+          </section>
           <section className="lessonPanel">
             <h2>学习前先确认</h2>
             <ul>{lesson.prerequisites.map((item) => <li key={item}>{item}</li>)}</ul>

@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 import { apiRequest, getCsrfToken, type CurrentUser } from "../../lib/api";
 
 type CreatedAccount = {
+  id: string;
   username: string;
   display_name: string;
   role: string;
@@ -82,7 +83,7 @@ export default function DashboardPage() {
           initial_password: initialPassword,
         }),
       });
-      setNotice(`已创建${created.role === "teacher" ? "教师" : "学生"}账号：${created.username}`);
+      setNotice(`已创建${created.role === "teacher" ? "教师" : "学生"}账号：${created.username} · 用户 ID：${created.id}（添加到班级时需要此 ID）`);
       setAccountName("");
       setAccountDisplayName("");
       setInitialPassword("");
@@ -140,15 +141,38 @@ export default function DashboardPage() {
       <section className="dashboardGrid">
         <article className="dashboardCard">
           <p className="eyebrow">YOUR LEARNING</p>
-          <h2>学习内容正在准备中</h2>
+          <h2>沿着 NOI 知识体系循序学习</h2>
           <p className="cardDescription">
-            我们正在按照 NOI 大纲建设知识课程、示例代码和循序渐进的练习。
+            从计算机基础和 C++ 语法开始，逐步进入算法与数据结构。课程按知识点组织，配有讲解、示例代码和练习。
           </p>
           <div className="learningActions">
             <Link className="secondaryButton" href="/lessons">开始课程学习</Link>
             <Link className="quietButton" href="/curriculum">查看知识体系</Link>
+            {user.role === "student" ? (
+              <Link className="quietButton" href="/learning">我的学习档案</Link>
+            ) : null}
           </div>
           <span className="status">课程内容逐步发布</span>
+        </article>
+
+        <article className="dashboardCard">
+          <p className="eyebrow">PRACTICE & CONTESTS</p>
+          <h2>题库训练与在线竞赛</h2>
+          <p className="cardDescription">
+            在题库中练习 C++17，参加训练赛和模拟赛，并在赛后复盘自己的表现。
+          </p>
+          <div className="learningActions">
+            <Link className="secondaryButton" href="/problems">进入题库</Link>
+            <Link className="quietButton" href="/contests">比赛中心</Link>
+            {user.role !== "student" ? (
+              <Link className="quietButton" href="/teacher/problems">题目管理</Link>
+            ) : null}
+            {user.role === "student" ? (
+              <Link className="quietButton" href="/assignments">我的作业</Link>
+            ) : (
+              <Link className="quietButton" href="/classrooms">班级与作业</Link>
+            )}
+          </div>
         </article>
 
         <article className="dashboardCard">
