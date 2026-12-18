@@ -554,13 +554,13 @@ def contest_leaderboard(
         for contest_problem in contest_problems:
             problem_id = str(contest_problem.id)
             problem_attempts = attempts_by_user_problem.get((row.user_id, problem_id), [])
+            problem_penalty = 0
             if contest.mode in {"acm", "custom"}:
                 ordered_attempts = sorted(
                     problem_attempts,
                     key=lambda item: (item.elapsed_seconds, not item.accepted),
                 )
                 wrong_before_acceptance = 0
-                problem_penalty = 0
                 accepted = False
                 for attempt in ordered_attempts:
                     if not attempt.penalty_eligible:
