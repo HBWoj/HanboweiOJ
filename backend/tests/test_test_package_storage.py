@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
 
@@ -109,3 +110,16 @@ def test_read_only_storage_reads_without_changing_permissions(tmp_path):
 def test_read_only_storage_requires_existing_root(tmp_path):
     with pytest.raises(FileNotFoundError, match="root does not exist"):
         FilesystemTestPackageStorage(tmp_path / "missing", read_only=True)
+
+def test_concurrent_puts_publish_one_readable_immutable_object(tmp_path):
+    storage = FilesystemTestPackageStorage(tmp_path / "private")
+    payload = b"concurrent content-addressed package" * 100
+    checksum = digest(payload)
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        keys = list(executor.map(lambda _index: storage.put(payload, expected_sha256=checksum), range(32)))
+
+    assert set(keys) == {f"sha256/{checksum[:2]}/{checksum}.zip"}
+    assert storage.get(keys[0], expected_sha256=checksum) == payload
+    stored = tmp_path / "private" / "sha256" / checksum[:2] / f"{checksum}.zip"
+    assert stored.stat().st_nlink == 1
