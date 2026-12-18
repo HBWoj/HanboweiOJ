@@ -45,7 +45,7 @@ git pull --ff-only origin feat/mvp-integration
 git switch --track -c feat/mvp-integration origin/feat/mvp-integration
 ```
 
-确认使用已通过 CI 的 `feat/mvp-integration` 分支，代码至少包含当前已验证基线 `8c31e397`。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
+确认使用已通过 CI 的 `feat/mvp-integration` 分支；本手册对应的最新验证提交为 `1ba2ed7d`（CI run `50197890073` 的 frontend、backend、container-images 三个 Job 均成功）。同步后可用 `git rev-parse --short HEAD` 核对提交。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
 
 首次配置环境文件：
 
@@ -55,7 +55,7 @@ py -c "import secrets; print(secrets.token_urlsafe(48))"
 py -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-将两次不同输出分别填入 `.env` 的 `CSRF_SECRET` 和 `RATE_LIMIT_SECRET`。同时将 `POSTGRES_PASSWORD` 改为本机独有的强密码，并将 `DATABASE_URL` 中对应密码同步更新。保留：
+将两次不同输出分别填入 `.env` 的 `CSRF_SECRET` 和 `RATE_LIMIT_SECRET`。同时将 `POSTGRES_PASSWORD` 改为本机独有的强密码。Compose 会根据 `POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_DB` 自动构造容器内部数据库连接串；`.env` 中的 `DATABASE_URL` 仅供在 Compose 外直接运行后端时参考，若采用这种方式也要同步更新。保留：
 - `CORS_ORIGINS=http://localhost:3000`
 - `SESSION_COOKIE_SECURE=false`（仅限本机 HTTP 试用）
 - `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`
