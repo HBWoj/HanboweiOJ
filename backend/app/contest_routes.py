@@ -561,26 +561,28 @@ def contest_leaderboard(
                 )
                 wrong_before_acceptance = 0
                 problem_penalty = 0
-                solved = False
                 for attempt in ordered_attempts:
                     if not attempt.penalty_eligible:
                         continue
                     if attempt.accepted:
-                        solved = True
                         problem_penalty = (
-                            attempt.elapsed_seconds
+                            int(attempt.elapsed_seconds)
                             + wrong_before_acceptance * contest.penalty_minutes * 60
                         )
                         break
                     wrong_before_acceptance += 1
-                problem_score = contest_problem.max_score if solved else 0
+
+            if contest.mode == "acm":
+                problem_score = contest_problem.max_score if problem_penalty or any(
+                    attempt.accepted and attempt.penalty_eligible for attempt in problem_attempts
+                ) else 0
+                solved = problem_score >= contest_problem.max_score
             else:
                 problem_score = max(
                     (min(attempt.score, contest_problem.max_score) for attempt in problem_attempts),
                     default=0,
                 )
                 solved = problem_score >= contest_problem.max_score
-                problem_penalty = 0
             per_problem.append(
                 ProblemStandingResponse(
                     contest_problem_id=contest_problem.id,
