@@ -162,7 +162,6 @@ def test_asgi_adapter_enforces_streaming_body_limit_before_replay_claim():
     assert store.calls == []
 
 
-
 class UnavailableNonceStore:
     def claim(self, _key, *, ttl_seconds):
         raise ConnectionError("redis unavailable")
