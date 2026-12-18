@@ -137,9 +137,7 @@ def test_password_change_rehashes_password_and_requires_reauthentication(client,
     )
 
 
-def test_password_change_with_wrong_current_password_does_not_revoke_sessions(
-    client, monkeypatch
-):
+def test_password_change_with_wrong_current_password_does_not_revoke_sessions(client, monkeypatch):
     user = SimpleNamespace(id=uuid4(), password_hash="existing-hash")
     monkeypatch.setattr("app.auth_routes._current_user", lambda request, db: user)
     monkeypatch.setattr("app.auth_routes.verify_password", lambda password, stored: False)
