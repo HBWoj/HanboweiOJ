@@ -9,7 +9,7 @@
 - 最近一次功能代码验证提交：`95f6b16160f0045fbd8cd40862cfcef3f28c88ab`；该提交对应 CI run `50217365323` 全部 success。后续仅文档更新的验证见下方最新记录。
 - PR #24 已于 2026-12-18 合并到 `feat/first-curriculum-lesson`，merge commit `a294794c674983efbf939d6c6a363c43416f2d45`；合并提交 CI run `50216854507` 全部 success。
 - 功能代码 HEAD `95f6b16160f0045fbd8cd40862cfcef3f28c88ab` 对应 CI run `50217365323` 全部 success：后端 `474 passed, 1 warning`，Ruff、PostgreSQL Alembic 全量迁移、前端检查/生产构建、Compose 镜像 non-root 与全栈健康检查通过。
-- 当前文档 HEAD `3d53957ac55af2888c8b96678d6bab3616ef3740` 对应 CI run `50217700505` 也全部 success；覆盖相同代码基线及最新交接/试用手册更新。
+- 当前文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 CI run `50218029471` 也全部 success；覆盖相同代码基线及最新交接更新。
 - 用户已授权助手自主决定后续 PR 合并；仍以最新 HEAD 的完整 CI、差异审查和安全门禁为前提。
 - 本机状态：GitHub CI 已完成自动化验证，但尚未由助手访问用户 Windows 电脑执行本机冒烟测试。用户按《教学试用操作手册》启动后，仍需在实际机器核对环境与账号流程。
 
@@ -238,3 +238,9 @@
 - PR #24 已合并，合并提交 `a294794c674983efbf939d6c6a363c43416f2d45` 的 CI run `50216854507` 全绿。
 - 后续分支 `feat/mvp-post-merge-hardening` 的功能代码提交 `95f6b161` 通过 CI run `50217365323`（474 passed, 1 warning）；交接记录、项目状态和教学试用手册更新后的 HEAD `3d53957a` 通过 CI run `50217700505` 全绿。
 - 仍未在用户 Windows 设备执行本机冒烟或实际课堂验收；当前自动化 CI 不等于用户本机已部署。
+
+
+### 2026-12-18：最终交接信息与自动化验证同步
+
+- 项目状态页和交接记录已纠正 Runner 能力描述：仓库已有可复用 HMAC 验签与 Redis nonce claim 原语，但尚未集成到生产 Runner HTTP gateway，也没有部署独立隔离执行环境。
+- 当前文档 HEAD `d3563f892949bbf7a410b19ee0bfe76a1fdfc042` 对应 CI run `50218029471` 全部 success；后端 `474 passed, 1 warning`，前端、Ruff、迁移、镜像 non-root 与 Compose 全栈健康检查均通过。
