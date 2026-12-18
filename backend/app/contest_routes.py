@@ -561,10 +561,12 @@ def contest_leaderboard(
                 )
                 wrong_before_acceptance = 0
                 problem_penalty = 0
+                accepted = False
                 for attempt in ordered_attempts:
                     if not attempt.penalty_eligible:
                         continue
                     if attempt.accepted:
+                        accepted = True
                         problem_penalty = (
                             int(attempt.elapsed_seconds)
                             + wrong_before_acceptance * contest.penalty_minutes * 60
@@ -573,9 +575,7 @@ def contest_leaderboard(
                     wrong_before_acceptance += 1
 
             if contest.mode == "acm":
-                problem_score = contest_problem.max_score if problem_penalty or any(
-                    attempt.accepted and attempt.penalty_eligible for attempt in problem_attempts
-                ) else 0
+                problem_score = contest_problem.max_score if accepted else 0
                 solved = problem_score >= contest_problem.max_score
             else:
                 problem_score = max(
