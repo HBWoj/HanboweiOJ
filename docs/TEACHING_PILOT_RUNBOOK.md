@@ -35,17 +35,17 @@ docker compose version
 
 ```powershell
 git fetch origin
-git switch feat/mvp-integration
-git pull --ff-only origin feat/mvp-integration
+git switch feat/mvp-post-merge-hardening
+git pull --ff-only origin feat/mvp-post-merge-hardening
 ```
 
 如果提示本地不存在该分支，使用：
 
 ```powershell
-git switch --track -c feat/mvp-integration origin/feat/mvp-integration
+git switch --track -c feat/mvp-post-merge-hardening origin/feat/mvp-post-merge-hardening
 ```
 
-确认使用已通过 CI 的 `feat/mvp-integration` 分支；本手册对应的最新功能验证提交为 `ae503202`（CI run `50216153899` 的 frontend、backend、container-images 三个 Job 均成功；后端 473 passed、1 warning，Ruff 与数据库迁移通过）。后续文档提交可能使 HEAD 前进，但不得把未通过 CI 的代码提交用于教学试用。同步后可用 `git rev-parse --short HEAD` 核对提交。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
+确认使用已通过 CI 的 `feat/mvp-post-merge-hardening` 分支；本手册对应的最新功能验证提交为 `95f6b161`（CI run `50217365323` 的 frontend、backend、container-images 三个 Job 均成功；后端 474 passed、1 warning，Ruff 与数据库迁移通过）。后续文档提交可能使 HEAD 前进，但不得把未通过 CI 的代码提交用于教学试用。同步后可用 `git rev-parse --short HEAD` 核对提交。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
 
 首次配置环境文件：
 
