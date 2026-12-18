@@ -8,6 +8,7 @@ mode so they cannot create, replace, or change permissions on stored test packag
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import hmac
 import os
@@ -134,27 +135,35 @@ class FilesystemTestPackageStorage:
             os.close(file_fd)
             file_fd = None
 
-            # Preserve the immutable-object invariant: an existing digest
-            # path must already contain the expected bytes before replacement.
+            # Serialize publishers for this digest directory. Without this
+            # lock, a writer can replace a valid inode while another writer or
+            # reader still holds it open; its link count then drops to zero and
+            # the integrity reader correctly rejects that transient state.
+            fcntl.flock(directory_fd, fcntl.LOCK_EX)
             try:
-                existing = self._read_file_at(directory_fd, final_name)
-            except FileNotFoundError:
-                pass
-            else:
-                if not hmac.compare_digest(hashlib.sha256(existing).hexdigest(), digest):
-                    raise ValueError("existing content-addressed object failed integrity check")
+                # A content-addressed object is immutable once published.
+                # Never replace an existing valid object: this also ensures
+                # readers cannot observe its link count change during a read.
+                try:
+                    existing = self._read_file_at(directory_fd, final_name)
+                except FileNotFoundError:
+                    pass
+                else:
+                    if not hmac.compare_digest(hashlib.sha256(existing).hexdigest(), digest):
+                        raise ValueError("existing content-addressed object failed integrity check")
+                    return _storage_key(digest)
 
-            # The temporary file is already digest-verified and lives in the
-            # same directory. Atomic replacement avoids a transient two-link
-            # window that could make concurrent readers reject the object, and
-            # concurrent writers can only replace it with identical digest bytes.
-            os.replace(
-                temporary_name,
-                final_name,
-                src_dir_fd=directory_fd,
-                dst_dir_fd=directory_fd,
-            )
-            os.fsync(directory_fd)
+                # Publish the fully written, digest-verified temporary file
+                # atomically. Readers see either no object or the complete one.
+                os.replace(
+                    temporary_name,
+                    final_name,
+                    src_dir_fd=directory_fd,
+                    dst_dir_fd=directory_fd,
+                )
+                os.fsync(directory_fd)
+            finally:
+                fcntl.flock(directory_fd, fcntl.LOCK_UN)
         finally:
             if file_fd is not None:
                 os.close(file_fd)
