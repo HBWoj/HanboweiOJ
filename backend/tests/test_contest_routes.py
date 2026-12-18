@@ -696,7 +696,6 @@ def test_contest_problem_statement_is_hidden_until_start_for_registered_students
         cleanup(engine, db)
 
 
-
 def test_custom_contest_leaderboard_preserves_partial_scores_and_integer_penalties():
     engine, db, teacher, client = setup_client("teacher", "custompenaltyteacher")
     try:
