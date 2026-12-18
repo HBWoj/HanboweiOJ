@@ -121,7 +121,7 @@ Implemented today:
 Not implemented today:
 
 - A production long-running worker service and deployment lifecycle.
-- The actual isolated C++17 Runner service, HMAC verification/replay protection on the server side, sandbox supervisor and disposable execution environment.
+- The actual isolated C++17 Runner service, sandbox supervisor and disposable execution environment. The verifier/replay library and ASGI extraction adapter exist, but they are not wired to a production gateway.
 - Worker identity authentication for a remote Runner gateway, if the Runner is deployed as a separate network service.
 - Independent score recomputation against the trusted manifest and end-to-end result provenance.
 - Sandbox escape/resource-exhaustion testing and independent security review of a real execution boundary.
@@ -135,9 +135,16 @@ Until the missing execution components are implemented and independently reviewe
 
 The backend now contains app.runner_gateway_auth, a reusable verifier matching the current Runner client canonical request format. It validates timestamp syntax and skew, a 128-bit lowercase hexadecimal nonce, a SHA-256 HMAC signature, exact method/request-target/raw-body binding and request-size limits. After signature validation it atomically claims an identity-scoped nonce through Redis SET NX EX; replay-store errors fail closed. Unit tests cover tampering, stale/future timestamps, nonce replay, identity separation and Redis outage behavior.
 
-This is a library primitive, not a deployed or wired gateway. No HTTP endpoint currently invokes it, duplicate-header rejection and raw ASGI request-target/body extraction remain integration requirements, and no production identity/key provisioning or durable Redis deployment has been accepted. Therefore server-side replay protection remains a release blocker until a separately deployed gateway integrates this verifier and passes end-to-end and failure-mode security tests. The API and Worker still must not execute student code.
+This is a library primitive, not a deployed gateway. The ASGI adapter described below now performs duplicate-header rejection and exact raw request-target/body extraction, but no production HTTP endpoint invokes it and no production identity/key provisioning or durable Redis deployment has been accepted. Therefore server-side replay protection remains a release blocker until a separately deployed gateway integrates the adapter and passes end-to-end and failure-mode security tests. The API and Worker still must not execute student code.
 
 
 ### 5.2 Bounded job-envelope size
 
 The trusted test-package validator permits archives up to 64 MiB. The current HTTP control-plane protocol embeds the archive as base64 inside JSON, so the wire request can exceed 64 MiB even though the archive itself is valid. The client and request-authentication helper therefore share a hard 90 MiB request-body ceiling, leaving bounded room for base64 expansion, source code and manifest metadata. A future gateway must enforce the same or a stricter streaming body limit at the reverse proxy / HTTP server **before buffering the body**, then pass the exact bounded raw bytes to HMAC verification. It must never rely on the verifier's post-read check as a substitute for transport-level limits. Responses remain capped at 1 MiB.
+
+
+### 5.1.1 ASGI request extraction adapter (2026-12-18)
+
+`backend/app/runner_gateway_http.py` now provides a reusable FastAPI/Starlette adapter for a future Runner gateway. It extracts the exact ASCII ASGI raw path and query string, reads authentication headers from the raw scope while rejecting case-insensitive duplicates, streams the request body under a configurable global ceiling, and invokes the HMAC verifier in a thread pool so synchronous Redis operations do not block the event loop. On success it caches the exact raw body for subsequent endpoint parsing and records the server-resolved Runner identity on request state.
+
+Automated tests cover valid client-compatible signatures, exact query-string binding, duplicate nonce replay, body tampering, duplicate authentication headers, streaming body limits and replay-store outage (fail closed). This is an HTTP integration adapter only: there is still no production Runner route, transport identity provider, key-id/rotation workflow or execution backend. It must not be described as an operational Runner gateway or sandbox.
