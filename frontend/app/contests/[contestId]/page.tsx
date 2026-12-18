@@ -433,7 +433,7 @@ export default function ContestDetailPage() {
         <>
           <section className="welcomePanel">
             <p className="eyebrow">CONTEST · {contest.mode.toUpperCase()}</p>
-            <p className="mutedText">计分规则版本：{contest.scoring_version}</p>
+            <p className="muted">计分规则版本：{contest.scoring_version}</p>
             <h1>{contest.title}</h1>
             <p>{contest.description}</p>
             <p>
