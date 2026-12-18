@@ -31,6 +31,20 @@ docker version
 docker compose version
 ```
 
+如果本地还没有最新分支，先同步远端：
+
+```powershell
+git fetch origin
+git switch feat/mvp-integration
+git pull --ff-only origin feat/mvp-integration
+```
+
+如果提示本地不存在该分支，使用：
+
+```powershell
+git switch --track -c feat/mvp-integration origin/feat/mvp-integration
+```
+
 确认使用已通过 CI 的 `feat/mvp-integration` 分支，代码至少包含当前已验证基线 `8c31e397`。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
 
 首次配置环境文件：
