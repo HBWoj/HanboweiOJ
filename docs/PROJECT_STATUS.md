@@ -5,7 +5,7 @@
 ## 当前状态（2026-12-18）
 
 - 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。
-- 当前 main 文档 HEAD `46716bf073afbe99b44603f18c4d53ee4a7410f1` 对应 post-merge CI run `50221510360` 全部 success；后端 `476 passed, 1 warning`，前端、Ruff、PostgreSQL 迁移、容器 non-root 与全栈健康检查均通过。
+- README 与教学试用手册校正提交 HEAD `46716bf073afbe99b44603f18c4d53ee4a7410f1` 对应 post-merge CI run `50221510360` 全部 success；后端 `476 passed, 1 warning`，前端、Ruff、PostgreSQL 迁移、容器 non-root 与全栈健康检查均通过。
 - PR #27 已于 2026-12-18 合并至 `main`，merge commit `a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`。该集成包含此前的 PR #24、#25、#26，以及端到端教学流程测试 PR #28。
 - 合并前源代码 HEAD：`9d8c39b3ab8efa67c4bcd275009624d694b752fa`；PR CI run `50220977463` 的 frontend、backend、container-images 三个 Job 全部 success。
 - 后端测试为 `476 passed, 1 warning`；Ruff、PostgreSQL Alembic 迁移至 `0013_problem_memory_limit_cap`、前端依赖审计/格式/类型/生产构建、Compose 默认与 Worker profile、non-root 镜像及全栈健康检查均通过。
