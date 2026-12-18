@@ -1626,14 +1626,17 @@ def test_ascii_lesson_covers_character_codes_and_digit_conversion():
 
 def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     arrays = get_lesson("beginner.cpp.arrays.lesson-01")
+    loops = get_lesson("beginner.cpp.loops.lesson-01")
     nested_loops = get_lesson("beginner.cpp.nested_loops.lesson-01")
 
     assert arrays is not None
+    assert loops is not None
     assert nested_loops is not None
     assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046", "P1427"]
+    assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722"]
     assert [item["problem_id"] for item in nested_loops["luogu_problems"]] == ["P1428"]
 
-    for lesson in (arrays, nested_loops):
+    for lesson in (arrays, loops, nested_loops):
         for problem in lesson["luogu_problems"]:
             assert problem["verification_status"] == "verified"
             assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem['problem_id']}"
