@@ -49,6 +49,30 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verified_at": "2026-12-18",
         },
     ],
+    "beginner.cpp.loops.lesson-01": [
+        {
+            "problem_id": "P5722",
+            "title": "〖深基4.例11〗数列求和",
+            "url": "https://www.luogu.com.cn/problem/P5722",
+            "practice_level": "基础巩固",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目列表标注为入门",
+            "recommendation_reason": (
+                "题目要求计算 1 到 n 的累加和，并明确禁止直接使用等差数列求和公式；"
+                "适合练习 for 循环边界、逐项累加、累加器初始化和循环结束条件。"
+            ),
+            "learning_goals": [
+                "从题目中识别需要重复执行 n 次的累加过程。",
+                "正确设置循环变量初值、循环条件和每轮更新。",
+                "将累加变量初始化为 0，并在每轮加入当前整数。",
+                "根据 n 的范围判断累加结果的数据类型是否足够。",
+                "按题目要求只输出最终累加结果。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页的题号、标题、禁止使用求和公式的要求、输入输出格式及数据范围；官方题目列表的难度标记",
+            "verified_at": "2026-12-18",
+        }
+    ],
     "beginner.cpp.nested_loops.lesson-01": [
         {
             "problem_id": "P1428",
