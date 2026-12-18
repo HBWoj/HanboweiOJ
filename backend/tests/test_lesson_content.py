@@ -1633,7 +1633,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert loops is not None
     assert nested_loops is not None
     assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046", "P1427"]
-    assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722", "P5720"]
+    assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722", "P5720", "P5718"]
     assert [item["problem_id"] for item in nested_loops["luogu_problems"]] == ["P1428"]
 
     for lesson in (arrays, loops, nested_loops):
