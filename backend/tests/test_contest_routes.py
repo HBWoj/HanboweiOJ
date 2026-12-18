@@ -1209,3 +1209,57 @@ def test_contestant_alias_is_stable_but_scoped_to_each_contest():
     assert first_alias == _contestant_alias(first_contest, user_id)
     assert first_alias != _contestant_alias(second_contest, user_id)
     assert str(user_id) not in first_alias
+
+
+def test_withdrawn_student_cannot_view_private_contest_or_leaderboard(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "withdrawnprivateowner")
+    try:
+        version = create_published_problem(db, teacher)
+        payload = contest_payload()
+        payload["is_public"] = False
+        created = client.post("/api/v1/contests", json=payload)
+        assert created.status_code == 201
+        contest_id = created.json()["id"]
+        added = client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+            },
+        )
+        assert added.status_code == 201
+        scheduled = client.post(f"/api/v1/contests/{contest_id}/schedule")
+        assert scheduled.status_code == 200
+
+        student = User(
+            username="withdrawnprivateuser",
+            display_name="已退赛学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        participant = ContestParticipant(
+            contest_id=UUID(contest_id),
+            user_id=student.id,
+            status="withdrawn",
+        )
+        db.add(participant)
+        db.commit()
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        contests = client.get("/api/v1/contests")
+        assert contests.status_code == 200
+        assert all(item["id"] != contest_id for item in contests.json())
+
+        leaderboard = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
+        assert leaderboard.status_code == 404
+
+        app.dependency_overrides[get_authenticated_user] = lambda: teacher
+        owner_view = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
+        assert owner_view.status_code == 200
+    finally:
+        cleanup(engine, db)
