@@ -45,7 +45,7 @@ git pull --ff-only origin main
 git switch --track -c main origin/main
 ```
 
-确认使用已合并到默认分支的 `main`；当前 main 合并提交为 `a27c8a0d`，其源代码 HEAD `9d8c39b3` 对应 PR CI run `50220977463`，frontend、backend、container-images 三个 Job 全部成功（后端 476 passed、1 warning；Ruff 与 PostgreSQL 迁移至 0013 通过）。后续文档提交可能使 HEAD 前进，但不得把未通过 CI 的代码提交用于教学试用。同步后用 `git rev-parse --short HEAD` 核对实际提交。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
+确认使用已合并到默认分支的 `main`。最近代码集成提交为 `7de0aff019da08ba32995053876cc96187e3fda8`（PR #31，比赛计分算法版本化及迁移 `0014_contest_scoring_version`）；项目状态文档 HEAD `07d307facd1bc6141c632a41d230207f2dae65fd` 的 CI run `50223897556` 中 frontend、backend、container-images 三个 Job 全部 success。PR #31 合并后代码 CI run `50223558984` 也全部 success，后端 477 passed、1 warning，Ruff、PostgreSQL 迁移至 0014、前端生产构建、non-root 镜像和 Compose 健康检查通过。后续文档提交可能使 HEAD 前进；同步后仍需核对 `git rev-parse --short HEAD`，不得把未通过 CI 的代码提交用于教学试用。同步后用 `git rev-parse --short HEAD` 核对实际提交。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
 
 首次配置环境文件：
 
