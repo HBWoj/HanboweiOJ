@@ -1650,6 +1650,8 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert [item["problem_id"] for item in greedy["luogu_problems"]] == ["P1803"]
     assert greedy["luogu_problems"][0]["practice_level"] == "迁移挑战"
     assert greedy["luogu_problems"][0]["difficulty"] == "普及−"
+    assert "本站教学分层判断" in greedy["luogu_problems"][0]["difficulty_basis"]
+    assert "官方题面未显示" in greedy["luogu_problems"][0]["difficulty_basis"]
     assert "结束时间" in greedy["luogu_problems"][0]["recommendation_reason"]
 
     for lesson in (arrays, loops, nested_loops, binary_search, sorting, greedy):
