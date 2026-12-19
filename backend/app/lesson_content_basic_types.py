@@ -27,6 +27,7 @@ BASIC_TYPE_LESSONS = [
             "理解 double 的近似表示特点，避免用浮点数直接判断精确相等。",
             "理解字符、字符串和布尔值的基本区别。",
             "能识别整数除法与浮点除法，并进行必要的类型转换。",
+            "能区分字符与字符编码，并使用标准字符函数完成英文大小写转换。",
         ],
         "core_idea": "数据类型不仅决定变量能保存什么，还影响数值范围、运算规则和结果；写程序前要同时检查输入范围与中间计算范围。",
         "classroom_exercises": [
@@ -95,6 +96,18 @@ BASIC_TYPE_LESSONS = [
                 "output": "87.67",
                 "code": "#include <iomanip>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b, c;\n    cin >> a >> b >> c;\n\n    int total = a + b + c;\n    double average = total / 3.0; // 3.0 让计算使用浮点除法\n\n    cout << fixed << setprecision(2) << average << '\\n';\n    return 0;\n}",
             },
+            {
+                "heading": "七、字符转换：把小写英文字母变成大写",
+                "paragraphs": [
+                    "题目可能要求把输入的小写英文字母转换成对应的大写字母。这里处理的是一个 char 字符，不是整段 string 字符串。",
+                    "C++ 的 <cctype> 头文件提供 std::toupper。它接收字符编码值并返回 int；如果把这个 int 当作普通整数输出，屏幕上可能显示编码数字，而不是字母，因此应明确转换回 char。",
+                    "为了安全地调用字符转换函数，应先把 char 转成 unsigned char，再传给 std::toupper。这样可以避免某些平台上 signed char 为负值时产生未定义行为。",
+                    "对于只包含英文字母的基础题，使用 std::toupper 比直接写 ch - 32 更清楚，也不依赖手动假设字符编码差值。"
+                ],
+                "input": "q",
+                "output": "Q",
+                "code": "#include <cctype>\n#include <iostream>\n\nint main() {\n    char ch;\n    std::cin >> ch;\n\n    char upper = static_cast<char>(\n        std::toupper(static_cast<unsigned char>(ch))\n    );\n    std::cout << upper << '\\n';\n    return 0;\n}",
+            },
         ],
         "common_mistakes": [
             {
@@ -106,6 +119,16 @@ BASIC_TYPE_LESSONS = [
                 "mistake": "认为 double 能精确保存所有十进制小数。",
                 "why": "浮点数采用有限位二进制表示，部分十进制小数只能近似保存。",
                 "fix": "根据题目要求处理精度；需要比较实数时通常设计合适的误差范围。",
+            },
+            {
+                "mistake": "把 std::toupper 的返回值直接当作 char 输出，或把它误认为已经是 char。",
+                "why": "std::toupper 返回 int；按整数输出时显示的是数值，不是对应字母。",
+                "fix": "将结果用 static_cast<char> 明确转换为字符后输出。",
+            },
+            {
+                "mistake": "直接把小写字符减去 32，认为所有 C++ 环境都必须使用同一编码差值。",
+                "why": "这种写法依赖 ASCII 等编码假设，不如标准字符转换函数可移植。",
+                "fix": "处理英文大小写时优先使用 <cctype> 中的 std::toupper，并按 unsigned char 安全传参。",
             },
             {
                 "mistake": "把 '8' 和 8 当成相同的数据。",
@@ -166,6 +189,6 @@ BASIC_TYPE_LESSONS = [
             "我能使用 fixed 和 setprecision 控制小数输出位数。",
         ],
         "luogu_problems": [],
-        "teacher_note": "本课以类型选择和类型转换为重点。题目数据范围已在题面说明；未核验的洛谷题号和大纲印刷页码保持留空。",
+        "teacher_note": "本课以类型选择和类型转换为重点。P5704「字母转换」作为字符类型的基础应用：通过 <cctype> 的 std::toupper 完成英文小写转大写，并解释其返回 int、输出时需转回 char；安全传参时先转为 unsigned char。题目只涉及单个英文字符，不应把该方法误推广为 Unicode 中文文本处理。",
     }
 ]
