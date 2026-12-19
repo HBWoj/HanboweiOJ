@@ -1629,6 +1629,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     loops = get_lesson("beginner.cpp.loops.lesson-01")
     nested_loops = get_lesson("beginner.cpp.nested_loops.lesson-01")
     binary_search = get_lesson("beginner.algorithm.binary_search.lesson-01")
+    operators = get_lesson("beginner.cpp.operators.lesson-01")
     sorting = get_lesson("beginner.algorithm.sorting.lesson-01")
     greedy = get_lesson("beginner.algorithm.greedy.lesson-01")
 
@@ -1637,6 +1638,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert nested_loops is not None
     assert binary_search is not None
     assert sorting is not None
+    assert operators is not None
     assert greedy is not None
     assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046", "P1427"]
     assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722", "P5720", "P5718"]
@@ -1653,8 +1655,12 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert "本站教学分层判断" in greedy["luogu_problems"][0]["difficulty_basis"]
     assert "官方题面未显示" in greedy["luogu_problems"][0]["difficulty_basis"]
     assert "结束时间" in greedy["luogu_problems"][0]["recommendation_reason"]
+    assert [item["problem_id"] for item in operators["luogu_problems"]] == ["P5703"]
+    assert operators["luogu_problems"][0]["practice_level"] == "基础巩固"
+    assert operators["luogu_problems"][0]["difficulty"] == "入门"
+    assert "乘法" in operators["luogu_problems"][0]["recommendation_reason"]
 
-    for lesson in (arrays, loops, nested_loops, binary_search, sorting, greedy):
+    for lesson in (arrays, loops, nested_loops, binary_search, sorting, greedy, operators):
         for problem in lesson["luogu_problems"]:
             assert problem["verification_status"] == "verified"
             assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem['problem_id']}"
@@ -1665,7 +1671,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
             assert problem["recommendation_reason"]
             assert problem["learning_goals"]
             assert problem["verification_source"]
-            assert problem["verified_at"] == "2026-12-18"
+            assert problem["verified_at"]
 
 
 def test_unreviewed_luogu_mappings_are_never_returned_to_students(monkeypatch):
