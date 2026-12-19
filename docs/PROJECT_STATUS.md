@@ -6,6 +6,7 @@
 
 - 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #42 merge）：`ad8c1014f0616e51bc9e5f1979d8fea2e6a9390d`。
 - PR #47 已合并（merge commit `1411729d30a683d15a08571bca4bcd442009b79b`）：为算术运算符课程增加洛谷 P5703「苹果采购」基础巩固题，并扩展全量课程映射完整性回归测试；CI run `50423721075` 的 backend、frontend、container-images 三个 Job 全部 success。
+- PR #48 已合并（merge commit `64760d4367f11795dd0e55b03819c768e27656a3`）：为基本数据类型课程增加洛谷 P5704「字母转换」，补充 `std::toupper` 的安全用法、`int` 返回值与 `char` 输出转换说明；首次 CI 揭示旧课程目标数量断言过时，修正后 CI run `50424607001` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #45 已合并（merge commit `d4c6394f99818fe9ee1117a7f28e7de20d1ce215`）：为入门级贪心课增加洛谷 P1803「凌乱的 yyy / 线段覆盖」迁移挑战；明确先按结束时间排序、再以 `start >= last_end` 选择区间，整体复杂度 O(n log n)。CI run `50423025043` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #43 已合并（merge commit `378e49924f07251f0623b8f372db1a0cf7dbdf94`）：为入门级二分查找课增加洛谷 P2249「查找」迁移挑战，明确其普及−难度高于基础必做；CI run `50274759420` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #44 已合并（merge commit `9137e81223ea6db324b7b2e499065f9eab4a6d34`）：为入门级排序课增加洛谷 P1059「明明的随机数」迁移挑战，覆盖小值域去重与升序输出；CI run `50279840002` 的 backend、frontend、container-images 三个 Job 全部 success。
@@ -18,7 +19,7 @@
 - PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。
 - PR #32 的 push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 `483 passed, 1 warning`；合并后 main CI run `50239212696` 也全部 success。该 PR 仅加入 ASGI/HMAC 认证适配器库代码，不是生产 Runner 路由。
 - PR #33 已合并至 `main`（merge commit `24565937800b5d04607d3344b1b12a2b0e6f5f15`），为 2025 NOI 三阶段知识点目录增加覆盖回归：入门级 73、提高级 20、NOI 级 18；检查 ID 唯一性、阶段前缀、来源页码和难度系数范围。PR CI run `50240714473`、合并后 main CI run `50241045454` 全部 success，后端 `484 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端生产构建和容器健康检查通过。
-- `main` 当前已核验并接入学生课程页的洛谷练习映射（10 项）：一维数组 P1046/P1427；循环结构 P5722/P5720/P5718；嵌套循环 P1428；运算符 P5703；排序 P1059；二分查找 P2249；贪心 P1803。PR #48 候选新增基本数据类型课 P5704「字母转换」；待 CI 通过并合并后计为第 11 项。仍不代表全部入门课程已配齐；未核验题目不展示给学生。
+- `main` 当前已核验并接入学生课程页的洛谷练习映射（11 项）：一维数组 P1046/P1427；循环结构 P5722/P5720/P5718；嵌套循环 P1428；基本数据类型 P5704；运算符 P5703；排序 P1059；二分查找 P2249；贪心 P1803。仍不代表全部入门课程已配齐；未核验题目不展示给学生。
 - 课程映射质量门禁已随 PR #47 合并：全量验证映射所引用课程已发布、洛谷题号全局唯一且格式正确、规范链接一致，并要求完整的审核元数据；未审核题目不会通过该门禁。
 - 课程内容方面：自动化测试确认入门级已发布 74 节；三阶段知识点目录不等于三阶段课程正文已全部交付。提高级/NOI 级课程整合与洛谷练习题逐项核验分别跟踪在 issue #35、#34；除状态清单列出的已核验映射外，其他未核验课程的 `luogu_problems` 保持留空，不编造题号。
 - `.env.example` 已显式设置 `ALLOW_PROBLEM_PUBLICATION=false`，Compose 默认值也保持关闭。
