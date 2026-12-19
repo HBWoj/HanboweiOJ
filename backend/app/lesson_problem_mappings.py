@@ -49,6 +49,31 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verified_at": "2026-12-18",
         },
     ],
+    "beginner.cpp.string.lesson-01": [
+        {
+            "problem_id": "P5705",
+            "title": "〖深基2.例7〗数字反转",
+            "url": "https://www.luogu.com.cn/problem/P5705",
+            "practice_level": "综合应用",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目列表标注为入门",
+            "recommendation_reason": (
+                "题目输入具有固定的小数格式，要求将包含小数点的整个字符序列反转；"
+                "适合练习 std::string 读取、迭代器区间和 std::reverse，"
+                "并帮助学生辨别字符串操作与浮点数值运算。"
+            ),
+            "learning_goals": [
+                "按题目保证的格式使用 std::string 读取带小数点的输入。",
+                "理解 std::reverse(first, last) 对左闭右开区间原地反转。",
+                "正确使用 text.begin() 和 text.end() 表示整个字符串范围。",
+                "理解小数点作为字符参与反转，不能把该任务误当作浮点数计算。",
+                "检查示例 123.4 -> 4.321，并按题目格式输出结果。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、输入满足 100≤x<1000 且小数点后一位的浮点数、要求反转后输出；洛谷官方题目列表标注难度为入门",
+            "verified_at": "2026-12-19",
+        }
+    ],
     "beginner.cpp.basic_types.lesson-01": [
         {
             "problem_id": "P5704",

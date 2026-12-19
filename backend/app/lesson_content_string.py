@@ -29,11 +29,13 @@ STRING_LESSONS = [
             "能使用 + 和 += 拼接字符串，并比较字符串内容。",
             "理解字符串下标从 0 开始以及访问范围限制。",
             "能正确处理 cin 与 getline 混合输入时的换行问题。",
+            "能使用 std::reverse 反转 std::string，并理解反转的是字符序列而不是数值大小。",
         ],
         "core_idea": "std::string 是 C++ 提供的字符串类型，可以方便地保存长度可变的文本，并提供长度、访问、拼接和比较等操作。使用时仍要检查下标范围。",
         "classroom_exercises": [
             "输入一个单词，输出它的长度和第一个字符。",
             "输入两个单词，拼接后输出，并判断它们是否相同。",
+            "输入一个由三位整数部分和一位小数部分组成的数字字符串，使用 std::reverse 反转整个字符串，观察小数点的位置变化。",
         ],
         "next_lesson": "函数定义与调用：把重复使用的操作封装成函数。",
         "sections": [
@@ -89,6 +91,19 @@ STRING_LESSONS = [
                     "竞赛题目会明确字符串输入格式。读单词用 cin，读整行用 getline；混合使用时要处理前一次输入留下的换行符。",
                 ],
             },
+            {
+                "heading": "六、使用 std::reverse 反转字符串",
+                "paragraphs": [
+                    "需要把字符串中的字符按相反顺序排列时，可以使用 <algorithm> 头文件中的 std::reverse。它接收一段区间的起始迭代器和结束迭代器，反转区间内的元素；结束迭代器指向最后一个元素之后的位置。",
+                    "对于 std::string text，std::reverse(text.begin(), text.end()) 会原地反转整个字符串。begin() 指向第一个字符，end() 指向末尾之后，因此不需要自己计算最后一个下标。",
+                    "洛谷 P5705 的输入是一个三位整数部分、一个小数点和一位小数部分。把输入当作字符串读取并整体反转，小数点也会跟随字符一起移动，恰好得到题目要求的结果。",
+                    "这里反转的是字符序列，不是对浮点数做数学运算。若先读成 double 再进行数值计算，可能引入浮点表示误差，还需要额外处理小数点位置；按题意保证的固定格式直接反转字符串更简单可靠。",
+                    "std::reverse 的时间复杂度为 O(n)，只交换区间内的元素；本题字符串长度固定为 5，因此处理开销为常数级。",
+                ],
+                "code": "#include <algorithm>\n#include <iostream>\n#include <string>\n\nint main() {\n    std::string number;\n    std::cin >> number;\n\n    std::reverse(number.begin(), number.end());\n    std::cout << number << '\\n';\n    return 0;\n}",
+                "input": "123.4",
+                "output": "4.321",
+            },
         ],
         "common_mistakes": [
             {
@@ -122,6 +137,16 @@ STRING_LESSONS = [
                 "fix": "判断两个字符串是否相同使用 word1 == word2。",
             },
             {
+                "mistake": "把需要按字符格式反转的数字先读成 double，再尝试用算术运算拼出结果。",
+                "why": "浮点数保存的是近似数值，格式化输出和小数点移动会增加不必要的处理；本题的输入格式本身就是需要反转的字符序列。",
+                "fix": "按题目保证的格式使用 std::string 读取，再用 std::reverse 反转整个字符串。",
+            },
+            {
+                "mistake": "调用 std::reverse 时把 end() 当成最后一个字符的位置。",
+                "why": "标准库区间采用左闭右开约定，end() 指向最后一个元素之后。",
+                "fix": "对整个字符串使用 std::reverse(text.begin(), text.end())，不要自行减一后再传入。",
+            },
+            {
                 "mistake": "认为 size() 对 UTF-8 中文返回汉字个数。",
                 "why": "std::string 的 size() 返回字节数量，不是 Unicode 字符数量。",
                 "fix": "初学阶段区分字节和字符；处理中文字符需要进一步学习编码。",
@@ -152,6 +177,14 @@ STRING_LESSONS = [
                 "output": "Hello information olympiad",
                 "hint": "使用 std::getline，而不是 cin >>。",
             },
+            {
+                "id": "string-ex4",
+                "level": "综合应用",
+                "prompt": "输入一个符合 P5705 格式的数字字符串，反转整个字符串并输出。",
+                "input": "123.4",
+                "output": "4.321",
+                "hint": "先用 std::string 读取，再调用 std::reverse(text.begin(), text.end())。",
+            },
         ],
         "summary": [
             "std::string 是 C++ 中方便处理文本的字符串类型。",
@@ -161,6 +194,8 @@ STRING_LESSONS = [
             "字符串下标从 0 开始，访问前检查是否为空和是否越界。",
             "+ 和 += 可以拼接字符串，== 可以比较内容。",
             "std::string::size() 返回字节数，不一定等于中文字符个数。",
+            "std::reverse(first, last) 可以原地反转左闭右开区间内的元素。",
+            "固定格式的数字文本有时应按字符串处理，避免不必要的浮点运算。",
         ],
         "mastery_check": [
             "我能定义一个 std::string 变量。",
@@ -170,8 +205,9 @@ STRING_LESSONS = [
             "我能使用下标访问字符串中的字符。",
             "我能使用 + 或 += 拼接字符串。",
             "我能使用 == 比较字符串内容。",
+            "我能使用 std::reverse 反转字符串，并说明 begin() 与 end() 表示的区间。",
         ],
         "luogu_problems": [],
-        "teacher_note": "本课从 C 风格字符数组过渡到 std::string，讲解常用基础操作与输入边界。中文 UTF-8 字节长度问题仅作概念提醒，不要求初学阶段实现 Unicode 处理。",
+        "teacher_note": "本课从 C 风格字符数组过渡到 std::string，讲解常用基础操作与输入边界。P5705「数字反转」作为综合应用，重点是将固定格式输入视为字符串并用 std::reverse 整体反转；小数点属于字符序列的一部分，不进行浮点数值运算。中文 UTF-8 字节长度问题仅作概念提醒，不要求初学阶段实现 Unicode 处理。",
     }
 ]

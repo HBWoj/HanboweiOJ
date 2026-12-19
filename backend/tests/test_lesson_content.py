@@ -1026,18 +1026,72 @@ def test_string_lesson_covers_input_length_indexing_and_concatenation():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.cpp.string"
-    assert len(lesson["objectives"]) == 7
+    assert len(lesson["objectives"]) == 8
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 2
+    assert len(lesson["classroom_exercises"]) == 3
     assert lesson["next_lesson"].startswith("函数定义与调用")
-    assert len(lesson["sections"]) == 5
-    assert len(lesson["common_mistakes"]) == 7
-    assert len(lesson["exercises"]) == 3
-    assert len(lesson["mastery_check"]) == 7
+    assert len(lesson["sections"]) == 6
+    assert len(lesson["common_mistakes"]) == 9
+    assert len(lesson["exercises"]) == 4
+    assert len(lesson["mastery_check"]) == 8
     assert "#include <string>" in lesson["sections"][0]["code"]
     assert "std::getline" in lesson["sections"][1]["code"]
     assert "word.size()" in lesson["sections"][2]["code"]
+    assert "std::reverse" in lesson["sections"][5]["code"]
     assert lesson["source"]["printed_pages"] == [11]
+
+
+def test_p5705_string_reversal_preserves_decimal_and_zero_digits(tmp_path: Path):
+    lesson = get_lesson("beginner.cpp.string.lesson-01")
+    assert lesson is not None
+    section = next(
+        section
+        for section in lesson["sections"]
+        if section["heading"].startswith("六、使用 std::reverse")
+    )
+    compiler = shutil.which("g++")
+    if compiler is None:
+        import pytest
+
+        pytest.skip("g++ is not installed in this environment")
+
+    source_path = tmp_path / "p5705_string_reverse.cpp"
+    binary_path = tmp_path / "p5705_string_reverse"
+    source_path.write_text(section["code"], encoding="utf-8")
+    compiled = subprocess.run(
+        [
+            compiler,
+            "-std=c++17",
+            "-Wall",
+            "-Wextra",
+            "-pedantic",
+            str(source_path),
+            "-o",
+            str(binary_path),
+        ],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert compiled.returncode == 0, compiled.stderr
+
+    cases = [
+        ("123.4", "4.321"),
+        ("100.0", "0.001"),
+        ("900.1", "1.009"),
+    ]
+    for sample_input, expected in cases:
+        result = subprocess.run(
+            [str(binary_path)],
+            input=sample_input,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=3,
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == expected
 
 
 def test_functions_lesson_covers_definition_call_parameters_and_return():
@@ -1631,6 +1685,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     nested_loops = get_lesson("beginner.cpp.nested_loops.lesson-01")
     binary_search = get_lesson("beginner.algorithm.binary_search.lesson-01")
     basic_types = get_lesson("beginner.cpp.basic_types.lesson-01")
+    strings = get_lesson("beginner.cpp.string.lesson-01")
     operators = get_lesson("beginner.cpp.operators.lesson-01")
     sorting = get_lesson("beginner.algorithm.sorting.lesson-01")
     greedy = get_lesson("beginner.algorithm.greedy.lesson-01")
@@ -1642,6 +1697,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert sorting is not None
     assert operators is not None
     assert basic_types is not None
+    assert strings is not None
     assert greedy is not None
     assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046", "P1427"]
     assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722", "P5720", "P5718"]
@@ -1666,6 +1722,15 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert basic_types["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
     assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
+    assert [item["problem_id"] for item in strings["luogu_problems"]] == ["P5705"]
+    assert strings["luogu_problems"][0]["practice_level"] == "综合应用"
+    assert strings["luogu_problems"][0]["difficulty"] == "入门"
+    assert "std::reverse" in strings["luogu_problems"][0]["recommendation_reason"]
+    assert any(
+        section["heading"].startswith("六、使用 std::reverse")
+        and "std::reverse(number.begin(), number.end())" in section["code"]
+        for section in strings["sections"]
+    )
     assert any(
         section["heading"].startswith("七、字符转换")
         and "<cctype>" in section["code"]
@@ -1682,6 +1747,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
         greedy,
         operators,
         basic_types,
+        strings,
     ):
         for problem in lesson["luogu_problems"]:
             assert problem["verification_status"] == "verified"
