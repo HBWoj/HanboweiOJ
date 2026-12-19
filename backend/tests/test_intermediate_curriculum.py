@@ -133,4 +133,4 @@ def test_intermediate_iterator_lesson_navigation_is_stage_local():
 
     assert lesson is not None
     assert lesson["previous_lesson_id"] is None
-    assert lesson["next_lesson_id"] is None
+    assert lesson["next_lesson_id"] == "intermediate.cpp.stl_associative.lesson-01"
