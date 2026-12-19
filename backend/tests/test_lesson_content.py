@@ -676,12 +676,13 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.cpp.basic_types"
-    assert len(lesson["objectives"]) == 5
+    assert len(lesson["objectives"]) == 6
+    assert any("字符编码" in objective for objective in lesson["objectives"])
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 2
+    assert len(lesson["classroom_exercises"]) == 3
     assert lesson["next_lesson"]
-    assert len(lesson["sections"]) == 6
-    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["sections"]) == 7
+    assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 7
     assert "static_cast<double>(a)" in lesson["sections"][4]["code"]
@@ -1629,6 +1630,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     loops = get_lesson("beginner.cpp.loops.lesson-01")
     nested_loops = get_lesson("beginner.cpp.nested_loops.lesson-01")
     binary_search = get_lesson("beginner.algorithm.binary_search.lesson-01")
+    basic_types = get_lesson("beginner.cpp.basic_types.lesson-01")
     operators = get_lesson("beginner.cpp.operators.lesson-01")
     sorting = get_lesson("beginner.algorithm.sorting.lesson-01")
     greedy = get_lesson("beginner.algorithm.greedy.lesson-01")
@@ -1639,6 +1641,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert binary_search is not None
     assert sorting is not None
     assert operators is not None
+    assert basic_types is not None
     assert greedy is not None
     assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046", "P1427"]
     assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722", "P5720", "P5718"]
@@ -1659,8 +1662,27 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert operators["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert operators["luogu_problems"][0]["difficulty"] == "入门"
     assert "乘法" in operators["luogu_problems"][0]["recommendation_reason"]
+    assert [item["problem_id"] for item in basic_types["luogu_problems"]] == ["P5704"]
+    assert basic_types["luogu_problems"][0]["practice_level"] == "基础巩固"
+    assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
+    assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
+    assert any(
+        section["heading"].startswith("七、字符转换")
+        and "<cctype>" in section["code"]
+        and "std::toupper" in section["code"]
+        for section in basic_types["sections"]
+    )
 
-    for lesson in (arrays, loops, nested_loops, binary_search, sorting, greedy, operators):
+    for lesson in (
+        arrays,
+        loops,
+        nested_loops,
+        binary_search,
+        sorting,
+        greedy,
+        operators,
+        basic_types,
+    ):
         for problem in lesson["luogu_problems"]:
             assert problem["verification_status"] == "verified"
             assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem['problem_id']}"

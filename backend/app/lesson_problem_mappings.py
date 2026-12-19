@@ -49,6 +49,30 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verified_at": "2026-12-18",
         },
     ],
+    "beginner.cpp.basic_types.lesson-01": [
+        {
+            "problem_id": "P5704",
+            "title": "〖深基2.例6〗字母转换",
+            "url": "https://www.luogu.com.cn/problem/P5704",
+            "practice_level": "基础巩固",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目列表标注为入门",
+            "recommendation_reason": (
+                "题目要求读入一个小写英文字母并输出对应大写字母，"
+                "直接练习 char 的读取、字符处理函数和字符结果输出。"
+            ),
+            "learning_goals": [
+                "区分单个 char 字符与 string 字符串。",
+                "读取一个小写英文字母，并将其转换为对应的大写字母。",
+                "理解 <cctype> 中 std::toupper 的返回类型为 int，输出字符前应明确转换为 char。",
+                "使用 unsigned char 作为 std::toupper 的安全实参，避免负的 signed char 值导致未定义行为。",
+                "检查边界字母 a、z，并且不输出提示文字或字符编码数字。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、输入一个小写字母并输出对应大写字母的要求；洛谷官方题目列表标注难度为入门",
+            "verified_at": "2026-12-19",
+        }
+    ],
     "beginner.cpp.operators.lesson-01": [
         {
             "problem_id": "P5703",
