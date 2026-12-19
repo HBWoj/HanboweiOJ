@@ -58,7 +58,7 @@ INTERMEDIATE_SEGMENT_TREE_LESSONS = [
                     "若当前节点维护 [l,r] 且 l<r，令 mid=(l+r)/2，左孩子维护 [l,mid]，右孩子维护 [mid+1,r]。当 l==r 时到达叶子节点，它只对应一个数组元素。",
                     "线段树按区间递归拆分，不要求 n 必须是 2 的幂。为了避免节点数组越界，常用 vector<long long> tree(4*n+5) 保存节点信息。",
                 ],
-                "code": '#include <iostream>\n\nint main() {\n    int l = 1, r = 8;\n    int mid = (l + r) / 2;\n    std::cout << \'[\' << l << \',\' << r << "] ";\n    std::cout << \'[\' << l << \',\' << mid << "] ";\n    std::cout << \'[\' << mid + 1 << \',\' << r << "]\\n";\n    return 0;\n}',
+                "code": "#include <iostream>\n\nint main() {\n    int l = 1, r = 8;\n    int mid = (l + r) / 2;\n    std::cout << '[' << l << ',' << r << \"] \";\n    std::cout << '[' << l << ',' << mid << \"] \";\n    std::cout << '[' << mid + 1 << ',' << r << \"]\\n\";\n    return 0;\n}",
                 "input": "",
                 "output": "[1,8] [1,4] [5,8]",
             },
