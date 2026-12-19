@@ -10,7 +10,6 @@ from app.curriculum_catalog import get_knowledge_point
 from app.lesson_content import get_lesson, list_lessons
 from app.main import app
 
-
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
 
@@ -164,7 +163,6 @@ def test_published_lesson_is_listed_by_stage():
     assert lessons[73]["id"] == "beginner.math.ascii.lesson-01"
     assert lessons[73]["knowledge_point_id"] == "beginner.math.ascii"
 
-
 def test_computer_architecture_lesson_covers_core_components():
     lesson = get_lesson("beginner.computer.architecture.lesson-01")
 
@@ -177,7 +175,6 @@ def test_computer_architecture_lesson_covers_core_components():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("操作系统基础")
-
 
 def test_operating_systems_lesson_covers_resources_files_and_processes():
     lesson = get_lesson("beginner.computer.operating_systems.lesson-01")
@@ -192,7 +189,6 @@ def test_operating_systems_lesson_covers_resources_files_and_processes():
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("网络与互联网")
 
-
 def test_networks_lesson_covers_network_roles_and_basic_safety():
     lesson = get_lesson("beginner.computer.networks.lesson-01")
 
@@ -205,7 +201,6 @@ def test_networks_lesson_covers_network_roles_and_basic_safety():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("计算机发展与用途")
-
 
 def test_computer_history_lesson_covers_development_and_applications():
     lesson = get_lesson("beginner.computer.history.lesson-01")
@@ -220,7 +215,6 @@ def test_computer_history_lesson_covers_development_and_applications():
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("NOI活动概览")
 
-
 def test_noi_introduction_lesson_covers_competition_and_learning_methods():
     lesson = get_lesson("beginner.noi.history.lesson-01")
 
@@ -233,7 +227,6 @@ def test_noi_introduction_lesson_covers_competition_and_learning_methods():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("位与字节")
-
 
 def test_bits_bytes_lesson_covers_binary_units_and_conversion():
     lesson = get_lesson("beginner.computer.bits_bytes.lesson-01")
@@ -248,7 +241,6 @@ def test_bits_bytes_lesson_covers_binary_units_and_conversion():
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("编译与运行流程")
 
-
 def test_toolchain_lesson_covers_compile_run_and_error_stages():
     lesson = get_lesson("beginner.cpp.toolchain.lesson-01")
 
@@ -261,7 +253,6 @@ def test_toolchain_lesson_covers_compile_run_and_error_stages():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("文件与目录操作")
-
 
 def test_file_management_lesson_covers_paths_and_safe_organization():
     lesson = get_lesson("beginner.computer.files.lesson-01")
@@ -276,7 +267,6 @@ def test_file_management_lesson_covers_paths_and_safe_organization():
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("集成开发环境")
 
-
 def test_ide_lesson_covers_editor_build_run_and_debugger():
     lesson = get_lesson("beginner.cpp.ide.lesson-01")
 
@@ -289,7 +279,6 @@ def test_ide_lesson_covers_editor_build_run_and_debugger():
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("g++ 编译器入门")
-
 
 def test_gpp_lesson_covers_standard_compile_options_and_execution():
     lesson = get_lesson("beginner.cpp.gpp.lesson-01")
@@ -305,7 +294,6 @@ def test_gpp_lesson_covers_standard_compile_options_and_execution():
     assert "g++ -std=c++17" in lesson["sections"][1]["paragraphs"][0]
     assert lesson["next_lesson"].startswith("C++ 的输入与输出")
 
-
 def test_brute_force_lesson_covers_complete_candidate_enumeration():
     lesson = get_lesson("beginner.algorithm.brute_force.lesson-01")
 
@@ -319,7 +307,6 @@ def test_brute_force_lesson_covers_complete_candidate_enumeration():
     assert lesson["source"]["printed_pages"] == [14]
     assert "j 从 i + 1 开始" in lesson["sections"][2]["paragraphs"][1]
     assert lesson["next_lesson"].startswith("模拟")
-
 
 def test_simulation_lesson_covers_state_and_ordered_operations():
     lesson = get_lesson("beginner.algorithm.simulation.lesson-01")
@@ -336,7 +323,6 @@ def test_simulation_lesson_covers_state_and_ordered_operations():
     assert lesson["sections"][2]["output"] == "1 1"
     assert lesson["next_lesson"].startswith("基础排序")
 
-
 def test_greedy_lesson_covers_activity_selection_and_counterexample():
     lesson = get_lesson("beginner.algorithm.greedy.lesson-01")
 
@@ -352,7 +338,6 @@ def test_greedy_lesson_covers_activity_selection_and_counterexample():
     assert "3 枚硬币" in lesson["sections"][3]["paragraphs"][0]
     assert lesson["next_lesson"].startswith("分治思想")
 
-
 def test_divide_conquer_lesson_covers_split_solve_and_combine():
     lesson = get_lesson("beginner.algorithm.divide_conquer.lesson-01")
 
@@ -366,7 +351,6 @@ def test_divide_conquer_lesson_covers_split_solve_and_combine():
     assert lesson["source"]["printed_pages"] == [14]
     assert "sum(a, left, mid)" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("二分查找")
-
 
 def test_binary_search_lesson_covers_sorted_range_and_boundaries():
     lesson = get_lesson("beginner.algorithm.binary_search.lesson-01")
@@ -383,7 +367,6 @@ def test_binary_search_lesson_covers_sorted_range_and_boundaries():
     assert "right = mid" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("倍增思想")
 
-
 def test_prefix_sum_lesson_covers_build_and_range_query():
     lesson = get_lesson("beginner.algorithm.prefix_sum.lesson-01")
 
@@ -397,7 +380,6 @@ def test_prefix_sum_lesson_covers_build_and_range_query():
     assert lesson["source"]["printed_pages"] == [14]
     assert "prefix[r+1] - prefix[l]" in lesson["sections"][2]["paragraphs"][0]
     assert lesson["next_lesson"].startswith("差分")
-
 
 def test_difference_lesson_covers_two_boundary_updates():
     lesson = get_lesson("beginner.algorithm.difference.lesson-01")
@@ -415,7 +397,6 @@ def test_difference_lesson_covers_two_boundary_updates():
     assert lesson["sections"][2]["output"] == "2 3 3 -1 1"
     assert lesson["next_lesson"].startswith("整数数值处理")
 
-
 def test_numeric_lesson_covers_digit_processing_and_integer_ranges():
     lesson = get_lesson("beginner.algorithm.numeric.lesson-01")
 
@@ -431,7 +412,6 @@ def test_numeric_lesson_covers_digit_processing_and_integer_ranges():
     assert "static_cast<long long>(a) * b" in lesson["sections"][3]["code"]
     assert lesson["next_lesson"].startswith("进制与数制转换")
 
-
 def test_number_theory_lesson_covers_factors_and_prime_testing():
     lesson = get_lesson("beginner.math.number_theory.lesson-01")
 
@@ -446,7 +426,6 @@ def test_number_theory_lesson_covers_factors_and_prime_testing():
     assert "d <= n / d" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("取整与模运算")
 
-
 def test_algebra_geometry_lesson_covers_formulas_and_numeric_precision():
     lesson = get_lesson("beginner.math.algebra_geometry.lesson-01")
 
@@ -460,7 +439,6 @@ def test_algebra_geometry_lesson_covers_formulas_and_numeric_precision():
     assert lesson["source"]["printed_pages"] == [16]
     assert "base * height / 2.0" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("初等数论")
-
 
 def test_gcd_lesson_covers_euclidean_algorithm_and_lcm():
     lesson = get_lesson("beginner.math.gcd.lesson-01")
@@ -478,7 +456,6 @@ def test_gcd_lesson_covers_euclidean_algorithm_and_lcm():
     assert lesson["sections"][3]["output"] == "6 36"
     assert lesson["next_lesson"].startswith("筛法")
 
-
 def test_sieve_lesson_covers_prime_marking_and_bounds():
     lesson = get_lesson("beginner.math.sieve.lesson-01")
 
@@ -492,7 +469,6 @@ def test_sieve_lesson_covers_prime_marking_and_bounds():
     assert lesson["source"]["printed_pages"] == [16]
     assert "p * p" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("线性筛")
-
 
 def test_combinatorics_lesson_covers_counting_and_combinations():
     lesson = get_lesson("beginner.math.combinatorics.lesson-01")
@@ -508,7 +484,6 @@ def test_combinatorics_lesson_covers_counting_and_combinations():
     assert "C(n,k)" in lesson["sections"][3]["paragraphs"][2]
     assert lesson["next_lesson"].startswith("杨辉三角")
 
-
 def test_pascal_lesson_covers_binomial_recurrence():
     lesson = get_lesson("beginner.math.pascal.lesson-01")
 
@@ -522,7 +497,6 @@ def test_pascal_lesson_covers_binomial_recurrence():
     assert lesson["source"]["printed_pages"] == [17]
     assert "c[i - 1][j - 1] + c[i - 1][j]" in lesson["sections"][3]["code"]
     assert lesson["next_lesson"].startswith("ASCII编码")
-
 
 def test_next_lesson_descriptions_match_published_sequence():
     summaries = list_lessons("beginner")
@@ -543,7 +517,6 @@ def test_next_lesson_descriptions_match_published_sequence():
             following["title"],
         )
 
-
 def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
     for summary in list_lessons("beginner"):
         lesson = get_lesson(summary["id"])
@@ -558,13 +531,11 @@ def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
             point["source_page"],
         )
 
-
 def test_input_output_lesson_points_to_identifiers_lesson():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
 
     assert lesson is not None
     assert lesson["next_lesson"].startswith("标识符与表达式")
-
 
 def test_lesson_contains_complete_teaching_sections():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
@@ -580,7 +551,6 @@ def test_lesson_contains_complete_teaching_sections():
     assert len(lesson["mastery_check"]) >= 4
     assert lesson["source"]["printed_pages"] == [10]
 
-
 def test_input_output_lesson_covers_scanf_printf_formatting():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
 
@@ -592,7 +562,6 @@ def test_input_output_lesson_covers_scanf_printf_formatting():
     assert lesson["sections"][3]["input"] == "7 3.14159"
     assert lesson["sections"][3]["output"] == "7 3.14"
 
-
 def test_lesson_code_sample_uses_valid_newline_character_literal():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
 
@@ -600,7 +569,6 @@ def test_lesson_code_sample_uses_valid_newline_character_literal():
     code = lesson["sections"][1]["code"]
     assert "cout << age << '\\n';" in code
     assert "<< \\n;" not in code
-
 
 def test_lesson_navigation_stays_within_beginner_sequence():
     first = get_lesson("beginner.computer.architecture.lesson-01")
@@ -618,10 +586,8 @@ def test_lesson_navigation_stays_within_beginner_sequence():
     assert last is not None
     assert last["next_lesson_id"] is None
 
-
 def test_unknown_lesson_is_not_returned():
     assert get_lesson("not-a-real-lesson") is None
-
 
 def test_lesson_routes_require_authentication_and_return_content():
     app.dependency_overrides[get_authenticated_user] = lambda: SimpleNamespace(role="student")
@@ -641,7 +607,6 @@ def test_lesson_routes_require_authentication_and_return_content():
     finally:
         app.dependency_overrides.clear()
 
-
 def test_constants_variables_lesson_covers_type_selection_and_scope():
     lesson = get_lesson("beginner.cpp.constants_variables.lesson-01")
 
@@ -659,7 +624,6 @@ def test_constants_variables_lesson_covers_type_selection_and_scope():
     assert "const double PI" in lesson["sections"][3]["code"]
     assert "total / 3.0" in lesson["sections"][4]["code"]
 
-
 def test_constants_variables_lesson_returns_detached_content():
     lesson = get_lesson("beginner.cpp.constants_variables.lesson-01")
 
@@ -669,7 +633,6 @@ def test_constants_variables_lesson_returns_detached_content():
     fresh_lesson = get_lesson("beginner.cpp.constants_variables.lesson-01")
     assert fresh_lesson is not None
     assert fresh_lesson["title"] == "认识常量与变量"
-
 
 def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     lesson = get_lesson("beginner.cpp.basic_types.lesson-01")
@@ -686,7 +649,6 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     assert len(lesson["mastery_check"]) == 7
     assert "static_cast<double>(a)" in lesson["sections"][4]["code"]
     assert "setprecision(2)" in lesson["sections"][5]["code"]
-
 
 def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
     compiler = shutil.which("g++")
@@ -768,7 +730,6 @@ def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
                     assert output_path.is_file(), f"{section['heading']}: missing {filename}"
                     assert output_path.read_text(encoding="utf-8") == expected_contents
 
-
 def test_headers_namespaces_lesson_covers_includes_and_std_scope():
     lesson = get_lesson("beginner.cpp.headers_namespaces.lesson-01")
 
@@ -784,7 +745,6 @@ def test_headers_namespaces_lesson_covers_includes_and_std_scope():
     assert len(lesson["mastery_check"]) == 6
     assert "#include <iostream>" in lesson["sections"][0]["code"]
     assert "std::cout" in lesson["sections"][2]["code"]
-
 
 def test_build_debug_lesson_covers_error_types_and_workflow():
     lesson = get_lesson("beginner.cpp.build_debug.lesson-01")
@@ -802,7 +762,6 @@ def test_build_debug_lesson_covers_error_types_and_workflow():
     assert "g++ -std=c++17" in lesson["sections"][1]["paragraphs"][1]
     assert "static_cast<double>" in lesson["sections"][4]["code"]
 
-
 def test_identifiers_expressions_lesson_covers_names_literals_and_precedence():
     lesson = get_lesson("beginner.cpp.identifiers.lesson-01")
 
@@ -818,7 +777,6 @@ def test_identifiers_expressions_lesson_covers_names_literals_and_precedence():
     assert len(lesson["mastery_check"]) == 6
     assert "static_cast<double>(a)" in lesson["sections"][3]["code"]
     assert "std::setprecision(2)" in lesson["sections"][5]["code"]
-
 
 def test_operators_lesson_covers_arithmetic_relational_and_logical_operators():
     lesson = get_lesson("beginner.cpp.operators.lesson-01")
@@ -836,7 +794,6 @@ def test_operators_lesson_covers_arithmetic_relational_and_logical_operators():
     assert "age >= 10 && age <= 15" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [10]
 
-
 def test_increment_lesson_explains_prefix_postfix_and_safe_usage():
     lesson = get_lesson("beginner.cpp.increment.lesson-01")
 
@@ -853,7 +810,6 @@ def test_increment_lesson_explains_prefix_postfix_and_safe_usage():
     assert "int y = ++x" in lesson["sections"][1]["code"]
     assert "int y = x++" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [10]
-
 
 def test_conditional_operator_lesson_covers_ternary_expression_and_usage():
     lesson = get_lesson("beginner.cpp.conditional.lesson-01")
@@ -874,7 +830,6 @@ def test_conditional_operator_lesson_covers_ternary_expression_and_usage():
     assert lesson["sections"][4]["output"] == "1"
     assert lesson["source"]["printed_pages"] == [10]
 
-
 def test_branches_lesson_covers_if_else_and_switch():
     lesson = get_lesson("beginner.cpp.branches.lesson-01")
 
@@ -891,7 +846,6 @@ def test_branches_lesson_covers_if_else_and_switch():
     assert "if (" in lesson["sections"][0]["code"]
     assert "switch (" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [10]
-
 
 def test_loops_lesson_covers_for_while_do_while_and_control_flow():
     lesson = get_lesson("beginner.cpp.loops.lesson-01")
@@ -911,7 +865,6 @@ def test_loops_lesson_covers_for_while_do_while_and_control_flow():
     assert "do {" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [10]
 
-
 def test_nested_loops_lesson_covers_execution_order_and_iteration_counts():
     lesson = get_lesson("beginner.cpp.nested_loops.lesson-01")
 
@@ -928,7 +881,6 @@ def test_nested_loops_lesson_covers_execution_order_and_iteration_counts():
     assert "for (int i" in lesson["sections"][1]["code"]
     assert "for (int j" in lesson["sections"][1]["code"]
     assert lesson["source"]["printed_pages"] == [10]
-
 
 def test_program_design_lesson_covers_structured_control_and_decomposition():
     lesson = get_lesson("beginner.cpp.program_design.lesson-01")
@@ -947,7 +899,6 @@ def test_program_design_lesson_covers_structured_control_and_decomposition():
     assert "for (" in lesson["sections"][1]["code"]
     assert lesson["source"]["printed_pages"] == [10]
 
-
 def test_flowcharts_lesson_covers_algorithm_steps_and_flow_symbols():
     lesson = get_lesson("beginner.cpp.flowcharts.lesson-01")
 
@@ -964,7 +915,6 @@ def test_flowcharts_lesson_covers_algorithm_steps_and_flow_symbols():
     assert "std::cin" in lesson["sections"][2]["code"]
     assert "if (" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
-
 
 def test_arrays_lesson_covers_indexing_traversal_and_bounds():
     lesson = get_lesson("beginner.cpp.arrays.lesson-01")
@@ -983,7 +933,6 @@ def test_arrays_lesson_covers_indexing_traversal_and_bounds():
     assert "maximum = a[0]" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
-
 def test_multidimensional_arrays_lesson_covers_rows_columns_and_traversal():
     lesson = get_lesson("beginner.cpp.multidimensional_arrays.lesson-01")
 
@@ -1001,7 +950,6 @@ def test_multidimensional_arrays_lesson_covers_rows_columns_and_traversal():
     assert "for (int j" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
-
 def test_char_arrays_lesson_covers_terminator_and_bounded_input():
     lesson = get_lesson("beginner.cpp.char_arrays.lesson-01")
 
@@ -1018,7 +966,6 @@ def test_char_arrays_lesson_covers_terminator_and_bounded_input():
     assert "\\0" in lesson["sections"][1]["code"]
     assert "std::setw(21)" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
-
 
 def test_string_lesson_covers_input_length_indexing_and_concatenation():
     lesson = get_lesson("beginner.cpp.string.lesson-01")
@@ -1038,7 +985,6 @@ def test_string_lesson_covers_input_length_indexing_and_concatenation():
     assert "word.size()" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
-
 def test_functions_lesson_covers_definition_call_parameters_and_return():
     lesson = get_lesson("beginner.cpp.functions.lesson-01")
 
@@ -1055,7 +1001,6 @@ def test_functions_lesson_covers_definition_call_parameters_and_return():
     assert "int add(int a, int b)" in lesson["sections"][1]["code"]
     assert "void printMessage()" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
-
 
 def test_parameters_lesson_covers_value_and_reference_passing():
     lesson = get_lesson("beginner.cpp.parameters.lesson-01")
@@ -1075,7 +1020,6 @@ def test_parameters_lesson_covers_value_and_reference_passing():
     assert "void swapValues(int &a, int &b)" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
-
 def test_scope_lesson_covers_local_global_and_block_scope():
     lesson = get_lesson("beginner.cpp.scope.lesson-01")
 
@@ -1093,7 +1037,6 @@ def test_scope_lesson_covers_local_global_and_block_scope():
     assert "int total = 0" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
-
 def test_recursion_lesson_covers_base_case_and_recursive_relation():
     lesson = get_lesson("beginner.cpp.recursion.lesson-01")
 
@@ -1110,7 +1053,6 @@ def test_recursion_lesson_covers_base_case_and_recursive_relation():
     assert "if (n == 1)" in lesson["sections"][1]["code"]
     assert "factorial(n - 1)" in lesson["sections"][1]["code"]
     assert lesson["source"]["printed_pages"] == [11]
-
 
 def test_struct_lesson_covers_definition_members_arrays_and_functions():
     lesson = get_lesson("beginner.cpp.struct.lesson-01")
@@ -1130,7 +1072,6 @@ def test_struct_lesson_covers_definition_members_arrays_and_functions():
     assert "Student &s" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
-
 def test_union_lesson_covers_shared_storage_and_struct_difference():
     lesson = get_lesson("beginner.cpp.union.lesson-01")
 
@@ -1148,7 +1089,6 @@ def test_union_lesson_covers_shared_storage_and_struct_difference():
     assert "struct Record" in lesson["sections"][3]["code"]
     assert "union Choice" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
-
 
 def test_pointers_lesson_covers_address_dereference_and_nullptr():
     lesson = get_lesson("beginner.cpp.pointers.lesson-01")
@@ -1168,7 +1108,6 @@ def test_pointers_lesson_covers_address_dereference_and_nullptr():
     assert "nullptr" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
-
 def test_references_lesson_covers_alias_binding_and_const_reference():
     lesson = get_lesson("beginner.cpp.references.lesson-01")
 
@@ -1185,7 +1124,6 @@ def test_references_lesson_covers_alias_binding_and_const_reference():
     assert "int& ref = x" in lesson["sections"][0]["code"]
     assert "const int& value" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
-
 
 def test_file_io_lesson_covers_stream_types_and_open_checks():
     lesson = get_lesson("beginner.cpp.files.lesson-01")
@@ -1205,7 +1143,6 @@ def test_file_io_lesson_covers_stream_types_and_open_checks():
     assert "std::ios::app" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [11]
 
-
 def test_stl_basics_lesson_covers_min_max_swap_and_sort():
     lesson = get_lesson("beginner.cpp.stl_basics.lesson-01")
 
@@ -1223,7 +1160,6 @@ def test_stl_basics_lesson_covers_min_max_swap_and_sort():
     assert "std::swap" in lesson["sections"][2]["code"]
     assert "std::sort(a, a + 5)" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [12]
-
 
 def test_stl_containers_lesson_covers_vector_stack_queue_and_list():
     lesson = get_lesson("beginner.cpp.stl_containers.lesson-01")
@@ -1244,7 +1180,6 @@ def test_stl_containers_lesson_covers_vector_stack_queue_and_list():
     assert "std::list<int>" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [12]
 
-
 def test_linked_list_lesson_covers_nodes_traversal_and_head_insertion():
     lesson = get_lesson("beginner.ds.linked_list.lesson-01")
 
@@ -1263,7 +1198,6 @@ def test_linked_list_lesson_covers_nodes_traversal_and_head_insertion():
     assert "new Node{10, head}" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [12]
 
-
 def test_stack_lesson_covers_lifo_and_array_implementation():
     lesson = get_lesson("beginner.ds.stack.lesson-01")
 
@@ -1280,7 +1214,6 @@ def test_stack_lesson_covers_lifo_and_array_implementation():
     assert "top = -1" in lesson["sections"][2]["code"]
     assert "a[++top] = 10" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [12]
-
 
 def test_queue_lesson_covers_fifo_and_array_implementation():
     lesson = get_lesson("beginner.ds.queue.lesson-01")
@@ -1300,7 +1233,6 @@ def test_queue_lesson_covers_fifo_and_array_implementation():
     assert "a[++rear] = 10" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [12]
 
-
 def test_binary_tree_lesson_covers_nodes_children_and_representations():
     lesson = get_lesson("beginner.ds.binary_tree.lesson-01")
 
@@ -1317,7 +1249,6 @@ def test_binary_tree_lesson_covers_nodes_children_and_representations():
     assert "struct TreeNode" in lesson["sections"][3]["code"]
     assert "root->left" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [12]
-
 
 def test_tree_traversal_lesson_covers_pre_in_post_order():
     lesson = get_lesson("beginner.ds.tree_traversal.lesson-01")
@@ -1337,7 +1268,6 @@ def test_tree_traversal_lesson_covers_pre_in_post_order():
     assert "void postorder" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [12]
 
-
 def test_special_trees_lesson_distinguishes_complete_bst_heap_and_huffman():
     lesson = get_lesson("beginner.ds.special_trees.lesson-01")
 
@@ -1356,7 +1286,6 @@ def test_special_trees_lesson_distinguishes_complete_bst_heap_and_huffman():
     assert "哈夫曼树" in lesson["sections"][3]["heading"]
     assert lesson["source"]["printed_pages"] == [12]
 
-
 def test_graphs_lesson_covers_graph_types_and_representations():
     lesson = get_lesson("beginner.ds.graphs.lesson-01")
 
@@ -1373,7 +1302,6 @@ def test_graphs_lesson_covers_graph_types_and_representations():
     assert "int g[3][3]" in lesson["sections"][3]["code"]
     assert "std::vector<std::vector<int>>" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [12]
-
 
 def test_graph_traversal_lesson_covers_dfs_bfs_and_visited():
     lesson = get_lesson("beginner.algorithm.dfs_bfs.lesson-01")
@@ -1392,7 +1320,6 @@ def test_graph_traversal_lesson_covers_dfs_bfs_and_visited():
     assert "std::queue<int>" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [15]
 
-
 def test_flood_fill_lesson_covers_grid_bounds_and_visited_marking():
     lesson = get_lesson("beginner.algorithm.flood_fill.lesson-01")
 
@@ -1410,7 +1337,6 @@ def test_flood_fill_lesson_covers_grid_bounds_and_visited_marking():
     assert "grid[nx][ny] = 2" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [15]
 
-
 def test_dp_intro_lesson_covers_state_transition_and_boundaries():
     lesson = get_lesson("beginner.algorithm.dp_intro.lesson-01")
 
@@ -1426,7 +1352,6 @@ def test_dp_intro_lesson_covers_state_transition_and_boundaries():
     assert len(lesson["mastery_check"]) == 7
     assert "dp[i] = dp[i - 1] + dp[i - 2]" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [15]
-
 
 def test_one_dimensional_dp_lesson_covers_state_order_and_rolling_variables():
     lesson = get_lesson("beginner.algorithm.dp_one_dimensional.lesson-01")
@@ -1445,7 +1370,6 @@ def test_one_dimensional_dp_lesson_covers_state_order_and_rolling_variables():
     assert "long long nextValue" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [15]
 
-
 def test_knapsack_lesson_covers_01_state_and_reverse_capacity_loop():
     lesson = get_lesson("beginner.algorithm.knapsack.lesson-01")
 
@@ -1463,7 +1387,6 @@ def test_knapsack_lesson_covers_01_state_and_reverse_capacity_loop():
     assert "for (int j = W; j >= weight[i]; --j)" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [15]
 
-
 def test_complexity_lesson_covers_time_space_and_loop_growth():
     lesson = get_lesson("beginner.algorithm.complexity.lesson-01")
 
@@ -1480,7 +1403,6 @@ def test_complexity_lesson_covers_time_space_and_loop_growth():
     assert "for (int i = 0; i < n; ++i)" in lesson["sections"][2]["code"]
     assert "for (int j = 0; j < n; ++j)" in lesson["sections"][2]["code"]
     assert lesson["source"]["printed_pages"] == [15]
-
 
 def test_sorting_lesson_covers_bubble_selection_insertion_and_counting():
     lesson = get_lesson("beginner.algorithm.sorting.lesson-01")
@@ -1501,7 +1423,6 @@ def test_sorting_lesson_covers_bubble_selection_insertion_and_counting():
     assert "count[a[i]]" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [15]
 
-
 def test_bitwise_lesson_covers_bitwise_operators_and_safe_shifts():
     lesson = get_lesson("beginner.cpp.bitwise.lesson-01")
 
@@ -1518,7 +1439,6 @@ def test_bitwise_lesson_covers_bitwise_operators_and_safe_shifts():
     assert "a & b" in lesson["sections"][1]["code"]
     assert "n & 1" in lesson["sections"][4]["code"]
     assert lesson["source"]["printed_pages"] == [10]
-
 
 def test_math_functions_lesson_covers_common_functions_and_precision():
     lesson = get_lesson("beginner.cpp.math_functions.lesson-01")
@@ -1538,7 +1458,6 @@ def test_math_functions_lesson_covers_common_functions_and_precision():
     assert "static_cast<double>(a)" in lesson["sections"][3]["code"]
     assert lesson["source"]["printed_pages"] == [10]
 
-
 def test_doubling_lesson_covers_binary_exponentiation_and_modulo_safety():
     lesson = get_lesson("beginner.algorithm.doubling.lesson-01")
 
@@ -1554,7 +1473,6 @@ def test_doubling_lesson_covers_binary_exponentiation_and_modulo_safety():
     assert "n /= 2" in lesson["sections"][2]["code"]
     assert lesson["sections"][2]["output"] == "243"
     assert lesson["next_lesson"].startswith("前缀和")
-
 
 def test_number_systems_lesson_covers_base_conversion_and_place_values():
     lesson = get_lesson("beginner.math.number_systems.lesson-01")
@@ -1572,7 +1490,6 @@ def test_number_systems_lesson_covers_base_conversion_and_place_values():
     assert "digits[n % base]" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("初等代数与几何")
 
-
 def test_floor_mod_lesson_covers_negative_division_and_modulo():
     lesson = get_lesson("beginner.math.floor_mod.lesson-01")
 
@@ -1588,7 +1505,6 @@ def test_floor_mod_lesson_covers_negative_division_and_modulo():
     assert lesson["sections"][2]["output"] == "3"
     assert lesson["sections"][4]["output"] == "-3"
     assert lesson["next_lesson"].startswith("最大公约数")
-
 
 def test_linear_sieve_lesson_covers_unique_composite_marking():
     lesson = get_lesson("beginner.math.sieve.lesson-02")
@@ -1606,7 +1522,6 @@ def test_linear_sieve_lesson_covers_unique_composite_marking():
     assert lesson["sections"][2]["output"] == "2 3 5 7 11 13 17 19"
     assert lesson["next_lesson"].startswith("组合计数基础")
 
-
 def test_ascii_lesson_covers_character_codes_and_digit_conversion():
     lesson = get_lesson("beginner.math.ascii.lesson-01")
 
@@ -1622,7 +1537,6 @@ def test_ascii_lesson_covers_character_codes_and_digit_conversion():
     assert lesson["sections"][2]["output"] == "7\n5"
     assert lesson["sections"][3]["output"] == "G"
     assert lesson["next_lesson"].startswith("阶段复习")
-
 
 def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     arrays = get_lesson("beginner.cpp.arrays.lesson-01")
@@ -1659,7 +1573,6 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
             assert problem["verification_source"]
             assert problem["verified_at"] == "2026-12-18"
 
-
 def test_unreviewed_luogu_mappings_are_never_returned_to_students(monkeypatch):
     from app.lesson_content import VERIFIED_LUOGU_PROBLEMS
 
@@ -1679,7 +1592,6 @@ def test_unreviewed_luogu_mappings_are_never_returned_to_students(monkeypatch):
 
     assert lesson is not None
     assert lesson["luogu_problems"] == []
-
 
 def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
     from app.lesson_content import LESSONS, VERIFIED_LUOGU_PROBLEMS
