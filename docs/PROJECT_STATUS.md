@@ -474,3 +474,12 @@
 - 提高级同阶段导航现为：STL 迭代器 → 关联式 STL 容器 → deque 与 priority_queue → 单调队列。全站已发布课程总数为 78（入门级 74 + 提高级 4）。
 - 提高级其余知识点与 NOI 级正文仍需持续补齐；尚未进行用户 Windows 本机或真实课堂验收。
 
+### 2026-12-19：提高级第五节堆与优先队列进阶课程合并
+
+- PR #64 已 squash 合并至 `main`，合并提交 `7357a7cef5f740552b64a9bdd90102fd375e9160`。
+- 新增提高级 `intermediate.ds.priority_queue.lesson-01`，对应 CCF-NOI-2025 第 20 页、难度系数 6；覆盖完全二叉树数组下标、堆序性质、priority_queue 接口复杂度、greater 小顶堆、自定义多字段比较器与稳定次序、Top-K/第 K 大元素和任意删除限制。
+- 课程包含 8 个教学章节、7 个完整 C++17 示例、3 道分层原创练习、常见错误和掌握标准；新增测试逐例编译并运行第 K 大元素综合例题。
+- PR HEAD `5511ae2f8dfcbf1f75509a0564915b93c6862606` 的 push CI run `50442908193` 与 pull_request CI run `50442871186` 的 backend、frontend、container-images 三项全部 success；Ruff、完整后端测试、C++17 编译/运行、数据库迁移和容器健康检查通过。
+- 提高级同阶段课程导航现为：STL 迭代器 → 关联式 STL 容器 → deque 与 priority_queue → 单调队列 → 堆与优先队列进阶。全站已发布课程总数为 79（入门级 74 + 提高级 5）。
+- 提高级其他知识点与 NOI 级课程正文仍待继续补齐；用户 Windows 本机和真实课堂验收尚未进行。
+
