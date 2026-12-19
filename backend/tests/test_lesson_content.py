@@ -1699,35 +1699,23 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
     from app.lesson_content import LESSONS, VERIFIED_LUOGU_PROBLEMS
 
     lesson_by_id = {lesson["id"]: lesson for lesson in LESSONS}
+    published_lesson_ids = {
+        lesson["id"] for lesson in LESSONS if lesson["status"] == "published"
+    }
     problem_ids = []
 
     for lesson_id, problems in VERIFIED_LUOGU_PROBLEMS.items():
         assert lesson_id in lesson_by_id
-        lesson = lesson_by_id[lesson_id]
-        for problem in problems:
-            problem_ids.append(problem["problem_id"])
-            assert problem["url"] == (f"https://www.luogu.com.cn/problem/{problem['problem_id']}")
-            assert lesson["stage"] == "beginner"
-            assert problem["verification_status"] in {"verified", "draft"}
-
-    assert len(problem_ids) == len(set(problem_ids))
-
-def test_all_verified_luogu_mappings_have_unique_ids_and_valid_lesson_references():
-    from app.lesson_content import VERIFIED_LUOGU_PROBLEMS
-
-    published_lesson_ids = {lesson["id"] for lesson in list_lessons("beginner")}
-    seen_problem_ids = set()
-
-    assert VERIFIED_LUOGU_PROBLEMS
-    for lesson_id, problems in VERIFIED_LUOGU_PROBLEMS.items():
         assert lesson_id in published_lesson_ids
+        lesson = lesson_by_id[lesson_id]
+        assert lesson["stage"] == "beginner"
         assert problems
+
         for problem in problems:
             problem_id = problem["problem_id"]
+            problem_ids.append(problem_id)
             assert problem_id.startswith("P")
             assert problem_id[1:].isdigit()
-            assert problem_id not in seen_problem_ids
-            seen_problem_ids.add(problem_id)
             assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem_id}"
             assert problem["verification_status"] == "verified"
             assert problem["title"].strip()
@@ -1738,3 +1726,5 @@ def test_all_verified_luogu_mappings_have_unique_ids_and_valid_lesson_references
             assert problem["learning_goals"]
             assert problem["verification_source"].strip()
             assert problem["verified_at"].strip()
+
+    assert len(problem_ids) == len(set(problem_ids))
