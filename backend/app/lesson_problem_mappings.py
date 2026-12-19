@@ -49,6 +49,30 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verified_at": "2026-12-18",
         },
     ],
+    "beginner.cpp.branches.lesson-01": [
+        {
+            "problem_id": "P5716",
+            "title": "〖深基3.例9〗月份天数",
+            "url": "https://www.luogu.com.cn/problem/P5716",
+            "practice_level": "综合应用",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目页标注为入门",
+            "recommendation_reason": (
+                "题目需要先识别二月、30 天月份和 31 天月份，再结合公历闰年规则决定二月天数；"
+                "直接训练 if、else if、嵌套分支、复合逻辑条件和边界检查。"
+            ),
+            "learning_goals": [
+                "正确表达公历闰年条件：能被 400 整除，或能被 4 整除且不能被 100 整除。",
+                "区分二月、4/6/9/11 月和其他合法月份的天数。",
+                "使用 if...else if...else 让每个合法月份进入且只进入一个分支。",
+                "测试 1900 年 2 月为 28 天、2000 年 2 月为 29 天。",
+                "只输出天数，不添加提示文字。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、输入年份与月份、要求考虑闰年、样例及 1583≤y≤2020、1≤m≤12 的数据范围；官方题目页标注难度为入门",
+            "verified_at": "2026-12-19",
+        }
+    ],
     "beginner.cpp.basic_types.lesson-01": [
         {
             "problem_id": "P5704",
