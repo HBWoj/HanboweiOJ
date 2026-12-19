@@ -372,3 +372,11 @@
 - 当前待验证提交为文档路线图之后的分支 HEAD；必须以本轮最终 CI 结果为准，不能沿用之前的 460 passed 结果。
 - PR #24 已在 2026-12-18 合并到 `feat/first-curriculum-lesson`，merge commit `a294794c674983efbf939d6c6a363c43416f2d45`。本轮错题队列提交发生在原 PR 合并之后，尚未包含在该 PR 的合并结果中；后续应核对目标分支差异并创建独立 PR，不应把这些提交描述成已合并。
 - 安全边界保持不变：当前 Runner 验签原语不等于已部署 Runner 服务端或安全沙箱；在独立隔离执行环境、资源限制、服务端防重放部署、真实 C++17 端到端与对抗测试验收完成前，不开放学生真实代码执行。
+
+## 2026-12-19 课程配套题库映射交接
+
+- 新增 `GET /api/v1/lessons/{lesson_id}/problems`：按课程的 `knowledge_point_id` 精确匹配 `ProblemVersion.knowledge_point_ids`，只返回 `Problem` 与 `ProblemVersion` 均为 `published` 的题目，并按稳定题目 ID 选取最新已发布版本。响应不包含题面、测试数据或源码，仅包含题目 ID、slug、标题、难度和标签。
+- 课程详情页新增“配套题库练习”区域，链接现有 `/problems/{slug}` 页面；没有已发布且精确映射的题目时显示明确空状态，不虚构洛谷题号或未经核验的外部映射。
+- 后端新增回归测试：精确知识点匹配、排除其他知识点、排除草稿题、未知课程 404。
+- 本轮代码提交：lesson API `0e4fa55fab1f59fafe5ca6d62879696b638e0eaa`；API tests `02a4ac0499d8e87a4be2e22d49369e747a7baa6d`；lesson detail frontend `ba37e2c1ca925f9b98f6c866dc23a580200776d7`；API docs `24e02080c6671245fa1c251919fd8e3d9e951f99`；roadmap `23a0b8128d04868bb54fb5012f21e36cef0be5b3`。
+- 当前变更仍在 `feat/mvp-integration`，尚未验证并合并。需等待本轮 CI 后再更新最终状态；PR #68 是此前错题复习队列变更的草稿 PR，不要误认为本轮课程映射变更已包含在其中。
