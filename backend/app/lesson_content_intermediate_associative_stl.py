@@ -29,7 +29,7 @@ INTERMEDIATE_ASSOCIATIVE_STL_LESSONS = [
             "能使用 insert、find、count 和 erase 完成基本插入、查找、计数和删除。",
             "理解 map 的 operator[] 在键不存在时会插入默认值，避免把读取操作误认为纯查找。",
             "能使用 multimap 的 equal_range 遍历某个键对应的全部元素。",
-            "理解常见查找、插入和删除操作通常为 O(log n)，并能根据是否需要重复键选择容器。",
+            "理解 find、插入和按迭代器删除通常为 O(log n)，以及多容器 count/erase(key) 的 O(log n + k) 特性，并能根据是否需要重复键选择容器。",
             "能用 map 统计数据频次，并说明键和值分别代表什么。",
         ],
         "core_idea": "关联式容器不是按整数下标访问数据，而是按键组织数据。set 系列只保存键，map 系列保存键值对；是否允许重复键决定选择普通版本还是 multi 版本。理解键的唯一性、自动有序和对数级基本操作，才能正确选择容器。",
