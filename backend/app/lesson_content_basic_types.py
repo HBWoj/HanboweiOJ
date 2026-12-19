@@ -121,7 +121,7 @@ BASIC_TYPE_LESSONS = [
                 ],
                 "input": "500.0 3",
                 "output": "166.667\n6",
-                "code": "#include <iomanip>\n#include <iostream>\n\nint main() {\n    double total;\n    int students;\n    std::cin >> total >> students;\n\n    double each = total / students;\n    int cups = 2 * students;\n\n    std::cout << std::fixed << std::setprecision(3) << each << '\\\n';\n    std::cout << cups << '\\\n';\n    return 0;\n}",
+                "code": "#include <iomanip>\n#include <iostream>\n\nint main() {\n    double total;\n    int students;\n    std::cin >> total >> students;\n\n    double each = total / students;\n    int cups = 2 * students;\n\n    std::cout << std::fixed << std::setprecision(3) << each << '\\n';\n    std::cout << cups << '\\n';\n    return 0;\n}",
             },
         ],
         "common_mistakes": [
