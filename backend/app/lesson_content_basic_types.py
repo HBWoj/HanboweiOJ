@@ -27,6 +27,7 @@ BASIC_TYPE_LESSONS = [
             "理解 double 的近似表示特点，避免用浮点数直接判断精确相等。",
             "理解字符、字符串和布尔值的基本区别。",
             "能识别整数除法与浮点除法，并进行必要的类型转换。",
+            "能根据题目要求使用 fixed 和 setprecision 输出指定的小数位数，并理解 fixed 对整数输出没有影响。",
             "能区分字符与字符编码，并使用标准字符函数完成英文大小写转换。",
         ],
         "core_idea": "数据类型不仅决定变量能保存什么，还影响数值范围、运算规则和结果；写程序前要同时检查输入范围与中间计算范围。",
@@ -34,6 +35,7 @@ BASIC_TYPE_LESSONS = [
             "为学生人数、城市人口、圆的半径、是否通过考试、单个字母分别选择合适的数据类型，并说明理由。",
             "判断 7 / 2、7 / 2.0、static_cast<double>(7) / 2 的结果类型和数值。",
             "输入一个小写英文字母，使用 std::toupper 转换为大写，并说明为什么输出前要转回 char。",
+            "输入总量和人数，计算人均分配量并固定输出三位小数，同时计算整数数量。",
         ],
         "next_lesson": "头文件与命名空间：理解 #include、标准库和 using namespace std 的作用。",
         "sections": [
@@ -108,6 +110,19 @@ BASIC_TYPE_LESSONS = [
                 "input": "q",
                 "output": "Q",
                 "code": "#include <cctype>\n#include <iostream>\n\nint main() {\n    char ch;\n    std::cin >> ch;\n\n    char upper = static_cast<char>(\n        std::toupper(static_cast<unsigned char>(ch))\n    );\n    std::cout << upper << '\\n';\n    return 0;\n}",
+            {
+                "heading": "八、综合例题：浮点除法与固定三位小数",
+                "paragraphs": [
+                    "题目要求输入一个实数总量 t 和一个正整数 n，输出 t / n 的结果，并且必须固定保留三位小数；第二行输出 2 * n 的整数结果。",
+                    "总量可能包含小数，因此使用 double 保存 t；人数 n 是正整数，使用 int 保存。计算 t / n 时，右侧 n 会按浮点运算规则转换，结果是浮点数，不会发生两个 int 相除时的小数部分被舍去的问题。",
+                    "输出前包含 <iomanip>，使用 std::fixed 和 std::setprecision(3)。fixed 表示按固定小数位格式输出，setprecision(3) 在 fixed 模式下表示小数点后恰好三位，不足补 0。",
+                    "fixed 与 setprecision 会影响后续浮点数输出格式，但整数仍按整数格式输出。因此第二行的 2 * n 不会被补成带小数的形式。",
+                    "不要把“保留三位小数”理解成只在末尾随意补三个字符；必须让输出格式由标准库控制。也不要把显示精度误认为 double 内部存储变得绝对精确。"
+                ],
+                "input": "500.0 3",
+                "output": "166.667\\n6",
+                "code": "#include <iomanip>\\n#include <iostream>\\n\\nint main() {\\n    double total;\\n    int students;\\n    std::cin >> total >> students;\\n\\n    double each = total / students;\\n    int cups = 2 * students;\\n\\n    std::cout << std::fixed << std::setprecision(3) << each << '\\\\n';\\n    std::cout << cups << '\\\\n';\\n    return 0;\\n}",
+            },
             },
         ],
         "common_mistakes": [
@@ -140,6 +155,16 @@ BASIC_TYPE_LESSONS = [
                 "mistake": "用两个整数相除来计算小数平均值。",
                 "why": "整数除法会舍去小数部分。",
                 "fix": "使用 3.0 或 static_cast<double>(total) 等方式进行浮点除法。",
+            },
+            {
+                "mistake": "只使用 setprecision(3)，却忘记 fixed，误以为一定会输出三位小数。",
+                "why": "没有 fixed 时，setprecision 控制的是有效数字位数，而不是固定的小数位数。",
+                "fix": "题目要求固定小数位时，使用 std::fixed << std::setprecision(3)，并通过 0.5、整数结果等输入检查输出形式。",
+            },
+            {
+                "mistake": "认为 fixed 和 setprecision 会把整数也格式化成带小数的形式。",
+                "why": "这些格式标志主要控制浮点数输出；整数仍按整数格式输出。",
+                "fix": "分别检查浮点输出和整数输出，理解同一条输出流中的类型差异。",
             },
             {
                 "mistake": "随意把 long long 转成 int。",
@@ -179,6 +204,7 @@ BASIC_TYPE_LESSONS = [
             "char 保存单个字符，string 保存文本，bool 保存逻辑真假。",
             "整数除法会舍去小数部分；需要小数结果时要进行浮点运算。",
             "类型选择要考虑输入范围、中间结果和最终结果。",
+            "固定小数位输出使用 fixed 与 setprecision；fixed 模式下 setprecision(3) 表示小数点后恰好三位。",
         ],
         "mastery_check": [
             "我能说明 int 和 long long 的主要区别。",
@@ -188,8 +214,9 @@ BASIC_TYPE_LESSONS = [
             "我能解释 7 / 2 与 7 / 2.0 的不同。",
             "我能使用 static_cast<double> 进行明确的类型转换。",
             "我能使用 fixed 和 setprecision 控制小数输出位数。",
+            "我能解释 fixed << setprecision(3) 的含义，并正确处理同一程序中的浮点数与整数输出。",
         ],
         "luogu_problems": [],
-        "teacher_note": "本课以类型选择和类型转换为重点。P5704「字母转换」作为字符类型的基础应用：通过 <cctype> 的 std::toupper 完成英文小写转大写，并解释其返回 int、输出时需转回 char；安全传参时先转为 unsigned char。题目只涉及单个英文字符，不应把该方法误推广为 Unicode 中文文本处理。",
+        "teacher_note": "本课以类型选择和类型转换为重点。P5704「字母转换」作为字符类型的基础应用：通过 <cctype> 的 std::toupper 完成英文小写转大写，并解释其返回 int、输出时需转回 char；安全传参时先转为 unsigned char。P5706「再分肥宅水」作为浮点除法与格式化输出的综合巩固，重点检查 double、fixed、setprecision(3) 及整数输出不受浮点格式影响。题目只涉及单个英文字符，不应把字符转换方法误推广为 Unicode 中文文本处理。",
     }
 ]
