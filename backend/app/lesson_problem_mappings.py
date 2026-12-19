@@ -83,7 +83,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "difficulty": "入门",
             "difficulty_basis": "洛谷官方题目列表标注为入门",
             "recommendation_reason": (
-                "题目要求根据苹果数量选择 apple 或 apples 并输出完整句子；"
+                "题目要求根据苹果数量选择单数 apple 或复数 apples 并输出完整句子；"
                 "适合练习 if/else、边界条件 x=0 和 x=1，以及严格格式输出。"
             ),
             "learning_goals": [
