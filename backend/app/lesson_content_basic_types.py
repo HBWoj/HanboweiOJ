@@ -110,6 +110,7 @@ BASIC_TYPE_LESSONS = [
                 "input": "q",
                 "output": "Q",
                 "code": "#include <cctype>\n#include <iostream>\n\nint main() {\n    char ch;\n    std::cin >> ch;\n\n    char upper = static_cast<char>(\n        std::toupper(static_cast<unsigned char>(ch))\n    );\n    std::cout << upper << '\\n';\n    return 0;\n}",
+            },
             {
                 "heading": "八、综合例题：浮点除法与固定三位小数",
                 "paragraphs": [
