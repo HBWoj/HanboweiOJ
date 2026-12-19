@@ -881,16 +881,17 @@ def test_branches_lesson_covers_if_else_and_switch():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.cpp.branches"
-    assert len(lesson["objectives"]) == 6
+    assert len(lesson["objectives"]) == 7
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 2
+    assert len(lesson["classroom_exercises"]) == 3
     assert lesson["next_lesson"].startswith("循环结构")
-    assert len(lesson["sections"]) == 6
-    assert len(lesson["common_mistakes"]) == 6
-    assert len(lesson["exercises"]) == 3
-    assert len(lesson["mastery_check"]) == 7
+    assert len(lesson["sections"]) == 7
+    assert len(lesson["common_mistakes"]) == 8
+    assert len(lesson["exercises"]) == 4
+    assert len(lesson["mastery_check"]) == 8
     assert "if (" in lesson["sections"][0]["code"]
     assert "switch (" in lesson["sections"][4]["code"]
+    assert "year % 400 == 0" in lesson["sections"][6]["code"]
     assert lesson["source"]["printed_pages"] == [10]
 
 
@@ -1631,6 +1632,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     nested_loops = get_lesson("beginner.cpp.nested_loops.lesson-01")
     binary_search = get_lesson("beginner.algorithm.binary_search.lesson-01")
     basic_types = get_lesson("beginner.cpp.basic_types.lesson-01")
+    branches = get_lesson("beginner.cpp.branches.lesson-01")
     operators = get_lesson("beginner.cpp.operators.lesson-01")
     sorting = get_lesson("beginner.algorithm.sorting.lesson-01")
     greedy = get_lesson("beginner.algorithm.greedy.lesson-01")
@@ -1642,6 +1644,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert sorting is not None
     assert operators is not None
     assert basic_types is not None
+    assert branches is not None
     assert greedy is not None
     assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046", "P1427"]
     assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722", "P5720", "P5718"]
@@ -1666,6 +1669,16 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert basic_types["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
     assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
+    assert [item["problem_id"] for item in branches["luogu_problems"]] == ["P5716"]
+    assert branches["luogu_problems"][0]["practice_level"] == "综合应用"
+    assert branches["luogu_problems"][0]["difficulty"] == "入门"
+    assert "闰年" in branches["luogu_problems"][0]["recommendation_reason"]
+    assert any(
+        section["heading"].startswith("七、综合例题：判断闰年")
+        and "year % 400 == 0" in section["code"]
+        and "year % 100 != 0" in section["code"]
+        for section in branches["sections"]
+    )
     assert any(
         section["heading"].startswith("七、字符转换")
         and "<cctype>" in section["code"]
@@ -1682,6 +1695,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
         greedy,
         operators,
         basic_types,
+        branches,
     ):
         for problem in lesson["luogu_problems"]:
             assert problem["verification_status"] == "verified"
