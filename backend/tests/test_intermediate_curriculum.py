@@ -1,14 +1,14 @@
 import shutil
 import subprocess
 
-from app.curriculum_catalog import get_knowledge_point
-from app.lesson_content import get_lesson, list_lessons
-
 
 LESSON_ID = "intermediate.cpp.stl_iterators.lesson-01"
 
 
 def test_intermediate_iterator_lesson_is_published_and_matches_syllabus():
+    from app.curriculum_catalog import get_knowledge_point
+    from app.lesson_content import get_lesson
+
     lesson = get_lesson(LESSON_ID)
     point = get_knowledge_point("intermediate.cpp.stl_iterators")
 
@@ -30,6 +30,8 @@ def test_intermediate_iterator_lesson_is_published_and_matches_syllabus():
 
 
 def test_intermediate_lesson_appears_only_in_its_stage_listing():
+    from app.lesson_content import list_lessons
+
     beginner_ids = {item["id"] for item in list_lessons("beginner")}
     intermediate_ids = {item["id"] for item in list_lessons("intermediate")}
     noi_ids = {item["id"] for item in list_lessons("noi")}
@@ -40,6 +42,8 @@ def test_intermediate_lesson_appears_only_in_its_stage_listing():
 
 
 def test_intermediate_iterator_lesson_code_examples_compile_with_cpp17(tmp_path):
+    from app.lesson_content import get_lesson
+
     compiler = shutil.which("g++")
     if compiler is None:
         import pytest
@@ -78,8 +82,12 @@ def test_intermediate_iterator_lesson_code_examples_compile_with_cpp17(tmp_path)
 
 
 def test_intermediate_iterator_integrated_example_matches_sample(tmp_path):
+    from app.lesson_content import get_lesson
+
     compiler = shutil.which("g++")
     if compiler is None:
+        import pytest
+
         pytest.skip("g++ is not installed in this environment")
 
     lesson = get_lesson(LESSON_ID)
@@ -120,6 +128,8 @@ def test_intermediate_iterator_integrated_example_matches_sample(tmp_path):
 
 
 def test_intermediate_iterator_lesson_navigation_is_stage_local():
+    from app.lesson_content import get_lesson
+
     lesson = get_lesson(LESSON_ID)
 
     assert lesson is not None
