@@ -47,7 +47,7 @@ INTERMEDIATE_SPARSE_TABLE_LESSONS = [
                     "ST 表适合静态数组。它能用 O(n log n) 时间预处理，在 O(1) 时间回答满足可重复贡献条件的区间查询；但如果数组元素需要频繁修改，原有预处理结果会失效，通常应考虑线段树等结构。",
                     "本课重点处理区间最小值 RMQ。理解最小值的构造后，可以将 min 替换为 max 或 gcd。不要把 ST 表误认为能对任意运算都用同一套 O(1) 重叠查询公式。",
                 ],
-                "code": "#include <algorithm>\n#include <iostream>\n\nint main() {\n    int a[] = {5, 2, 7, 3, 6};\n    int best = a[1];\n    for (int i = 2; i <= 3; ++i) {\n        best = std::min(best, a[i]);\n    }\n    std::cout << best << '\\n';\n    return 0;\n}",
+                "code": "#include <algorithm>\n#include <iostream>\n\nint main() {\n    int a[] = {5, 2, 7, 3, 6};\n    int best = a[2];\n    for (int i = 3; i <= 4; ++i) {\n        best = std::min(best, a[i]);\n    }\n    std::cout << best << '\\n';\n    return 0;\n}",
                 "input": "",
                 "output": "3",
             },
