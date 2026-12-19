@@ -881,20 +881,75 @@ def test_branches_lesson_covers_if_else_and_switch():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.cpp.branches"
-    assert len(lesson["objectives"]) == 9
+    assert len(lesson["objectives"]) == 10
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 5
+    assert len(lesson["classroom_exercises"]) == 6
     assert lesson["next_lesson"].startswith("循环结构")
-    assert len(lesson["sections"]) == 9
-    assert len(lesson["common_mistakes"]) == 11
-    assert len(lesson["exercises"]) == 6
-    assert len(lesson["mastery_check"]) == 10
+    assert len(lesson["sections"]) == 10
+    assert len(lesson["common_mistakes"]) == 13
+    assert len(lesson["exercises"]) == 7
+    assert len(lesson["mastery_check"]) == 11
     assert "if (" in lesson["sections"][0]["code"]
     assert "switch (" in lesson["sections"][4]["code"]
-    assert "p1 && p2" in lesson["sections"][6]["code"]
-    assert "year % 400 == 0" in lesson["sections"][7]["code"]
+    assert "x == 0 || x == 1" in lesson["sections"][6]["code"]
+    assert "p1 && p2" in lesson["sections"][7]["code"]
     assert "year % 400 == 0" in lesson["sections"][8]["code"]
+    assert "year % 400 == 0" in lesson["sections"][9]["code"]
     assert lesson["source"]["printed_pages"] == [10]
+
+
+def test_p5712_apples_example_handles_singular_and_plural_outputs(tmp_path: Path):
+    lesson = get_lesson("beginner.cpp.branches.lesson-01")
+    assert lesson is not None
+    section = next(
+        section
+        for section in lesson["sections"]
+        if section["heading"].startswith("七、if/else 综合例题：根据数量")
+    )
+    compiler = shutil.which("g++")
+    if compiler is None:
+        import pytest
+
+        pytest.skip("g++ is not installed in this environment")
+
+    source_path = tmp_path / "p5712_apples.cpp"
+    binary_path = tmp_path / "p5712_apples"
+    source_path.write_text(section["code"], encoding="utf-8")
+    compiled = subprocess.run(
+        [
+            compiler,
+            "-std=c++17",
+            "-Wall",
+            "-Wextra",
+            "-pedantic",
+            str(source_path),
+            "-o",
+            str(binary_path),
+        ],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert compiled.returncode == 0, compiled.stderr
+
+    cases = [
+        ("0", "Today, I ate 0 apple."),
+        ("1", "Today, I ate 1 apple."),
+        ("2", "Today, I ate 2 apples."),
+        ("100", "Today, I ate 100 apples."),
+    ]
+    for sample_input, expected in cases:
+        result = subprocess.run(
+            [str(binary_path)],
+            input=sample_input,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=3,
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == expected
 
 
 def test_leap_year_month_days_example_handles_century_boundaries(tmp_path: Path):
@@ -903,7 +958,7 @@ def test_leap_year_month_days_example_handles_century_boundaries(tmp_path: Path)
     section = next(
         section
         for section in lesson["sections"]
-        if section["heading"].startswith("九、综合例题：判断闰年")
+        if section["heading"].startswith("十、综合例题：判断闰年")
     )
     compiler = shutil.which("g++")
     if compiler is None:
@@ -959,7 +1014,7 @@ def test_p5711_leap_year_example_outputs_numeric_boolean_cases(tmp_path: Path):
     section = next(
         section
         for section in lesson["sections"]
-        if section["heading"].startswith("八、基础例题：单独判断闰年")
+        if section["heading"].startswith("九、基础例题：单独判断闰年")
     )
     compiler = shutil.which("g++")
     if compiler is None:
@@ -1013,7 +1068,7 @@ def test_p5710_compound_boolean_conditions_cover_all_truth_combinations(tmp_path
     section = next(
         section
         for section in lesson["sections"]
-        if section["heading"].startswith("七、复合条件：同时、至少一个")
+        if section["heading"].startswith("八、复合条件：同时、至少一个")
     )
     compiler = shutil.which("g++")
     if compiler is None:
@@ -1893,19 +1948,22 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
     assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
     assert [item["problem_id"] for item in branches["luogu_problems"]] == [
+        "P5712",
         "P5710",
         "P5711",
         "P5716",
     ]
-    assert branches["luogu_problems"][0]["practice_level"] == "综合应用"
-    assert branches["luogu_problems"][1]["practice_level"] == "基础巩固"
-    assert branches["luogu_problems"][2]["practice_level"] == "综合应用"
-    assert "至少满足一个" in branches["luogu_problems"][0]["recommendation_reason"]
-    assert "1 或 0" in branches["luogu_problems"][1]["recommendation_reason"]
-    assert branches["luogu_problems"][2]["difficulty"] == "入门"
-    assert "月份" in branches["luogu_problems"][2]["recommendation_reason"]
+    assert branches["luogu_problems"][0]["practice_level"] == "基础巩固"
+    assert branches["luogu_problems"][1]["practice_level"] == "综合应用"
+    assert branches["luogu_problems"][2]["practice_level"] == "基础巩固"
+    assert branches["luogu_problems"][3]["practice_level"] == "综合应用"
+    assert "单数" in branches["luogu_problems"][0]["recommendation_reason"]
+    assert "至少满足一个" in branches["luogu_problems"][1]["recommendation_reason"]
+    assert "1 或 0" in branches["luogu_problems"][2]["recommendation_reason"]
+    assert branches["luogu_problems"][3]["difficulty"] == "入门"
+    assert "月份" in branches["luogu_problems"][3]["recommendation_reason"]
     assert any(
-        section["heading"].startswith("九、综合例题：判断闰年")
+        section["heading"].startswith("十、综合例题：判断闰年")
         and "year % 400 == 0" in section["code"]
         and "year % 100 != 0" in section["code"]
         for section in branches["sections"]
