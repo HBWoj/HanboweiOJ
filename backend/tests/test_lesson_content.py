@@ -736,6 +736,7 @@ def test_p5706_fixed_precision_handles_zero_and_integer_output(tmp_path: Path):
     cases = [
         ("500.0 3", "166.667\n6"),
         ("0 1", "0.000\n2"),
+        ("1 2", "0.500\n4"),
         ("1 8", "0.125\n16"),
     ]
     for sample_input, expected in cases:
