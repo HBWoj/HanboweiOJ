@@ -1,7 +1,6 @@
 import shutil
 import subprocess
 
-
 LESSON_ID = "intermediate.cpp.stl_iterators.lesson-01"
 
 
