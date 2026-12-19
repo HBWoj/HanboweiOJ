@@ -1666,7 +1666,16 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
     assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
 
-    for lesson in (arrays, loops, nested_loops, binary_search, sorting, greedy, operators, basic_types):
+    for lesson in (
+        arrays,
+        loops,
+        nested_loops,
+        binary_search,
+        sorting,
+        greedy,
+        operators,
+        basic_types,
+    ):
         for problem in lesson["luogu_problems"]:
             assert problem["verification_status"] == "verified"
             assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem['problem_id']}"
