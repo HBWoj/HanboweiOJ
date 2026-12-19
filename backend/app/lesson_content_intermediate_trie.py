@@ -103,9 +103,9 @@ INTERMEDIATE_TRIE_LESSONS = [
                     "使用 next[26] 的固定数组时，每个节点都预留 26 个整数位置，访问分支是 O(1)，但当实际分支很少时会浪费空间。若字符集更大或更稀疏，可以考虑 map、unordered_map 等结构，但会带来额外常数和不同复杂度。",
                     "Trie 的空间复杂度通常按节点数乘以每个节点的分支存储量计算。使用固定 26 分支时，最坏空间为 O(26S)，在大规模字符串任务中必须结合总字符数估算内存。",
                 ],
-                "code": "#include <array>\n#include <iostream>\n\nint main() {\n    std::cout << sizeof(std::array<int, 26>) << '\\n';\n    return 0;\n}",
+                "code": "#include <array>\n#include <iostream>\n\nint main() {\n    std::array<int, 26> branches{};\n    std::cout << branches.size() << '\\n';\n    return 0;\n}",
                 "input": "",
-                "output": "104",
+                "output": "26",
             },
             {
                 "heading": "七、实现边界与删除操作",
