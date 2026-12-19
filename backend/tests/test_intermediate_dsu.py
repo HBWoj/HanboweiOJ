@@ -145,4 +145,4 @@ def test_dsu_navigation_follows_sparse_table_lesson():
 
     assert lesson is not None
     assert lesson["previous_lesson_id"] == "intermediate.ds.sparse_table.lesson-01"
-    assert lesson["next_lesson_id"] is None
+    assert lesson["next_lesson_id"] == "intermediate.ds.segment_tree.lesson-01"
