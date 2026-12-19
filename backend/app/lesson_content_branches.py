@@ -115,7 +115,7 @@ BRANCH_LESSONS = [
                     "这道题重点不在英语语法扩展，而在于把题目中的分类规则准确翻译成 if/else 条件。输出是严格匹配的字符串：大小写、逗号、空格、句点都不能随意改变。",
                     "数据范围为 0 到 100，所以 int 足够保存输入。程序只需要一次输入、一次条件判断和一次输出，时间复杂度为 O(1)。",
                 ],
-                "code": '#include <iostream>\n\nint main() {\n    int x;\n    std::cin >> x;\n\n    if (x == 0 || x == 1) {\n        std::cout << \"Today, I ate \" << x << \" apple.\\n\";\n    } else {\n        std::cout << \"Today, I ate \" << x << \" apples.\\n\";\n    }\n    return 0;\n}',
+                "code": '#include <iostream>\n\nint main() {\n    int x;\n    std::cin >> x;\n\n    if (x == 0 || x == 1) {\n        std::cout << "Today, I ate " << x << " apple.\\n";\n    } else {\n        std::cout << "Today, I ate " << x << " apples.\\n";\n    }\n    return 0;\n}',
                 "input": "0",
                 "output": "Today, I ate 0 apple.",
             },
