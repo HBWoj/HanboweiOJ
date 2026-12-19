@@ -82,7 +82,7 @@ INTERMEDIATE_MONOTONIC_QUEUE_LESSONS = [
                 ],
                 "code": "#include <deque>\n#include <iostream>\n\nint main() {\n    const int a[] = {5, 3, 3, 4};\n    const int n = 4;\n    std::deque<int> q;\n\n    for (int i = 0; i < n; ++i) {\n        while (!q.empty() && a[q.back()] <= a[i]) {\n            q.pop_back();\n        }\n        q.push_back(i);\n    }\n\n    std::cout << a[q.front()] << '\\n';\n    return 0;\n}",
                 "input": "",
-                "output": "4",
+                "output": "5",
             },
             {
                 "heading": "五、形成窗口后输出答案",
@@ -115,7 +115,7 @@ INTERMEDIATE_MONOTONIC_QUEUE_LESSONS = [
                 ],
                 "code": "#include <deque>\n#include <iostream>\n\nint main() {\n    const int a[] = {8, 3, 5, 2};\n    const int n = 4;\n    const int k = 2;\n    std::deque<int> q;\n\n    for (int i = 0; i < n; ++i) {\n        while (!q.empty() && q.front() <= i - k) {\n            q.pop_front();\n        }\n        while (!q.empty() && a[q.back()] >= a[i]) {\n            q.pop_back();\n        }\n        q.push_back(i);\n        if (i >= k - 1) {\n            std::cout << a[q.front()] << '\\n';\n        }\n    }\n    return 0;\n}",
                 "input": "",
-                "output": "3\n2\n2",
+                "output": "3\n3\n2",
             },
             {
                 "heading": "八、综合例题：输出每个滑动窗口的最大值",
