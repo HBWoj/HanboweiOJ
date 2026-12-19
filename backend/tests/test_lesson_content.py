@@ -1697,7 +1697,6 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
             assert problem["verification_status"] in {"verified", "draft"}
 
     assert len(problem_ids) == len(set(problem_ids))
-
 def test_all_verified_luogu_mappings_have_unique_ids_and_valid_lesson_references():
     from app.lesson_content import VERIFIED_LUOGU_PROBLEMS
 
