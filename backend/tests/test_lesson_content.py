@@ -173,7 +173,7 @@ def test_computer_architecture_lesson_covers_core_components():
     assert len(lesson["objectives"]) == 5
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 5
-    assert len(lesson["exercises"]) == 3
+    assert len(lesson["exercises"]) == 4
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("操作系统基础")
