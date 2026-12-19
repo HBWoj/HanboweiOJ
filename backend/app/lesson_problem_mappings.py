@@ -76,6 +76,28 @@ VERIFIED_LUOGU_PROBLEMS = {
     ],
     "beginner.cpp.branches.lesson-01": [
         {
+            "problem_id": "P5710",
+            "title": "〖深基3.例2〗数的性质",
+            "url": "https://www.luogu.com.cn/problem/P5710",
+            "practice_level": "综合应用",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目列表标注为入门",
+            "recommendation_reason": (
+                "题目分别考查两个布尔性质同时成立、至少满足一个、恰好满足一个和都不成立；"
+                "适合系统练习复合条件与布尔表达式。"
+            ),
+            "learning_goals": [
+                "把题目给出的两个性质分别保存为 bool 变量。",
+                "使用 && 表示同时满足，使用 || 表示至少满足一个。",
+                "使用两个 bool 值的不等比较表示恰好一个成立。",
+                "使用 !p1 && !p2 表示两个性质都不成立，并理解其与 !(p1 || p2) 等价。",
+                "按规定顺序输出四个 0/1 结果，并测试四种真假组合。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、两个性质、四种逻辑组合、输出顺序及 0≤x≤1000 数据范围；洛谷官方题目列表标注难度为入门",
+            "verified_at": "2026-12-19",
+        },
+        {
             "problem_id": "P5711",
             "title": "〖深基3.例3〗闰年判断",
             "url": "https://www.luogu.com.cn/problem/P5711",
