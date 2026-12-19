@@ -49,6 +49,30 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verified_at": "2026-12-18",
         },
     ],
+    "beginner.cpp.operators.lesson-01": [
+        {
+            "problem_id": "P5703",
+            "title": "〖深基2.例5〗苹果采购",
+            "url": "https://www.luogu.com.cn/problem/P5703",
+            "practice_level": "基础巩固",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目列表标注为入门",
+            "recommendation_reason": (
+                "题目把每人分到的苹果数量与学生人数相乘，直接练习算术乘法运算符；"
+                "输入、输出和数据范围清晰，适合作为本课乘法运算的基础巩固。"
+            ),
+            "learning_goals": [
+                "按题意读取每人分到的苹果数量和学生人数两个正整数。",
+                "把实际情境转化为 total = each * students 的乘法表达式。",
+                "理解乘法运算符 * 的作用，并区分乘法与加法累加。",
+                "根据题目保证的输入与答案范围判断 int 足够，不盲目更换类型。",
+                "只输出计算结果，不添加提示文字或额外格式。"
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、两项正整数输入（均不超过 10^9）、乘法求总数的题意和答案保证在 int 范围内；洛谷官方题目列表标注难度为入门",
+            "verified_at": "2026-12-19"
+        }
+    ],
     "beginner.cpp.loops.lesson-01": [
         {
             "problem_id": "P5722",
