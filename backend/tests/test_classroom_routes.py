@@ -696,6 +696,9 @@ def test_teacher_classroom_learning_summary_is_evidence_based_and_hides_source_c
 
 
 def test_teacher_classroom_learning_summary_uses_latest_500_terminal_submissions():
+    from app.lesson_content import list_lessons
+
+    total_lesson_count = len(list_lessons())
     engine, db, teacher, client = setup_client("teacher", "classlearningwindowteacher")
     try:
         student = User(
@@ -764,9 +767,9 @@ def test_teacher_classroom_learning_summary_uses_latest_500_terminal_submissions
         progress = response.json()[0]
         assert progress["student_id"] == str(student.id)
         assert progress["total_submission_count"] == 501
-        assert progress["total_lesson_count"] == 74
+        assert progress["total_lesson_count"] == total_lesson_count
         assert progress["completed_lesson_count"] == 1
-        assert progress["lesson_completion_rate"] == round(1 / 74, 4)
+        assert progress["lesson_completion_rate"] == round(1 / total_lesson_count, 4)
         assert progress["analyzed_submission_count"] == 500
         assert progress["analysis_limit_reached"] is True
         assert len(progress["knowledge_points"]) == 1
