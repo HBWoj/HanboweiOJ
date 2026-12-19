@@ -1901,7 +1901,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert branches["luogu_problems"][2]["difficulty"] == "入门"
     assert "月份" in branches["luogu_problems"][2]["recommendation_reason"]
     assert any(
-        section["heading"].startswith("八、综合例题：判断闰年")
+        section["heading"].startswith("九、综合例题：判断闰年")
         and "year % 400 == 0" in section["code"]
         and "year % 100 != 0" in section["code"]
         for section in branches["sections"]
