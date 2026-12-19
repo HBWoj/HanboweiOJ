@@ -1629,6 +1629,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     loops = get_lesson("beginner.cpp.loops.lesson-01")
     nested_loops = get_lesson("beginner.cpp.nested_loops.lesson-01")
     binary_search = get_lesson("beginner.algorithm.binary_search.lesson-01")
+    basic_types = get_lesson("beginner.cpp.basic_types.lesson-01")
     operators = get_lesson("beginner.cpp.operators.lesson-01")
     sorting = get_lesson("beginner.algorithm.sorting.lesson-01")
     greedy = get_lesson("beginner.algorithm.greedy.lesson-01")
@@ -1639,6 +1640,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert binary_search is not None
     assert sorting is not None
     assert operators is not None
+    assert basic_types is not None
     assert greedy is not None
     assert [item["problem_id"] for item in arrays["luogu_problems"]] == ["P1046", "P1427"]
     assert [item["problem_id"] for item in loops["luogu_problems"]] == ["P5722", "P5720", "P5718"]
@@ -1659,8 +1661,12 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert operators["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert operators["luogu_problems"][0]["difficulty"] == "入门"
     assert "乘法" in operators["luogu_problems"][0]["recommendation_reason"]
+    assert [item["problem_id"] for item in basic_types["luogu_problems"]] == ["P5704"]
+    assert basic_types["luogu_problems"][0]["practice_level"] == "基础巩固"
+    assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
+    assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
 
-    for lesson in (arrays, loops, nested_loops, binary_search, sorting, greedy, operators):
+    for lesson in (arrays, loops, nested_loops, binary_search, sorting, greedy, operators, basic_types):
         for problem in lesson["luogu_problems"]:
             assert problem["verification_status"] == "verified"
             assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem['problem_id']}"
