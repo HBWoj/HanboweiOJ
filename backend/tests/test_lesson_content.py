@@ -1697,3 +1697,33 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
             assert problem["verification_status"] in {"verified", "draft"}
 
     assert len(problem_ids) == len(set(problem_ids))
+
+def test_all_verified_luogu_mappings_have_unique_ids_and_valid_lesson_references():
+    from app.lesson_content import VERIFIED_LUOGU_PROBLEMS
+
+    published_lesson_ids = {
+        lesson["id"]
+        for lesson in list_lessons("beginner")
+    }
+    seen_problem_ids = set()
+
+    assert VERIFIED_LUOGU_PROBLEMS
+    for lesson_id, problems in VERIFIED_LUOGU_PROBLEMS.items():
+        assert lesson_id in published_lesson_ids
+        assert problems
+        for problem in problems:
+            problem_id = problem["problem_id"]
+            assert problem_id.startswith("P")
+            assert problem_id[1:].isdigit()
+            assert problem_id not in seen_problem_ids
+            seen_problem_ids.add(problem_id)
+            assert problem["url"] == f"https://www.luogu.com.cn/problem/{problem_id}"
+            assert problem["verification_status"] == "verified"
+            assert problem["title"].strip()
+            assert problem["practice_level"].strip()
+            assert problem["difficulty"].strip()
+            assert problem["difficulty_basis"].strip()
+            assert problem["recommendation_reason"].strip()
+            assert problem["learning_goals"]
+            assert problem["verification_source"].strip()
+            assert problem["verified_at"].strip()
