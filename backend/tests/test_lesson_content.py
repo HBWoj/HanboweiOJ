@@ -170,8 +170,7 @@ def test_computer_architecture_lesson_covers_core_components():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.computer.architecture"
-    assert len(lesson["objectives"]) == 6
-    assert any("字符编码" in objective for objective in lesson["objectives"])
+    assert len(lesson["objectives"]) == 5
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
@@ -677,12 +676,13 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.cpp.basic_types"
-    assert len(lesson["objectives"]) == 5
+    assert len(lesson["objectives"]) == 6
+    assert any("字符编码" in objective for objective in lesson["objectives"])
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 2
+    assert len(lesson["classroom_exercises"]) == 3
     assert lesson["next_lesson"]
-    assert len(lesson["sections"]) == 6
-    assert len(lesson["common_mistakes"]) == 5
+    assert len(lesson["sections"]) == 7
+    assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 7
     assert "static_cast<double>(a)" in lesson["sections"][4]["code"]
