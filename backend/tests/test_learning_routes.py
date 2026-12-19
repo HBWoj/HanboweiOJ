@@ -103,6 +103,9 @@ def cleanup(engine, db):
 
 
 def test_learning_profile_uses_only_own_terminal_student_verdicts():
+    from app.lesson_content import list_lessons
+
+    total_lesson_count = len(list_lessons())
     engine, db, student, client = setup_client()
     try:
         db.add_all(
@@ -133,9 +136,9 @@ def test_learning_profile_uses_only_own_terminal_student_verdicts():
         payload = response.json()
 
         assert payload["total_submission_count"] == 5
-        assert payload["total_lesson_count"] == 74
+        assert payload["total_lesson_count"] == total_lesson_count
         assert payload["completed_lesson_count"] == 1
-        assert payload["lesson_completion_rate"] == round(1 / 74, 4)
+        assert payload["lesson_completion_rate"] == round(1 / total_lesson_count, 4)
         assert payload["analyzed_submission_count"] == 3
         assert payload["pending_submission_count"] == 1
         assert payload["system_error_count"] == 1
