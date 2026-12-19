@@ -117,7 +117,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页核验题号、标题、输入年份与月份、要求考虑闰年、样例及 1583≤y≤2020、1≤m≤12 的数据范围；官方题目页标注难度为入门",
             "verified_at": "2026-12-19",
-        }
+        },
     ],
     "beginner.cpp.basic_types.lesson-01": [
         {
