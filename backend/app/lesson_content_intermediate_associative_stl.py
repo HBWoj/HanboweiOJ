@@ -109,7 +109,7 @@ INTERMEDIATE_ASSOCIATIVE_STL_LESSONS = [
             {
                 "heading": "七、复杂度与容器选择",
                 "paragraphs": [
-                    "有序关联式容器通常由平衡搜索树实现。查找、插入和删除的典型时间复杂度为 O(log n)，遍历全部 n 个元素需要 O(n)。",
+                    "有序关联式容器通常由平衡搜索树实现。find、单元素插入以及按迭代器删除的典型时间复杂度为 O(log n)，遍历全部 n 个元素需要 O(n)。对 multiset/multimap，count(key) 和 erase(key) 还要处理所有匹配元素，复杂度为 O(log n + k)，其中 k 是匹配元素数量；不能把它们一概说成 O(log n)。",
                     "只需要去重并保持有序时选择 set；要保留重复键并保持有序时选择 multiset；需要键到单个值的映射时选择 map；一个键需要关联多条记录时选择 multimap。",
                     "不要把有序关联式容器与无序关联式容器 unordered_set、unordered_map 混为一谈。无序容器主要基于哈希，平均查找复杂度与最坏情况不同；本课先聚焦有序版本。",
                 ],
