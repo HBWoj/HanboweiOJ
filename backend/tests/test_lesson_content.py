@@ -2151,17 +2151,19 @@ def test_unreviewed_luogu_mappings_are_never_returned_to_students(monkeypatch):
 
 
 def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
+    from app.curriculum_catalog import STAGES
     from app.lesson_content import LESSONS, VERIFIED_LUOGU_PROBLEMS
 
     lesson_by_id = {lesson["id"]: lesson for lesson in LESSONS}
     published_lesson_ids = {lesson["id"] for lesson in LESSONS if lesson["status"] == "published"}
+    valid_stage_ids = {stage["id"] for stage in STAGES}
     problem_ids = []
 
     for lesson_id, problems in VERIFIED_LUOGU_PROBLEMS.items():
         assert lesson_id in lesson_by_id
         assert lesson_id in published_lesson_ids
         lesson = lesson_by_id[lesson_id]
-        assert lesson["stage"] in {"beginner", "intermediate", "noi"}
+        assert lesson["stage"] in valid_stage_ids
         assert problems
 
         for problem in problems:
