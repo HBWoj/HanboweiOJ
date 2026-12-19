@@ -66,11 +66,11 @@ VERIFIED_LUOGU_PROBLEMS = {
                 "把实际情境转化为 total = each * students 的乘法表达式。",
                 "理解乘法运算符 * 的作用，并区分乘法与加法累加。",
                 "根据题目保证的输入与答案范围判断 int 足够，不盲目更换类型。",
-                "只输出计算结果，不添加提示文字或额外格式。"
+                "只输出计算结果，不添加提示文字或额外格式。",
             ],
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页核验题号、标题、两项正整数输入（均不超过 10^9）、乘法求总数的题意和答案保证在 int 范围内；洛谷官方题目列表标注难度为入门",
-            "verified_at": "2026-12-19"
+            "verified_at": "2026-12-19",
         }
     ],
     "beginner.cpp.loops.lesson-01": [
