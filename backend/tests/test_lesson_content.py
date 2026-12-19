@@ -1892,7 +1892,11 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert basic_types["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
     assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
-    assert [item["problem_id"] for item in branches["luogu_problems"]] == ["P5710", "P5711", "P5716"]
+    assert [item["problem_id"] for item in branches["luogu_problems"]] == [
+        "P5710",
+        "P5711",
+        "P5716",
+    ]
     assert branches["luogu_problems"][0]["practice_level"] == "综合应用"
     assert branches["luogu_problems"][1]["practice_level"] == "基础巩固"
     assert branches["luogu_problems"][2]["practice_level"] == "综合应用"
