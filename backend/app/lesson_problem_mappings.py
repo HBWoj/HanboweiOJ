@@ -216,7 +216,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "difficulty": "入门",
             "difficulty_basis": "洛谷官方题目列表筛选难度为入门",
             "recommendation_reason": (
-                "题目要求进行浮点数除法，并将结果固定输出到小数点后三位；"
+                "题目要求进行浮点数除法，并将结果固定输出为三位小数；"
                 "同时输出整数计算结果，能直接检验浮点类型、整数与浮点运算区别和格式控制。"
             ),
             "learning_goals": [
