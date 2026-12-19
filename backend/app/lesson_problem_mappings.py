@@ -310,8 +310,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "difficulty": "入门",
             "difficulty_basis": "洛谷官方题目列表标注为入门",
             "recommendation_reason": (
-                "题目只给出三个整数，要求升序输出；"
-                "直接练习比较、交换和固定步骤的排序正确性。"
+                "题目只给出三个整数，要求升序输出；直接练习比较、交换和固定步骤的排序正确性。"
             ),
             "learning_goals": [
                 "读入三个整数，并按从小到大输出。",
