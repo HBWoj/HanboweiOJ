@@ -1665,6 +1665,12 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert basic_types["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
     assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
+    assert any(
+        section["heading"].startswith("七、字符转换")
+        and "<cctype>" in section["code"]
+        and "std::toupper" in section["code"]
+        for section in basic_types["sections"]
+    )
 
     for lesson in (
         arrays,
