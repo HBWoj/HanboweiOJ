@@ -51,6 +51,7 @@ from app.lesson_content_intermediate_priority_queue_heap import (
 from app.lesson_content_intermediate_segment_tree import INTERMEDIATE_SEGMENT_TREE_LESSONS
 from app.lesson_content_intermediate_sparse_table import INTERMEDIATE_SPARSE_TABLE_LESSONS
 from app.lesson_content_intermediate_stl_iterators import INTERMEDIATE_STL_ITERATOR_LESSONS
+from app.lesson_content_intermediate_trie import INTERMEDIATE_TRIE_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
 from app.lesson_content_linked_list import LINKED_LIST_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
@@ -339,6 +340,7 @@ LESSONS.extend(INTERMEDIATE_PRIORITY_QUEUE_HEAP_LESSONS)
 LESSONS.extend(INTERMEDIATE_SPARSE_TABLE_LESSONS)
 LESSONS.extend(INTERMEDIATE_DSU_LESSONS)
 LESSONS.extend(INTERMEDIATE_SEGMENT_TREE_LESSONS)
+LESSONS.extend(INTERMEDIATE_TRIE_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
