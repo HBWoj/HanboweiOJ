@@ -83,7 +83,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "difficulty": "入门",
             "difficulty_basis": "洛谷官方题目列表标注为入门",
             "recommendation_reason": (
-                "题目分别考查两个布尔性质的逻辑与、逻辑或、恰好一个成立和都不成立；"
+                "题目分别考查两个布尔性质同时成立、至少满足一个、恰好满足一个和都不成立；"
                 "适合系统练习复合条件与布尔表达式。"
             ),
             "learning_goals": [
