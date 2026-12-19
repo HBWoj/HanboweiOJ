@@ -714,7 +714,16 @@ def test_p5706_fixed_precision_handles_zero_and_integer_output(tmp_path: Path):
     binary_path = tmp_path / "p5706_fixed_precision"
     source_path.write_text(section["code"], encoding="utf-8")
     compiled = subprocess.run(
-        [compiler, "-std=c++17", "-Wall", "-Wextra", "-pedantic", str(source_path), "-o", str(binary_path)],
+        [
+            compiler,
+            "-std=c++17",
+            "-Wall",
+            "-Wextra",
+            "-pedantic",
+            str(source_path),
+            "-o",
+            str(binary_path),
+        ],
         capture_output=True,
         check=False,
         text=True,
