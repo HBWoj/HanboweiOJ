@@ -76,7 +76,28 @@ VERIFIED_LUOGU_PROBLEMS = {
     ],
     "beginner.cpp.branches.lesson-01": [
         {
-            "problem_id": "P5716",
+                    {
+            "problem_id": "P5711",
+            "title": "〖深基3.例3〗闰年判断",
+            "url": "https://www.luogu.com.cn/problem/P5711",
+            "practice_level": "基础巩固",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目页标注为入门",
+            "recommendation_reason": (
+                "题目只要求根据年份判断是否为公历闰年并输出 1 或 0；"
+                "适合先独立掌握整百年份与 400 倍数规则，再进入 P5716 月份天数综合题。"
+            ),
+            "learning_goals": [
+                "正确表达公历闰年条件：能被 400 整除，或能被 4 整除且不能被 100 整除。",
+                "理解逻辑或 || 与逻辑与 && 在复合条件中的作用。",
+                "按题意输出数字 1 或 0，不输出 true/false 或提示文字。",
+                "测试 1900、2000、2019、2020 等关键年份。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、闰年定义、输入输出要求及 1582≤n≤2020 数据范围；官方题目页标注难度为入门",
+            "verified_at": "2026-12-19",
+        },
+"problem_id": "P5716",
             "title": "〖深基3.例9〗月份天数",
             "url": "https://www.luogu.com.cn/problem/P5716",
             "practice_level": "综合应用",
