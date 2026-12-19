@@ -4,7 +4,7 @@
 
 ## 当前状态（2026-12-19）
 
-- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #57 merge）：`9546e5cbc45fb753edde90d843184570808a9530`。
+- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #58 merge）：`525c40cad671f0d8f261ce4b5956479ff04ce163`。
 - PR #47 已合并（merge commit `1411729d30a683d15a08571bca4bcd442009b79b`）：为算术运算符课程增加洛谷 P5703「苹果采购」基础巩固题，并扩展全量课程映射完整性回归测试；CI run `50423721075` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #48 已合并（merge commit `64760d4367f11795dd0e55b03819c768e27656a3`）：为基本数据类型课程增加洛谷 P5704「字母转换」，补充 `std::toupper` 的安全用法、`int` 返回值与 `char` 输出转换说明；首次 CI 揭示旧课程目标数量断言过时，修正后 CI run `50424607001` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #49 已合并（merge commit `eed2960919071db4df4d3cbb5bd44fbf14d89d9f`）：为 `std::string` 课程增加 P5705「数字反转」，补充 `std::reverse`、左闭右开迭代器区间和固定格式字符串处理示例；增加运行时边界测试，覆盖小数点与零字符保留。修正格式门禁后 CI run `50425733049` 的 backend、frontend、container-images 三个 Job 全部 success。
