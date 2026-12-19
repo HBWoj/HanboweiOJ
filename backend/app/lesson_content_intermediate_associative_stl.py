@@ -90,6 +90,7 @@ INTERMEDIATE_ASSOCIATIVE_STL_LESSONS = [
                     "std::multimap<Key, Value> 允许多个元素拥有相同键，适合一个类别对应多条记录的情况，例如一个班级编号对应多名学生。",
                     "multimap 不提供 map 那样的 operator[]，因为同一个键可能对应多个值，使用下标无法明确应该取哪一条记录。",
                     "equal_range(key) 返回一对迭代器，表示所有键等于 key 的元素区间。遍历该区间即可处理这个键对应的全部记录。",
+                    "C++11 及之后的标准保证具有等价键的元素保持相对顺序，因此示例中同一个班级的姓名按插入先后输出；这不意味着不同键按插入顺序排列。",
                 ],
                 "code": "#include <iostream>\n#include <map>\n#include <string>\n\nint main() {\n    std::multimap<int, std::string> classes;\n    classes.insert({5, \"Lin\"});\n    classes.insert({5, \"Wang\"});\n    classes.insert({6, \"Chen\"});\n\n    auto range = classes.equal_range(5);\n    for (auto it = range.first; it != range.second; ++it) {\n        std::cout << it->second << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}",
                 "input": "",
