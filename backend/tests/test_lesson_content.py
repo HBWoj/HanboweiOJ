@@ -2161,7 +2161,7 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
         assert lesson_id in lesson_by_id
         assert lesson_id in published_lesson_ids
         lesson = lesson_by_id[lesson_id]
-        assert lesson["stage"] in {"beginner", "advanced", "noi"}
+        assert lesson["stage"] in {"beginner", "intermediate", "noi"}
         assert problems
 
         for problem in problems:
