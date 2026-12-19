@@ -76,6 +76,28 @@ VERIFIED_LUOGU_PROBLEMS = {
     ],
     "beginner.cpp.branches.lesson-01": [
         {
+            "problem_id": "P5712",
+            "title": "〖深基3.例4〗Apples",
+            "url": "https://www.luogu.com.cn/problem/P5712",
+            "practice_level": "基础巩固",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目列表标注为入门",
+            "recommendation_reason": (
+                "题目要求根据苹果数量选择 apple 或 apples 并输出完整句子；"
+                "适合练习 if/else、边界条件 x=0 和 x=1，以及严格格式输出。"
+            ),
+            "learning_goals": [
+                "理解题目明确规定 0 和 1 都使用 apple，数量大于 1 才使用 apples。",
+                "把 x == 0 || x == 1 写成单数分支条件。",
+                "使用 else 处理其余合法输入。",
+                "严格输出题目指定的大小写、标点、空格和句点。",
+                "测试 x=0、x=1、x=2 和最大值 x=100。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、0/1 使用单数、其余数量使用复数的输出要求及 0≤x≤100 数据范围；洛谷官方题目列表标注难度为入门",
+            "verified_at": "2026-12-19",
+        },
+        {
             "problem_id": "P5710",
             "title": "〖深基3.例2〗数的性质",
             "url": "https://www.luogu.com.cn/problem/P5710",
