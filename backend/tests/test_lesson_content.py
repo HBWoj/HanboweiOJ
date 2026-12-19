@@ -173,7 +173,7 @@ def test_computer_architecture_lesson_covers_core_components():
     assert len(lesson["objectives"]) == 5
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 5
-    assert len(lesson["exercises"]) == 4
+    assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("操作系统基础")
@@ -649,9 +649,9 @@ def test_constants_variables_lesson_covers_type_selection_and_scope():
     assert lesson["knowledge_point_id"] == "beginner.cpp.constants_variables"
     assert len(lesson["objectives"]) == 5
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 3
+    assert len(lesson["classroom_exercises"]) == 2
     assert lesson["next_lesson"]
-    assert len(lesson["sections"]) == 7
+    assert len(lesson["sections"]) == 6
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
@@ -682,9 +682,9 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     assert len(lesson["classroom_exercises"]) == 3
     assert lesson["next_lesson"]
     assert len(lesson["sections"]) == 7
-    assert len(lesson["common_mistakes"]) == 9
+    assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
-    assert len(lesson["mastery_check"]) == 8
+    assert len(lesson["mastery_check"]) == 7
     assert "static_cast<double>(a)" in lesson["sections"][4]["code"]
     assert "setprecision(2)" in lesson["sections"][5]["code"]
 
@@ -1177,7 +1177,7 @@ def test_loops_lesson_covers_for_while_do_while_and_control_flow():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.cpp.loops"
-    assert len(lesson["objectives"]) == 8
+    assert len(lesson["objectives"]) == 7
     assert lesson["core_idea"]
     assert len(lesson["classroom_exercises"]) == 2
     assert lesson["next_lesson"].startswith("多层循环")
@@ -1820,14 +1820,14 @@ def test_sorting_lesson_covers_bubble_selection_insertion_and_counting():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.algorithm.sorting"
-    assert len(lesson["objectives"]) == 7
+    assert len(lesson["objectives"]) == 8
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 2
+    assert len(lesson["classroom_exercises"]) == 3
     assert lesson["next_lesson"].startswith("贪心算法")
-    assert len(lesson["sections"]) == 6
-    assert len(lesson["common_mistakes"]) == 7
-    assert len(lesson["exercises"]) == 3
-    assert len(lesson["mastery_check"]) == 7
+    assert len(lesson["sections"]) == 7
+    assert len(lesson["common_mistakes"]) == 9
+    assert len(lesson["exercises"]) == 4
+    assert len(lesson["mastery_check"]) == 8
     assert "std::swap" in lesson["sections"][1]["code"]
     assert "minIndex" in lesson["sections"][2]["code"]
     assert "int key = a[i]" in lesson["sections"][3]["code"]
@@ -1890,7 +1890,6 @@ def test_p5715_three_number_sorting_handles_permutations_and_duplicates(tmp_path
         )
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip() == expected
-
 
 def test_bitwise_lesson_covers_bitwise_operators_and_safe_shifts():
     lesson = get_lesson("beginner.cpp.bitwise.lesson-01")
