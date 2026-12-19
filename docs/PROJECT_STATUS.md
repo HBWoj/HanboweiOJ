@@ -447,3 +447,12 @@
 - 新增提高级课程使全站已发布课程总数从 74 增至 75；两个学习档案测试已改为动态读取已发布课程数，避免新增课程时旧断言失效。
 - 当前课程正文为入门级 74 节 + 提高级 1 节；NOI 级正文尚未开始形成完整覆盖。用户 Windows 本机和真实课堂验证尚未进行。
 
+### 2026-12-19：提高级第二节关联式 STL 课程合并
+
+- PR #61 已 squash 合并至 `main`，合并提交 `6adcbd6eb3059e349ed969ac8ce45698dab5e2ca`。
+- 新增提高级 `intermediate.cpp.stl_associative.lesson-01`，对应 CCF-NOI-2025 第 20 页、难度系数 5；覆盖 set、multiset、map、multimap、键唯一性、重复键、find/count/erase、map 的 operator[] 插入语义和 multimap::equal_range。
+- 课程包含 8 个完整 C++17 示例、3 道分层原创练习、常见错误和掌握标准；明确区分多容器 count(key)/erase(key) 的 O(log n + k) 复杂度，避免错误地将所有操作描述为 O(log n)。
+- PR HEAD `0163829c36316f0288bf6a871bc80700b9791988` 的 push CI run `50441472752` 与 pull_request CI run `50441468147` 的 backend、frontend、container-images 三项全部 success；Ruff、完整后端测试、C++17 示例编译与综合例题运行、数据库迁移和容器健康检查通过。
+- 迭代器课与关联式容器课的同阶段导航已连接；全站已发布课程总数为 76（入门级 74 + 提高级 2）。
+- 当前提高级仍只有 2 节正文，其他提高级知识点与 NOI 级课程正文尚未完成；用户 Windows 本机和真实课堂验收尚未进行。
+
