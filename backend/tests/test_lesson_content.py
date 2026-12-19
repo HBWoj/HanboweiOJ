@@ -702,7 +702,7 @@ def test_p5706_fixed_precision_handles_zero_and_integer_output(tmp_path: Path):
         if section["heading"].startswith("八、综合例题：浮点除法")
     )
     exercise = next(item for item in lesson["exercises"] if item["id"] == "lesson03-ex4")
-    assert exercise["output"] == "0.000\\n2"
+    assert exercise["output"] == "0.000\n2"
 
     compiler = shutil.which("g++")
     if compiler is None:
@@ -723,9 +723,9 @@ def test_p5706_fixed_precision_handles_zero_and_integer_output(tmp_path: Path):
     assert compiled.returncode == 0, compiled.stderr
 
     cases = [
-        ("500.0 3", "166.667\\n6"),
-        ("0 1", "0.000\\n2"),
-        ("1 8", "0.125\\n16"),
+        ("500.0 3", "166.667\n6"),
+        ("0 1", "0.000\n2"),
+        ("1 8", "0.125\n16"),
     ]
     for sample_input, expected in cases:
         result = subprocess.run(
@@ -737,7 +737,7 @@ def test_p5706_fixed_precision_handles_zero_and_integer_output(tmp_path: Path):
             timeout=3,
         )
         assert result.returncode == 0, result.stderr
-        assert result.stdout == expected + "\\n"
+        assert result.stdout == expected + "\n"
 
 
 def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
