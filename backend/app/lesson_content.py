@@ -38,8 +38,8 @@ from app.lesson_content_greedy import GREEDY_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
-from app.lesson_content_intermediate_stl_iterators import INTERMEDIATE_STL_ITERATOR_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
+from app.lesson_content_intermediate_stl_iterators import INTERMEDIATE_STL_ITERATOR_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
 from app.lesson_content_linked_list import LINKED_LIST_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
