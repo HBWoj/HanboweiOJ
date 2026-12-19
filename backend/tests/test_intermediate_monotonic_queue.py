@@ -77,7 +77,7 @@ def test_monotonic_queue_examples_compile_with_cpp17(tmp_path):
             timeout=30,
         )
         assert compiled.returncode == 0, (
-            f"Section {index + 1} failed to compile:\\n{compiled.stderr}"
+            f"Section {index + 1} failed to compile:\n{compiled.stderr}"
         )
 
 
@@ -124,7 +124,7 @@ def test_monotonic_queue_integrated_example_matches_sample(tmp_path):
         timeout=3,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout == section["output"] + "\\n"
+    assert result.stdout == section["output"] + "\n"
 
 
 def test_monotonic_queue_navigation_follows_deque_lesson():
