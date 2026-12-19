@@ -120,9 +120,8 @@ BASIC_TYPE_LESSONS = [
                     "不要把“保留三位小数”理解成只在末尾随意补三个字符；必须让输出格式由标准库控制。也不要把显示精度误认为 double 内部存储变得绝对精确。"
                 ],
                 "input": "500.0 3",
-                "output": "166.667\\n6",
-                "code": "#include <iomanip>\\n#include <iostream>\\n\\nint main() {\\n    double total;\\n    int students;\\n    std::cin >> total >> students;\\n\\n    double each = total / students;\\n    int cups = 2 * students;\\n\\n    std::cout << std::fixed << std::setprecision(3) << each << '\\\\n';\\n    std::cout << cups << '\\\\n';\\n    return 0;\\n}",
-            },
+                "output": "166.667\n6",
+                "code": "#include <iomanip>\n#include <iostream>\n\nint main() {\n    double total;\n    int students;\n    std::cin >> total >> students;\n\n    double each = total / students;\n    int cups = 2 * students;\n\n    std::cout << std::fixed << std::setprecision(3) << each << '\\\n';\n    std::cout << cups << '\\\n';\n    return 0;\n}",
             },
         ],
         "common_mistakes": [
@@ -196,6 +195,14 @@ BASIC_TYPE_LESSONS = [
                 "input": "1",
                 "output": "3.142",
                 "hint": "使用 double 和 const double PI，并使用 fixed 与 setprecision(3) 控制输出。",
+            },
+            {
+                "id": "lesson03-ex4",
+                "level": "基础巩固",
+                "prompt": "输入实数总量 t 和正整数 n，输出每人分到的数量（固定三位小数），再输出每人需要 2 个时的杯子总数。",
+                "input": "0 1",
+                "output": "0.000\\n2",
+                "hint": "使用 double 保存总量，使用 std::fixed 与 std::setprecision(3) 控制浮点输出；人数和杯子总数仍是整数。",
             },
         ],
         "summary": [
