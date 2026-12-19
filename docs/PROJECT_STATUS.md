@@ -4,7 +4,7 @@
 
 ## 当前状态（2026-12-19）
 
-- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #42 merge）：`ad8c1014f0616e51bc9e5f1979d8fea2e6a9390d`。
+- 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #57 merge）：`9546e5cbc45fb753edde90d843184570808a9530`。
 - PR #47 已合并（merge commit `1411729d30a683d15a08571bca4bcd442009b79b`）：为算术运算符课程增加洛谷 P5703「苹果采购」基础巩固题，并扩展全量课程映射完整性回归测试；CI run `50423721075` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #48 已合并（merge commit `64760d4367f11795dd0e55b03819c768e27656a3`）：为基本数据类型课程增加洛谷 P5704「字母转换」，补充 `std::toupper` 的安全用法、`int` 返回值与 `char` 输出转换说明；首次 CI 揭示旧课程目标数量断言过时，修正后 CI run `50424607001` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #49 已合并（merge commit `eed2960919071db4df4d3cbb5bd44fbf14d89d9f`）：为 `std::string` 课程增加 P5705「数字反转」，补充 `std::reverse`、左闭右开迭代器区间和固定格式字符串处理示例；增加运行时边界测试，覆盖小数点与零字符保留。修正格式门禁后 CI run `50425733049` 的 backend、frontend、container-images 三个 Job 全部 success。
@@ -28,7 +28,7 @@
 - `main` 当前已核验并接入学生课程页的洛谷练习映射（18 项）：一维数组 P1046/P1427；循环结构 P5722/P5720/P5718；嵌套循环 P1428；基本数据类型 P5704；字符串 P5705；分支结构 P5712/P5713/P5710/P5711/P5716；运算符 P5703；排序 P5715/P1059；二分查找 P2249；贪心 P1803。PR #57 已合并，P5715 为排序课基础巩固，P1059 仍为迁移挑战。仍不代表全部入门课程已配齐；未核验题目不展示给学生。
 - PR #57 已 squash 合并（merge commit `9546e5cbc45fb753edde90d843184570808a9530`）：排序课程新增 P5715「三位数排序」基础巩固题，配套三次比较交换的正确性说明，以及任意排列、重复值、0/100 边界的 C++17 编译运行回归测试。PR CI run `50430986807` 的 backend、frontend、container-images 三项全部 success。
 
-- PR #54 候选新增分支结构课程 P5712「Apples」；待完整 CI 通过并合并后计为第 16 项。
+- PR #55 候选扩展基本数据类型课程：补充 `std::fixed`、`std::setprecision(3)` 的完整讲解和 P5706 配套练习；首次 CI 暴露课程示例字典闭合符号缺失，已修复并补正课堂练习输出中的换行转义，等待修复后 CI 复验。
 
 
 
