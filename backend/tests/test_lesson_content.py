@@ -701,9 +701,7 @@ def test_p5706_fixed_precision_handles_zero_and_integer_output(tmp_path: Path):
         for section in lesson["sections"]
         if section["heading"].startswith("八、综合例题：浮点除法")
     )
-    exercise = next(
-        item for item in lesson["exercises"] if item["id"] == "lesson03-ex4"
-    )
+    exercise = next(item for item in lesson["exercises"] if item["id"] == "lesson03-ex4")
     assert exercise["output"] == "0.000\n2"
 
     compiler = shutil.which("g++")
