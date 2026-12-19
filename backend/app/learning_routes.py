@@ -412,6 +412,7 @@ def list_mistake_records(
         Query(),
     ] = None,
     submission_id: UUID | None = None,
+    due_only: bool = False,
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[MistakeRecordResponse]:
@@ -420,11 +421,17 @@ def list_mistake_records(
         query = query.where(MistakeRecord.review_status == review_status)
     if submission_id is not None:
         query = query.where(MistakeRecord.submission_id == submission_id)
-    rows = db.execute(
-        query.order_by(MistakeRecord.updated_at.desc(), MistakeRecord.id.desc())
-        .offset(offset)
-        .limit(limit)
-    ).all()
+    if due_only:
+        now = datetime.now(UTC)
+        query = query.where(
+            MistakeRecord.review_status.in_(("needs_review", "reviewing")),
+            MistakeRecord.next_review_at.is_not(None),
+            MistakeRecord.next_review_at <= now,
+        )
+        ordering = (MistakeRecord.next_review_at.asc(), MistakeRecord.id.asc())
+    else:
+        ordering = (MistakeRecord.updated_at.desc(), MistakeRecord.id.desc())
+    rows = db.execute(query.order_by(*ordering).offset(offset).limit(limit)).all()
     return [_mistake_response(row) for row in rows]
 
 
