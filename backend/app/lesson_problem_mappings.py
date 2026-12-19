@@ -71,7 +71,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             ],
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页核验题号、标题、输入满足 100≤x<1000 且小数点后一位的浮点数、要求反转后输出；洛谷官方题目列表标注难度为入门",
-            "verified_at": "2026-12-19"
+            "verified_at": "2026-12-19",
         }
     ],
     "beginner.cpp.basic_types.lesson-01": [
