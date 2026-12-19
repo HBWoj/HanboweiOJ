@@ -79,6 +79,16 @@ def test_sparse_table_examples_compile_with_cpp17(tmp_path):
         assert compiled.returncode == 0, (
             f"Section {index + 1} failed to compile:\n{compiled.stderr}"
         )
+        result = subprocess.run(
+            [str(binary_path)],
+            input=section.get("input", ""),
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=3,
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == section["output"].strip()
 
 
 def test_sparse_table_integrated_example_matches_samples(tmp_path):
