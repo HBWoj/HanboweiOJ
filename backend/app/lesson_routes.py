@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.auth_routes import _require_origin_and_csrf
 from app.authorization import get_authenticated_user
 from app.db import get_db
-from app.domain_models import LessonProgress
+from app.domain_models import LessonProgress, Problem, ProblemVersion
 from app.lesson_content import get_lesson, list_lessons
 from app.models import User
 
@@ -39,6 +39,62 @@ def read_lesson(
             detail="Lesson not found.",
         )
     return lesson
+
+
+class LessonProblemResponse(BaseModel):
+    id: str
+    slug: str
+    title: str
+    difficulty: str | None
+    tags: list[str]
+
+
+@router.get("/{lesson_id}/problems", response_model=list[LessonProblemResponse])
+def read_lesson_problems(
+    lesson_id: str,
+    _user: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[LessonProblemResponse]:
+    """List published problems explicitly mapped to this lesson's syllabus point."""
+    lesson = get_lesson(lesson_id)
+    if lesson is None:
+        raise HTTPException(status_code=404, detail="Lesson not found.")
+
+    knowledge_point_id = lesson.get("knowledge_point_id")
+    if not knowledge_point_id:
+        return []
+
+    rows = db.execute(
+        select(Problem, ProblemVersion)
+        .join(ProblemVersion, ProblemVersion.problem_id == Problem.id)
+        .where(
+            Problem.status == "published",
+            ProblemVersion.status == "published",
+        )
+        .order_by(Problem.title, Problem.slug, ProblemVersion.version.desc())
+    ).all()
+
+    latest_by_problem: dict[object, tuple[Problem, ProblemVersion]] = {}
+    for problem, version in rows:
+        if knowledge_point_id not in (version.knowledge_point_ids or []):
+            continue
+        current = latest_by_problem.get(problem.id)
+        if current is None or version.version > current[1].version:
+            latest_by_problem[problem.id] = (problem, version)
+
+    return [
+        LessonProblemResponse(
+            id=str(problem.id),
+            slug=problem.slug,
+            title=problem.title,
+            difficulty=version.difficulty,
+            tags=version.tags or [],
+        )
+        for problem, version in sorted(
+            latest_by_problem.values(),
+            key=lambda item: (item[0].title, item[0].slug),
+        )
+    ]
 
 
 class LessonProgressResponse(BaseModel):
