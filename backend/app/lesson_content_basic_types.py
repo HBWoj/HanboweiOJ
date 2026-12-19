@@ -33,6 +33,7 @@ BASIC_TYPE_LESSONS = [
         "classroom_exercises": [
             "为学生人数、城市人口、圆的半径、是否通过考试、单个字母分别选择合适的数据类型，并说明理由。",
             "判断 7 / 2、7 / 2.0、static_cast<double>(7) / 2 的结果类型和数值。",
+            "输入一个小写英文字母，使用 std::toupper 转换为大写，并说明为什么输出前要转回 char。",
         ],
         "next_lesson": "头文件与命名空间：理解 #include、标准库和 using namespace std 的作用。",
         "sections": [
