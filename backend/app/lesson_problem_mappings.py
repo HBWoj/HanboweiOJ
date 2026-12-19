@@ -207,7 +207,29 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页核验题号、标题、输入一个小写字母并输出对应大写字母的要求；洛谷官方题目列表标注难度为入门",
             "verified_at": "2026-12-19",
-        }
+        },
+        {
+            "problem_id": "P5706",
+            "title": "〖深基2.例8〗再分肥宅水",
+            "url": "https://www.luogu.com.cn/problem/P5706",
+            "practice_level": "基础巩固",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目列表筛选难度为入门",
+            "recommendation_reason": (
+                "题目要求进行浮点数除法，并将结果固定输出到小数点后三位；"
+                "同时输出整数计算结果，能直接检验浮点类型、整数与浮点运算区别和格式控制。"
+            ),
+            "learning_goals": [
+                "使用 double 读取可能带小数的总量，使用 int 读取正整数人数。",
+                "理解 double 与 int 混合运算时的浮点除法结果。",
+                "使用 std::fixed 和 std::setprecision(3) 固定输出三位小数。",
+                "理解浮点格式标志不把后续整数输出变成带小数的形式。",
+                "检查总量为 0、人数为 1 和结果需要补零等边界情况。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、实数总量与正整数人数输入、两行输出和三位小数要求；洛谷官方题目列表（difficulty=1）列出 P5706 并标注为入门",
+            "verified_at": "2026-12-19",
+        },
     ],
     "beginner.cpp.operators.lesson-01": [
         {
