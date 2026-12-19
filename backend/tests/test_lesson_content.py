@@ -895,6 +895,62 @@ def test_branches_lesson_covers_if_else_and_switch():
     assert lesson["source"]["printed_pages"] == [10]
 
 
+def test_leap_year_month_days_example_handles_century_boundaries(tmp_path: Path):
+    lesson = get_lesson("beginner.cpp.branches.lesson-01")
+    assert lesson is not None
+    section = next(
+        section
+        for section in lesson["sections"]
+        if section["heading"].startswith("七、综合例题：判断闰年")
+    )
+    compiler = shutil.which("g++")
+    if compiler is None:
+        import pytest
+
+        pytest.skip("g++ is not installed in this environment")
+
+    source_path = tmp_path / "leap_year_month_days.cpp"
+    binary_path = tmp_path / "leap_year_month_days"
+    source_path.write_text(section["code"], encoding="utf-8")
+    compiled = subprocess.run(
+        [
+            compiler,
+            "-std=c++17",
+            "-Wall",
+            "-Wextra",
+            "-pedantic",
+            str(source_path),
+            "-o",
+            str(binary_path),
+        ],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert compiled.returncode == 0, compiled.stderr
+
+    cases = [
+        ("1900 2", "28"),
+        ("2000 2", "29"),
+        ("2019 2", "28"),
+        ("2020 2", "29"),
+        ("2020 4", "30"),
+        ("2020 1", "31"),
+    ]
+    for sample_input, expected in cases:
+        result = subprocess.run(
+            [str(binary_path)],
+            input=sample_input,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=3,
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == expected
+
+
 def test_loops_lesson_covers_for_while_do_while_and_control_flow():
     lesson = get_lesson("beginner.cpp.loops.lesson-01")
 
