@@ -109,7 +109,7 @@ BRANCH_LESSONS = [
                     "再按月份分类：二月单独处理；4、6、9、11 月是 30 天；其余合法月份都是 31 天。用 if...else if...else 可以让每个合法月份恰好进入一个分支。",
                     "例子：2000 年能被 400 整除，是闰年，所以 2000 年 2 月有 29 天；1900 年能被 100 整除但不能被 400 整除，不是闰年，所以 1900 年 2 月有 28 天。"
                 ],
-                "code": "#include <iostream>\\n\\nint main() {\\n    int year, month;\\n    std::cin >> year >> month;\\n\\n    bool leap = (year % 400 == 0) ||\\n                (year % 4 == 0 && year % 100 != 0);\\n\\n    int days;\\n    if (month == 2) {\\n        if (leap) {\\n            days = 29;\\n        } else {\\n            days = 28;\\n        }\\n    } else if (month == 4 || month == 6 ||\\n               month == 9 || month == 11) {\\n        days = 30;\\n    } else {\\n        days = 31;\\n    }\\n\\n    std::cout << days << '\\\\n';\\n    return 0;\\n}",
+                "code": "#include <iostream>\n\nint main() {\n    int year, month;\n    std::cin >> year >> month;\n\n    bool leap = (year % 400 == 0) ||\n                (year % 4 == 0 && year % 100 != 0);\n\n    int days;\n    if (month == 2) {\n        if (leap) {\n            days = 29;\n        } else {\n            days = 28;\n        }\n    } else if (month == 4 || month == 6 ||\n               month == 9 || month == 11) {\n        days = 30;\n    } else {\n        days = 31;\n    }\n\n    std::cout << days << '\\n';\n    return 0;\n}",
                 "input": "2000 2",
                 "output": "29",
             },
