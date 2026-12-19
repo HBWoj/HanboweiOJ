@@ -1840,9 +1840,9 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert branches["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert branches["luogu_problems"][1]["practice_level"] == "综合应用"
     assert "1 或 0" in branches["luogu_problems"][0]["recommendation_reason"]
-    assert branches["luogu_problems"][0]["practice_level"] == "综合应用"
-    assert branches["luogu_problems"][0]["difficulty"] == "入门"
-    assert "闰年" in branches["luogu_problems"][0]["recommendation_reason"]
+    assert branches["luogu_problems"][1]["practice_level"] == "综合应用"
+    assert branches["luogu_problems"][1]["difficulty"] == "入门"
+    assert "月份" in branches["luogu_problems"][1]["recommendation_reason"]
     assert any(
         section["heading"].startswith("七、综合例题：判断闰年")
         and "year % 400 == 0" in section["code"]
