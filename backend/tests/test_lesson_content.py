@@ -170,7 +170,8 @@ def test_computer_architecture_lesson_covers_core_components():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.computer.architecture"
-    assert len(lesson["objectives"]) == 5
+    assert len(lesson["objectives"]) == 6
+    assert any("字符编码" in objective for objective in lesson["objectives"])
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
