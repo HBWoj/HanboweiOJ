@@ -39,6 +39,7 @@ from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
 from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
+from app.lesson_content_intermediate_associative_stl import INTERMEDIATE_ASSOCIATIVE_STL_LESSONS
 from app.lesson_content_intermediate_stl_iterators import INTERMEDIATE_STL_ITERATOR_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
 from app.lesson_content_linked_list import LINKED_LIST_LESSONS
@@ -321,6 +322,7 @@ LESSONS.extend(COMBINATORICS_LESSONS)
 LESSONS.extend(PASCAL_LESSONS)
 LESSONS.extend(ASCII_LESSONS)
 LESSONS.extend(INTERMEDIATE_STL_ITERATOR_LESSONS)
+LESSONS.extend(INTERMEDIATE_ASSOCIATIVE_STL_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
