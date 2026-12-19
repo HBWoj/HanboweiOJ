@@ -130,3 +130,11 @@ The mistake review summary is calculated only from the authenticated student's o
 | DELETE | `/learning/mistakes/{mistake_id}` | Student | Remove only the student's own archive record |
 
 When `due_only=true`, the list includes only the authenticated student's `needs_review` or `reviewing` records whose non-null `next_review_at` is at or before the current UTC time. Results are ordered by scheduled review time ascending with a stable ID tie-breaker. The filter composes with `review_status`, pagination, and other supported filters. Future-dated, unscheduled, mastered, dismissed, and other students' records are excluded. The learning profile offers an "仅看已到期" view backed by this server-side filter; pagination retains the same filter.
+
+## Lesson-mapped practice
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/lessons/{lesson_id}/problems` | Authenticated | List only published problem versions explicitly mapped to the lesson's exact NOI knowledge-point ID; returns the latest published version per problem |
+
+The lesson practice endpoint never exposes draft/unpublished problems or problems mapped only to adjacent knowledge points. The lesson detail page links to the existing problem statement page. If no reviewed/published matching problems exist, the page says so instead of inventing external problem IDs or implying that an unverified LuoGu item is curated.
