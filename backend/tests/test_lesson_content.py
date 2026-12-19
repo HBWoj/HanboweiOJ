@@ -1699,9 +1699,7 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
     from app.lesson_content import LESSONS, VERIFIED_LUOGU_PROBLEMS
 
     lesson_by_id = {lesson["id"]: lesson for lesson in LESSONS}
-    published_lesson_ids = {
-        lesson["id"] for lesson in LESSONS if lesson["status"] == "published"
-    }
+    published_lesson_ids = {lesson["id"] for lesson in LESSONS if lesson["status"] == "published"}
     problem_ids = []
 
     for lesson_id, problems in VERIFIED_LUOGU_PROBLEMS.items():
