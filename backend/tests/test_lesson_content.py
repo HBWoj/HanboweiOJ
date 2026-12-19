@@ -1700,7 +1700,7 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
 def test_all_verified_luogu_mappings_have_unique_ids_and_valid_lesson_references():
     from app.lesson_content import VERIFIED_LUOGU_PROBLEMS
 
-    published_lesson_ids = {lesson["id"] for lesson in list_lessons("beginner")}
+    published_lesson_ids = {lesson["id"] for lesson in list_lessons()}
     seen_problem_ids = set()
 
     assert VERIFIED_LUOGU_PROBLEMS
