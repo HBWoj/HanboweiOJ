@@ -142,6 +142,32 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verified_at": "2026-12-18",
         }
     ],
+    "beginner.algorithm.greedy.lesson-01": [
+        {
+            "problem_id": "P1803",
+            "title": "凌乱的 yyy / 线段覆盖",
+            "url": "https://www.luogu.com.cn/problem/P1803",
+            "practice_level": "迁移挑战",
+            "difficulty": "普及−",
+            "difficulty_basis": "本站教学分层判断；洛谷官方题面未显示可确认的难度标签。题目需要结合排序与区间调度贪心，且 n≤10^6，故作为迁移挑战而非基础必做题",
+            "recommendation_reason": (
+                "题目要求从大量比赛区间中选出最多个互不冲突的区间，"
+                "与本课活动选择模型直接对应；实际输入未按结束时间排序，"
+                "需要先排序，再按结束时间优先选择可衔接的区间。"
+            ),
+            "learning_goals": [
+                "将比赛时间段抽象为左端点和右端点组成的区间。",
+                "理解必须按结束时间从小到大排序，而不是按开始时间排序。",
+                "排序后维护上一个已选区间的结束时间，并判断 start≥last_end。",
+                "理解相邻区间端点相等时可以连续参加，避免误用严格大于号。",
+                "根据 n≤10^6 使用 O(n log n) 排序和 O(n) 扫描，避免 O(n²) 两两比较。",
+                "检查 n=1、区间完全重叠、区间首尾相接和所有区间互不冲突等情况。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、最多选择互不冲突比赛的目标、输入输出格式及 1≤n≤10^6、0≤a_i<b_i≤10^6 数据范围；难度按本站教学分层判断，未冒称官方标签",
+            "verified_at": "2026-12-18",
+        }
+    ],
     "beginner.algorithm.binary_search.lesson-01": [
         {
             "problem_id": "P2249",
