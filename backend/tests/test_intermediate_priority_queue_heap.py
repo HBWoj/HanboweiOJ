@@ -134,4 +134,4 @@ def test_priority_queue_heap_navigation_follows_monotonic_queue():
 
     assert lesson is not None
     assert lesson["previous_lesson_id"] == "intermediate.ds.monotonic_queue.lesson-01"
-    assert lesson["next_lesson_id"] is None
+    assert lesson["next_lesson_id"] == "intermediate.ds.sparse_table.lesson-01"
