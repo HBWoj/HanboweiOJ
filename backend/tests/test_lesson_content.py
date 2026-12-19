@@ -902,7 +902,7 @@ def test_leap_year_month_days_example_handles_century_boundaries(tmp_path: Path)
     section = next(
         section
         for section in lesson["sections"]
-        if section["heading"].startswith("七、综合例题：判断闰年")
+        if section["heading"].startswith("八、综合例题：判断闰年")
     )
     compiler = shutil.which("g++")
     if compiler is None:
@@ -958,7 +958,7 @@ def test_p5711_leap_year_example_outputs_numeric_boolean_cases(tmp_path: Path):
     section = next(
         section
         for section in lesson["sections"]
-        if section["heading"].startswith("八、基础例题：单独判断闰年")
+        if section["heading"].startswith("七、基础例题：单独判断闰年")
     )
     compiler = shutil.which("g++")
     if compiler is None:
@@ -1843,7 +1843,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert branches["luogu_problems"][1]["difficulty"] == "入门"
     assert "月份" in branches["luogu_problems"][1]["recommendation_reason"]
     assert any(
-        section["heading"].startswith("七、综合例题：判断闰年")
+        section["heading"].startswith("八、综合例题：判断闰年")
         and "year % 400 == 0" in section["code"]
         and "year % 100 != 0" in section["code"]
         for section in branches["sections"]
