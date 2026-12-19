@@ -950,6 +950,7 @@ def test_leap_year_month_days_example_handles_century_boundaries(tmp_path: Path)
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip() == expected
 
+
 def test_loops_lesson_covers_for_while_do_while_and_control_flow():
     lesson = get_lesson("beginner.cpp.loops.lesson-01")
 
