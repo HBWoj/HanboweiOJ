@@ -676,17 +676,79 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.cpp.basic_types"
-    assert len(lesson["objectives"]) == 6
+    assert len(lesson["objectives"]) == 7
     assert any("字符编码" in objective for objective in lesson["objectives"])
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 3
+    assert len(lesson["classroom_exercises"]) == 4
     assert lesson["next_lesson"]
-    assert len(lesson["sections"]) == 7
-    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["sections"]) == 8
+    assert len(lesson["common_mistakes"]) == 9
     assert len(lesson["exercises"]) == 3
-    assert len(lesson["mastery_check"]) == 7
+    assert len(lesson["mastery_check"]) == 8
     assert "static_cast<double>(a)" in lesson["sections"][4]["code"]
     assert "setprecision(2)" in lesson["sections"][5]["code"]
+    assert "std::fixed" in lesson["sections"][7]["code"]
+    assert "std::setprecision(3)" in lesson["sections"][7]["code"]
+    assert lesson["sections"][7]["input"] == "500.0 3"
+    assert lesson["sections"][7]["output"] == "166.667\n6"
+
+
+def test_p5706_fixed_precision_handles_zero_and_integer_output(tmp_path: Path):
+    lesson = get_lesson("beginner.cpp.basic_types.lesson-01")
+    assert lesson is not None
+    section = next(
+        section
+        for section in lesson["sections"]
+        if section["heading"].startswith("八、综合例题：浮点除法")
+    )
+    exercise = next(
+        item for item in lesson["exercises"] if item["id"] == "lesson03-ex4"
+    )
+    assert exercise["output"] == "0.000\n2"
+
+    compiler = shutil.which("g++")
+    if compiler is None:
+        import pytest
+
+        pytest.skip("g++ is not installed in this environment")
+
+    source_path = tmp_path / "p5706_fixed_precision.cpp"
+    binary_path = tmp_path / "p5706_fixed_precision"
+    source_path.write_text(section["code"], encoding="utf-8")
+    compiled = subprocess.run(
+        [
+            compiler,
+            "-std=c++17",
+            "-Wall",
+            "-Wextra",
+            "-pedantic",
+            str(source_path),
+            "-o",
+            str(binary_path),
+        ],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert compiled.returncode == 0, compiled.stderr
+
+    cases = [
+        ("500.0 3", "166.667\n6"),
+        ("0 1", "0.000\n2"),
+        ("1 8", "0.125\n16"),
+    ]
+    for sample_input, expected in cases:
+        result = subprocess.run(
+            [str(binary_path)],
+            input=sample_input,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=3,
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout == expected + "\n"
 
 
 def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
@@ -2060,10 +2122,13 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert operators["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert operators["luogu_problems"][0]["difficulty"] == "入门"
     assert "乘法" in operators["luogu_problems"][0]["recommendation_reason"]
-    assert [item["problem_id"] for item in basic_types["luogu_problems"]] == ["P5704"]
+    assert [item["problem_id"] for item in basic_types["luogu_problems"]] == ["P5704", "P5706"]
     assert basic_types["luogu_problems"][0]["practice_level"] == "基础巩固"
     assert basic_types["luogu_problems"][0]["difficulty"] == "入门"
     assert "大写" in basic_types["luogu_problems"][0]["recommendation_reason"]
+    assert basic_types["luogu_problems"][1]["practice_level"] == "基础巩固"
+    assert basic_types["luogu_problems"][1]["difficulty"] == "入门"
+    assert "三位小数" in basic_types["luogu_problems"][1]["recommendation_reason"]
     assert [item["problem_id"] for item in branches["luogu_problems"]] == [
         "P5712",
         "P5713",
