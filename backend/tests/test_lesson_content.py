@@ -173,7 +173,7 @@ def test_computer_architecture_lesson_covers_core_components():
     assert len(lesson["objectives"]) == 5
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 5
-    assert len(lesson["exercises"]) == 4
+    assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("操作系统基础")
@@ -683,7 +683,7 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     assert lesson["next_lesson"]
     assert len(lesson["sections"]) == 8
     assert len(lesson["common_mistakes"]) == 9
-    assert len(lesson["exercises"]) == 3
+    assert len(lesson["exercises"]) == 4
     assert len(lesson["mastery_check"]) == 8
     assert "static_cast<double>(a)" in lesson["sections"][4]["code"]
     assert "setprecision(2)" in lesson["sections"][5]["code"]
