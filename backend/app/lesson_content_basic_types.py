@@ -225,6 +225,6 @@ BASIC_TYPE_LESSONS = [
             "我能解释 fixed << setprecision(3) 的含义，并正确处理同一程序中的浮点数与整数输出。",
         ],
         "luogu_problems": [],
-        "teacher_note": "本课以类型选择和类型转换为重点。P5704「字母转换」作为字符类型的基础应用：通过 <cctype> 的 std::toupper 完成英文小写转大写，并解释其返回 int、输出时需转回 char；安全传参时先转为 unsigned char。P5706「再分肥宅水」作为浮点除法与格式化输出的综合巩固，重点检查 double、fixed、setprecision(3) 及整数输出不受浮点格式影响。题目只涉及单个英文字符，不应把字符转换方法误推广为 Unicode 中文文本处理。",
+        "teacher_note": "本课以类型选择和类型转换为重点。P5704「字母转换」作为字符类型的基础应用：通过 <cctype> 的 std::toupper 完成英文小写转大写，并解释其返回 int、输出时需转回 char；安全传参时先转为 unsigned char。P5706「再分肥宅水」作为浮点除法与格式化输出的基础巩固题，重点检查 double、fixed、setprecision(3) 及整数输出不受浮点格式影响。题目只涉及单个英文字符，不应把字符转换方法误推广为 Unicode 中文文本处理。",
     }
 ]
