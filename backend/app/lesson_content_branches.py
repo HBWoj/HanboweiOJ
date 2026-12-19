@@ -115,6 +115,7 @@ BRANCH_LESSONS = [
                 "code": "#include <iostream>\n\nint main() {\n    int year, month;\n    std::cin >> year >> month;\n\n    bool leap = (year % 400 == 0) ||\n                (year % 4 == 0 && year % 100 != 0);\n\n    int days;\n    if (month == 2) {\n        if (leap) {\n            days = 29;\n        } else {\n            days = 28;\n        }\n    } else if (month == 4 || month == 6 ||\n               month == 9 || month == 11) {\n        days = 30;\n    } else {\n        days = 31;\n    }\n\n    std::cout << days << '\\n';\n    return 0;\n}",
                 "input": "2000 2",
                 "output": "29",
+            },
             {
                 "heading": "八、基础例题：单独判断闰年",
                 "paragraphs": [
