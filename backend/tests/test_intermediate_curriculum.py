@@ -1,7 +1,6 @@
 import shutil
 import subprocess
 
-import pytest
 
 from app.curriculum_catalog import get_knowledge_point
 from app.lesson_content import get_lesson, list_lessons
@@ -44,6 +43,8 @@ def test_intermediate_lesson_appears_only_in_its_stage_listing():
 def test_intermediate_iterator_lesson_code_examples_compile_with_cpp17(tmp_path):
     compiler = shutil.which("g++")
     if compiler is None:
+        import pytest
+
         pytest.skip("g++ is not installed in this environment")
 
     lesson = get_lesson(LESSON_ID)
