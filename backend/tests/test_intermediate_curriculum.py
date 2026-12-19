@@ -1,7 +1,6 @@
 import shutil
 import subprocess
 
-
 from app.curriculum_catalog import get_knowledge_point
 from app.lesson_content import get_lesson, list_lessons
 
