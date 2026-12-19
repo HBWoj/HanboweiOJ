@@ -12,6 +12,7 @@
 - PR #52 已合并（merge commit `7fe4eda4876e81f51f6ad38bb1e537afde987588`）：在分支结构课程中增加 P5711「闰年判断」基础巩固题，安排在 P5716 月份天数综合题之前；新增独立 C++17 例题和运行时测试，覆盖 1900、2000、2019、2020 与年份下界 1582。CI run `50426968029` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #53 已合并（merge commit `3b9659df5586ce20871b94b1cbf62dc6aa752029`）：分支结构课程增加 P5710「数的性质」，系统讲解逻辑与、逻辑或、布尔不等比较和双重否定；新增运行时测试覆盖四种真假组合。修正测试断言后 CI run `50427972681` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #54 已合并（merge commit `e590186d097b514bc6044779cdecd483401ea287`）：分支结构课程增加 P5712「Apples」，练习 0/1 单数与大于 1 复数的分支选择；新增精确输出回归测试，覆盖 0、1、2 和 100。修正课程数量断言后 CI run `50429114022` 的 backend、frontend、container-images 三个 Job 全部 success。
+- PR #56 已合并（merge commit `9f6955882080862930f23fbda2a56a9dd0eb1c58`）：分支结构课程增加 P5713「洛谷团队系统」，讲解本地方案 `5*n` 与团队方案 `3*n+11` 的总耗时建模，区分一次性固定成本和变动成本；新增运行时测试覆盖 n=2、5、6、100。修正映射顺序断言后 CI run `50430045095` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #45 已合并（merge commit `d4c6394f99818fe9ee1117a7f28e7de20d1ce215`）：为入门级贪心课增加洛谷 P1803「凌乱的 yyy / 线段覆盖」迁移挑战；明确先按结束时间排序、再以 `start >= last_end` 选择区间，整体复杂度 O(n log n)。CI run `50423025043` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #43 已合并（merge commit `378e49924f07251f0623b8f372db1a0cf7dbdf94`）：为入门级二分查找课增加洛谷 P2249「查找」迁移挑战，明确其普及−难度高于基础必做；CI run `50274759420` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #44 已合并（merge commit `9137e81223ea6db324b7b2e499065f9eab4a6d34`）：为入门级排序课增加洛谷 P1059「明明的随机数」迁移挑战，覆盖小值域去重与升序输出；CI run `50279840002` 的 backend、frontend、container-images 三个 Job 全部 success。
@@ -24,8 +25,8 @@
 - PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。
 - PR #32 的 push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 `483 passed, 1 warning`；合并后 main CI run `50239212696` 也全部 success。该 PR 仅加入 ASGI/HMAC 认证适配器库代码，不是生产 Runner 路由。
 - PR #33 已合并至 `main`（merge commit `24565937800b5d04607d3344b1b12a2b0e6f5f15`），为 2025 NOI 三阶段知识点目录增加覆盖回归：入门级 73、提高级 20、NOI 级 18；检查 ID 唯一性、阶段前缀、来源页码和难度系数范围。PR CI run `50240714473`、合并后 main CI run `50241045454` 全部 success，后端 `484 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端生产构建和容器健康检查通过。
-- `main` 当前已核验并接入学生课程页的洛谷练习映射（16 项）：一维数组 P1046/P1427；循环结构 P5722/P5720/P5718；嵌套循环 P1428；基本数据类型 P5704；字符串 P5705；分支结构 P5712/P5710/P5711/P5716；运算符 P5703；排序 P1059；二分查找 P2249；贪心 P1803。仍不代表全部入门课程已配齐；未核验题目不展示给学生。
-- PR #55 候选在分支结构课程增加 P5713「洛谷团队系统」，练习固定成本与变动成本建模及严格比较；待完整 CI 通过并合并后计为第 17 项。
+- `main` 当前已核验并接入学生课程页的洛谷练习映射（17 项）：一维数组 P1046/P1427；循环结构 P5722/P5720/P5718；嵌套循环 P1428；基本数据类型 P5704；字符串 P5705；分支结构 P5712/P5713/P5710/P5711/P5716；运算符 P5703；排序 P1059；二分查找 P2249；贪心 P1803。仍不代表全部入门课程已配齐；未核验题目不展示给学生。
+
 - PR #54 候选新增分支结构课程 P5712「Apples」；待完整 CI 通过并合并后计为第 16 项。
 
 
