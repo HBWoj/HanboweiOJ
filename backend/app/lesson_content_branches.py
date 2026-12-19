@@ -104,7 +104,19 @@ BRANCH_LESSONS = [
                 ],
             },
             {
-                "heading": "七、综合例题：判断闰年并计算月份天数",
+                "heading": "七、基础例题：单独判断闰年",
+                "paragraphs": [
+                    "洛谷 P5711 只要求输入一个年份，判断它是不是闰年：是则输出 1，否则输出 0。与上一节的月份天数问题相比，这道题先把闰年判断本身单独练熟。",
+                    "公历闰年有两种情况：能被 400 整除；或者能被 4 整除并且不能被 100 整除。两个条件之间是“或者”，第二组条件内部是“并且”。",
+                    "代码先把判断结果保存到 bool 变量 leap，再用 if...else 输出数字 1 或 0。注意题目要求的是数字，不要输出 true、false、Yes、No 或解释文字。",
+                    "边界测试不能只测 2020。还要检查 1900（不是闰年）、2000（是闰年）、2019（不是闰年）和 2020（是闰年），才能发现遗漏整百年份规则的问题。",
+                ],
+                "code": "#include <iostream>\n\nint main() {\n    int year;\n    std::cin >> year;\n\n    bool leap = (year % 400 == 0) ||\n                (year % 4 == 0 && year % 100 != 0);\n\n    if (leap) {\n        std::cout << 1 << '\\n';\n    } else {\n        std::cout << 0 << '\\n';\n    }\n    return 0;\n}",
+                "input": "1900",
+                "output": "0",
+            },
+            {
+                "heading": "八、综合例题：判断闰年并计算月份天数",
                 "paragraphs": [
                     "题目：输入年份 year 和月份 month，输出该月有多少天。题目保证年份和月份都在合法范围内。",
                     "先记住公历闰年规则：年份能被 400 整除，或者能被 4 整除但不能被 100 整除，就是闰年。只有闰年的二月有 29 天，平年的二月有 28 天。",
@@ -115,18 +127,6 @@ BRANCH_LESSONS = [
                 "code": "#include <iostream>\n\nint main() {\n    int year, month;\n    std::cin >> year >> month;\n\n    bool leap = (year % 400 == 0) ||\n                (year % 4 == 0 && year % 100 != 0);\n\n    int days;\n    if (month == 2) {\n        if (leap) {\n            days = 29;\n        } else {\n            days = 28;\n        }\n    } else if (month == 4 || month == 6 ||\n               month == 9 || month == 11) {\n        days = 30;\n    } else {\n        days = 31;\n    }\n\n    std::cout << days << '\\n';\n    return 0;\n}",
                 "input": "2000 2",
                 "output": "29",
-            },
-            {
-                "heading": "八、基础例题：单独判断闰年",
-                "paragraphs": [
-                    "洛谷 P5711 只要求输入一个年份，判断它是不是闰年：是则输出 1，否则输出 0。与上一节的月份天数问题相比，这道题先把闰年判断本身单独练熟。",
-                    "公历闰年有两种情况：能被 400 整除；或者能被 4 整除并且不能被 100 整除。两个条件之间是“或者”，第二组条件内部是“并且”。",
-                    "代码先把判断结果保存到 bool 变量 leap，再用 if...else 输出数字 1 或 0。注意题目要求的是数字，不要输出 true、false、Yes、No 或解释文字。",
-                    "边界测试不能只测 2020。还要检查 1900（不是闰年）、2000（是闰年）、2019（不是闰年）和 2020（是闰年），才能发现遗漏整百年份规则的问题。",
-                ],
-                "code": "#include <iostream>\n\nint main() {\n    int year;\n    std::cin >> year;\n\n    bool leap = (year % 400 == 0) ||\n                (year % 4 == 0 && year % 100 != 0);\n\n    if (leap) {\n        std::cout << 1 << '\\n';\n    } else {\n        std::cout << 0 << '\\n';\n    }\n    return 0;\n}",
-                "input": "1900",
-                "output": "0",
             },
         ],
         "common_mistakes": [
