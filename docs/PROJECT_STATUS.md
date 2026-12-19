@@ -5,9 +5,10 @@
 ## 当前状态（2026-12-18）
 
 - 当前默认集成分支：`main`；本地教学试用应同步远端 `main`。最近一次代码集成提交（PR #42 merge）：`ad8c1014f0616e51bc9e5f1979d8fea2e6a9390d`。
+- PR #45 已合并（merge commit `d4c6394f99818fe9ee1117a7f28e7de20d1ce215`）：为入门级贪心课增加洛谷 P1803「凌乱的 yyy / 线段覆盖」迁移挑战；明确先按结束时间排序、再以 `start >= last_end` 选择区间，整体复杂度 O(n log n)。CI run `50423025043` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #43 已合并（merge commit `378e49924f07251f0623b8f372db1a0cf7dbdf94`）：为入门级二分查找课增加洛谷 P2249「查找」迁移挑战，明确其普及−难度高于基础必做；CI run `50274759420` 的 backend、frontend、container-images 三个 Job 全部 success。
 - PR #44 已合并（merge commit `9137e81223ea6db324b7b2e499065f9eab4a6d34`）：为入门级排序课增加洛谷 P1059「明明的随机数」迁移挑战，覆盖小值域去重与升序输出；CI run `50279840002` 的 backend、frontend、container-images 三个 Job 全部 success。
-- 本批新增贪心课 P1803 映射候选：官方题面核验区间选择目标和 n≤10^6 约束；官方页未显示可确认的难度标签，因此“普及−”明确为本站教学分层，不冒称官方标记。待 PR CI 与代码审查通过后再计入已合并映射。 首轮 CI 中 backend 的 Ruff format 检查发现映射文件缺少尾随逗号；frontend 与 container-images 已通过。已据此修正格式，等待复验。
+- 贪心课 P1803 映射已随 PR #45 合并：洛谷官方题面核验了区间选择目标与 n≤10^6 约束；官方页未显示可确认的难度标签，因此“普及−”仅为本站教学分层，不冒称官方标记。CI 已复验通过。
 - PR #27 已合并至 `main`（`a27c8a0d8f7fee3407bcc61d94bd4e21daafa84a`），集成账号/角色、NOI 课程、题库、班级作业、比赛、学习档案、判题队列和端到端教学试点测试。
 - PR #30 已合并至 `main`（`e136a2456d514583211ecee57ec0cc6ed2bfdbb6`），`docs/PRODUCT_REQUIREMENTS.md` 第 8 节明确首版校内比赛、模拟赛、OI/ACM/自定义计分范围及验收要求。
 - PR #31 已合并至 `main`（`7de0aff019da08ba32995053876cc96187e3fda8`），为比赛保存服务端分配的 `scoring_version`；新比赛与历史比赛初始版本均为 `1`，未知版本的排行榜请求在权限检查后 fail closed 返回 HTTP 409。
@@ -16,7 +17,7 @@
 - PR #32 已合并至 `main`（merge commit `2010c796a554b99c6853fd674103b539ca077e17`），新增可复用 ASGI Runner 请求提取/HMAC 认证适配器及 6 项回归测试；它不是生产 Runner 路由，也不执行代码。
 - PR #32 的 push / pull_request CI run `50238790373`、`50238795975` 均成功，后端 `483 passed, 1 warning`；合并后 main CI run `50239212696` 也全部 success。该 PR 仅加入 ASGI/HMAC 认证适配器库代码，不是生产 Runner 路由。
 - PR #33 已合并至 `main`（merge commit `24565937800b5d04607d3344b1b12a2b0e6f5f15`），为 2025 NOI 三阶段知识点目录增加覆盖回归：入门级 73、提高级 20、NOI 级 18；检查 ID 唯一性、阶段前缀、来源页码和难度系数范围。PR CI run `50240714473`、合并后 main CI run `50241045454` 全部 success，后端 `484 passed, 1 warning`，Ruff、Alembic 至 `0014_contest_scoring_version`、前端生产构建和容器健康检查通过。
-- 当前已核验并接入学生课程页的洛谷练习映射：一维数组 P1046/P1427；循环结构 P5722/P5720/P5718；嵌套循环 P1428。共 6 项已核验映射，不代表全部入门课程已配齐；未核验题目不展示给学生。
+- 当前已核验并接入学生课程页的洛谷练习映射（9 项）：一维数组 P1046/P1427；循环结构 P5722/P5720/P5718；嵌套循环 P1428；排序 P1059；二分查找 P2249；贪心 P1803。仍不代表全部入门课程已配齐；未核验题目不展示给学生。
 - 课程内容方面：自动化测试确认入门级已发布 74 节；三阶段知识点目录不等于三阶段课程正文已全部交付。提高级/NOI 级课程整合与洛谷练习题逐项核验分别跟踪在 issue #35、#34；目前抽查的课程模块 `luogu_problems` 均为空，不编造题号。
 - `.env.example` 已显式设置 `ALLOW_PROBLEM_PUBLICATION=false`，Compose 默认值也保持关闭。
 - 学生 C++17 代码仍只进入持久化判题队列，不会被编译或执行；生产 Runner、独立沙箱监督器和资源限制对抗验收仍未完成。
