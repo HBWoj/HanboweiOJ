@@ -165,7 +165,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             ],
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页核验题号、标题、最多选择互不冲突比赛的目标、输入输出格式及 1≤n≤10^6、0≤a_i<b_i≤10^6 数据范围；难度按本站教学分层判断，未冒称官方标签",
-            "verified_at": "2026-12-18"
+            "verified_at": "2026-12-18",
         }
     ],
     "beginner.algorithm.binary_search.lesson-01": [
