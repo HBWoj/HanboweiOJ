@@ -202,7 +202,7 @@ BASIC_TYPE_LESSONS = [
                 "level": "基础巩固",
                 "prompt": "输入实数总量 t 和正整数 n，输出每人分到的数量（固定三位小数），再输出每人需要 2 个时的杯子总数。",
                 "input": "0 1",
-                "output": "0.000\\n2",
+                "output": "0.000\n2",
                 "hint": "使用 double 保存总量，使用 std::fixed 与 std::setprecision(3) 控制浮点输出；人数和杯子总数仍是整数。",
             },
         ],
