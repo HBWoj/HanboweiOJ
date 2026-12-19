@@ -693,6 +693,53 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     assert lesson["sections"][7]["output"] == "166.667\n6"
 
 
+def test_p5706_fixed_precision_handles_zero_and_integer_output(tmp_path: Path):
+    lesson = get_lesson("beginner.cpp.basic_types.lesson-01")
+    assert lesson is not None
+    section = next(
+        section
+        for section in lesson["sections"]
+        if section["heading"].startswith("八、综合例题：浮点除法")
+    )
+    exercise = next(item for item in lesson["exercises"] if item["id"] == "lesson03-ex4")
+    assert exercise["output"] == "0.000\\n2"
+
+    compiler = shutil.which("g++")
+    if compiler is None:
+        import pytest
+
+        pytest.skip("g++ is not installed in this environment")
+
+    source_path = tmp_path / "p5706_fixed_precision.cpp"
+    binary_path = tmp_path / "p5706_fixed_precision"
+    source_path.write_text(section["code"], encoding="utf-8")
+    compiled = subprocess.run(
+        [compiler, "-std=c++17", "-Wall", "-Wextra", "-pedantic", str(source_path), "-o", str(binary_path)],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert compiled.returncode == 0, compiled.stderr
+
+    cases = [
+        ("500.0 3", "166.667\\n6"),
+        ("0 1", "0.000\\n2"),
+        ("1 8", "0.125\\n16"),
+    ]
+    for sample_input, expected in cases:
+        result = subprocess.run(
+            [str(binary_path)],
+            input=sample_input,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=3,
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout == expected + "\\n"
+
+
 def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
     compiler = shutil.which("g++")
     if compiler is None:
