@@ -134,4 +134,4 @@ def test_associative_stl_navigation_follows_iterator_lesson():
 
     assert lesson is not None
     assert lesson["previous_lesson_id"] == "intermediate.cpp.stl_iterators.lesson-01"
-    assert lesson["next_lesson_id"] is None
+    assert lesson["next_lesson_id"] == "intermediate.cpp.stl_deque.lesson-01"
