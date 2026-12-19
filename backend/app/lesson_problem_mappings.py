@@ -163,7 +163,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页核验题号、标题、输入一个小写字母并输出对应大写字母的要求；洛谷官方题目列表标注难度为入门",
             "verified_at": "2026-12-19",
-        }
+        },
         {
             "problem_id": "P5706",
             "title": "〖深基2.例8〗再分肥宅水",
