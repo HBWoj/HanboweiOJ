@@ -345,7 +345,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页核验题号、标题、去重与升序要求、1≤x≤1000、N≤100、输入输出格式；官方题目页难度标注为普及−",
             "verified_at": "2026-12-18",
-        }
+        },
     ],
     "beginner.algorithm.greedy.lesson-01": [
         {
