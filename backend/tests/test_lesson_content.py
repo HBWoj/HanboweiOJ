@@ -1839,11 +1839,7 @@ def test_sorting_lesson_covers_bubble_selection_insertion_and_counting():
 def test_p5715_three_number_sorting_handles_permutations_and_duplicates(tmp_path: Path):
     lesson = get_lesson("beginner.algorithm.sorting.lesson-01")
     assert lesson is not None
-    section = next(
-        section
-        for section in lesson["sections"]
-        if section["heading"].startswith("七、三数排序")
-    )
+    section = next(section for section in lesson["sections"] if section["heading"].startswith("七、三数排序"))
     compiler = shutil.which("g++")
     if compiler is None:
         import pytest
@@ -1890,6 +1886,7 @@ def test_p5715_three_number_sorting_handles_permutations_and_duplicates(tmp_path
         )
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip() == expected
+
 
 def test_bitwise_lesson_covers_bitwise_operators_and_safe_shifts():
     lesson = get_lesson("beginner.cpp.bitwise.lesson-01")
@@ -2047,11 +2044,7 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert "三个整数" in sorting["luogu_problems"][0]["recommendation_reason"]
     assert sorting["luogu_problems"][1]["practice_level"] == "迁移挑战"
     assert sorting["luogu_problems"][1]["difficulty"] == "普及−"
-    assert any(
-        section["heading"].startswith("七、三数排序")
-        and "std::swap" in section["code"]
-        for section in sorting["sections"]
-    )
+    assert any(section["heading"].startswith("七、三数排序") and "std::swap" in section["code"] for section in sorting["sections"])
     assert [item["problem_id"] for item in greedy["luogu_problems"]] == ["P1803"]
     assert greedy["luogu_problems"][0]["practice_level"] == "迁移挑战"
     assert greedy["luogu_problems"][0]["difficulty"] == "普及−"
