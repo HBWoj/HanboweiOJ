@@ -75,8 +75,8 @@ VERIFIED_LUOGU_PROBLEMS = {
         }
     ],
     "beginner.cpp.branches.lesson-01": [
+    "beginner.cpp.branches.lesson-01": [
         {
-                    {
             "problem_id": "P5711",
             "title": "〖深基3.例3〗闰年判断",
             "url": "https://www.luogu.com.cn/problem/P5711",
@@ -97,7 +97,9 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_source": "洛谷官方题目页核验题号、标题、闰年定义、输入输出要求及 1582≤n≤2020 数据范围；官方题目页标注难度为入门",
             "verified_at": "2026-12-19",
         },
-"problem_id": "P5716",
+
+        {
+            "problem_id": "P5716",
             "title": "〖深基3.例9〗月份天数",
             "url": "https://www.luogu.com.cn/problem/P5716",
             "practice_level": "综合应用",
