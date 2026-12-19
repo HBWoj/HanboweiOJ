@@ -100,7 +100,7 @@ STRING_LESSONS = [
                     "这里反转的是字符序列，不是对浮点数做数学运算。若先读成 double 再进行数值计算，可能引入浮点表示误差，还需要额外处理小数点位置；按题意保证的固定格式直接反转字符串更简单可靠。",
                     "std::reverse 的时间复杂度为 O(n)，只交换区间内的元素；本题字符串长度固定为 5，因此处理开销为常数级。"
                 ],
-                "code": "#include <algorithm>\\n#include <iostream>\\n#include <string>\\n\\nint main() {\\n    std::string number;\\n    std::cin >> number;\\n\\n    std::reverse(number.begin(), number.end());\\n    std::cout << number << '\\\\n';\\n    return 0;\\n}",
+                "code": "#include <algorithm>\n#include <iostream>\n#include <string>\n\nint main() {\n    std::string number;\n    std::cin >> number;\n\n    std::reverse(number.begin(), number.end());\n    std::cout << number << '\\\n';\n    return 0;\n}",
                 "input": "123.4",
                 "output": "4.321",
             },
