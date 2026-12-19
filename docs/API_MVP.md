@@ -64,6 +64,8 @@ The profile aggregates accepted and student-visible failed verdicts by the immut
 
 Submission creation returns HTTP 202 with a queued status. The API stores code and an outbox record in one database transaction. It does not compile or execute the code. Until an isolated Runner and worker deployment exist, jobs remain queued.
 
+The list endpoint returns metadata only and deliberately does not select or serialize source-code snapshots. Students see only their own submissions; teachers see submissions attached to assignments in classrooms they own or contests they created; administrators may see all submissions. The detail endpoint additionally returns the source snapshot and safe per-test result metadata, and applies the same owner/teaching-context authorization (or administrator access). Unauthorized and nonexistent submission IDs both return 404.
+
 Per-test detail may include test index, verdict, score, time/memory use and approved public diagnostics. It never includes hidden test inputs, expected outputs or private test-package storage references.
 
 ## Security notes
