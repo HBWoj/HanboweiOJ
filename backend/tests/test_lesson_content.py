@@ -1820,19 +1820,74 @@ def test_sorting_lesson_covers_bubble_selection_insertion_and_counting():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.algorithm.sorting"
-    assert len(lesson["objectives"]) == 7
+    assert len(lesson["objectives"]) == 8
     assert lesson["core_idea"]
-    assert len(lesson["classroom_exercises"]) == 2
+    assert len(lesson["classroom_exercises"]) == 3
     assert lesson["next_lesson"].startswith("贪心算法")
-    assert len(lesson["sections"]) == 6
-    assert len(lesson["common_mistakes"]) == 7
-    assert len(lesson["exercises"]) == 3
-    assert len(lesson["mastery_check"]) == 7
+    assert len(lesson["sections"]) == 7
+    assert len(lesson["common_mistakes"]) == 9
+    assert len(lesson["exercises"]) == 4
+    assert len(lesson["mastery_check"]) == 8
     assert "std::swap" in lesson["sections"][1]["code"]
     assert "minIndex" in lesson["sections"][2]["code"]
     assert "int key = a[i]" in lesson["sections"][3]["code"]
     assert "count[a[i]]" in lesson["sections"][4]["code"]
+    assert "std::swap(a, b)" in lesson["sections"][6]["code"]
     assert lesson["source"]["printed_pages"] == [15]
+
+
+def test_p5715_three_number_sorting_handles_permutations_and_duplicates(tmp_path: Path):
+    lesson = get_lesson("beginner.algorithm.sorting.lesson-01")
+    assert lesson is not None
+    section = next(
+        section for section in lesson["sections"] if section["heading"].startswith("七、三数排序")
+    )
+    compiler = shutil.which("g++")
+    if compiler is None:
+        import pytest
+
+        pytest.skip("g++ is not installed in this environment")
+
+    source_path = tmp_path / "p5715_three_sort.cpp"
+    binary_path = tmp_path / "p5715_three_sort"
+    source_path.write_text(section["code"], encoding="utf-8")
+    compiled = subprocess.run(
+        [
+            compiler,
+            "-std=c++17",
+            "-Wall",
+            "-Wextra",
+            "-pedantic",
+            str(source_path),
+            "-o",
+            str(binary_path),
+        ],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert compiled.returncode == 0, compiled.stderr
+
+    cases = [
+        ("3 1 2", "1 2 3"),
+        ("1 2 3", "1 2 3"),
+        ("3 2 1", "1 2 3"),
+        ("5 5 1", "1 5 5"),
+        ("0 100 50", "0 50 100"),
+        ("100 0 0", "0 0 100"),
+    ]
+    for sample_input, expected in cases:
+        result = subprocess.run(
+            [str(binary_path)],
+            input=sample_input,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=3,
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == expected
 
 
 def test_bitwise_lesson_covers_bitwise_operators_and_safe_shifts():
@@ -1985,9 +2040,16 @@ def test_verified_luogu_practice_mappings_are_attached_to_matching_lessons():
     assert [item["problem_id"] for item in binary_search["luogu_problems"]] == ["P2249"]
     assert binary_search["luogu_problems"][0]["practice_level"] == "迁移挑战"
     assert binary_search["luogu_problems"][0]["difficulty"] == "普及−"
-    assert [item["problem_id"] for item in sorting["luogu_problems"]] == ["P1059"]
-    assert sorting["luogu_problems"][0]["practice_level"] == "迁移挑战"
-    assert sorting["luogu_problems"][0]["difficulty"] == "普及−"
+    assert [item["problem_id"] for item in sorting["luogu_problems"]] == ["P5715", "P1059"]
+    assert sorting["luogu_problems"][0]["practice_level"] == "基础巩固"
+    assert sorting["luogu_problems"][0]["difficulty"] == "入门"
+    assert "三个整数" in sorting["luogu_problems"][0]["recommendation_reason"]
+    assert sorting["luogu_problems"][1]["practice_level"] == "迁移挑战"
+    assert sorting["luogu_problems"][1]["difficulty"] == "普及−"
+    assert any(
+        section["heading"].startswith("七、三数排序") and "std::swap" in section["code"]
+        for section in sorting["sections"]
+    )
     assert [item["problem_id"] for item in greedy["luogu_problems"]] == ["P1803"]
     assert greedy["luogu_problems"][0]["practice_level"] == "迁移挑战"
     assert greedy["luogu_problems"][0]["difficulty"] == "普及−"

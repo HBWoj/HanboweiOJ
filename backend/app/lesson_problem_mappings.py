@@ -303,6 +303,27 @@ VERIFIED_LUOGU_PROBLEMS = {
     ],
     "beginner.algorithm.sorting.lesson-01": [
         {
+            "problem_id": "P5715",
+            "title": "〖深基3.例8〗三位数排序",
+            "url": "https://www.luogu.com.cn/problem/P5715",
+            "practice_level": "基础巩固",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目列表标注为入门",
+            "recommendation_reason": (
+                "题目只给出三个整数，要求升序输出；直接练习比较、交换和固定步骤的排序正确性。"
+            ),
+            "learning_goals": [
+                "读入三个整数，并按从小到大输出。",
+                "依次比较并必要时交换 (a,b)、(a,c)、(b,c)。",
+                "理解三次比较后满足 a<=b<=c 的原因。",
+                "处理三个数任意排列、存在相等值以及 0 和 100 的边界。",
+                "区分固定三个元素的比较交换过程与任意长度数组的通用排序算法。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、三个整数升序输出要求及 0≤a,b,c≤100 数据范围；洛谷官方题目列表标注难度为入门",
+            "verified_at": "2026-12-19",
+        },
+        {
             "problem_id": "P1059",
             "title": "[NOIP 2006 普及组] 明明的随机数",
             "url": "https://www.luogu.com.cn/problem/P1059",
@@ -324,7 +345,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "verification_status": "verified",
             "verification_source": "洛谷官方题目页核验题号、标题、去重与升序要求、1≤x≤1000、N≤100、输入输出格式；官方题目页难度标注为普及−",
             "verified_at": "2026-12-18",
-        }
+        },
     ],
     "beginner.algorithm.greedy.lesson-01": [
         {
