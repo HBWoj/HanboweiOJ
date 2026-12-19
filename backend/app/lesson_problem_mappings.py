@@ -76,6 +76,28 @@ VERIFIED_LUOGU_PROBLEMS = {
     ],
     "beginner.cpp.branches.lesson-01": [
         {
+            "problem_id": "P5713",
+            "title": "〖深基3.例5〗洛谷团队系统",
+            "url": "https://www.luogu.com.cn/problem/P5713",
+            "practice_level": "基础巩固",
+            "difficulty": "入门",
+            "difficulty_basis": "洛谷官方题目页标注为入门",
+            "recommendation_reason": (
+                "题目比较本地配置 5*n 分钟与团队系统 3*n+11 分钟的总耗时；"
+                "适合练习固定成本、变动成本建模以及 if/else 的严格大小比较。"
+            ),
+            "learning_goals": [
+                "把本地配置总耗时表示为 5*n，把团队系统总耗时表示为 3*n+11。",
+                "区分一次性固定成本 11 分钟与每道题的变动成本。",
+                "只有本地总耗时严格更短时才输出 Local，否则输出 Luogu。",
+                "测试 n=2、n=5、n=6 和 n=100，确认选择边界。",
+                "严格输出 Local 或 Luogu，不添加解释文字。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验题号、标题、每题本地 5 分钟、团队系统每题 3 分钟且一次性增加 11 分钟、严格更短时输出 Local 的要求及 1≤n≤100 数据范围；官方题目页标注难度为入门",
+            "verified_at": "2026-12-19",
+        },
+        {
             "problem_id": "P5712",
             "title": "〖深基3.例4〗Apples",
             "url": "https://www.luogu.com.cn/problem/P5712",
