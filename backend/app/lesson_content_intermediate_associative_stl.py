@@ -199,7 +199,7 @@ INTERMEDIATE_ASSOCIATIVE_STL_LESSONS = [
             "find 返回迭代器，必须先与 end() 比较再解引用。",
             "map 的 operator[] 在键不存在时会插入一个值初始化的元素。",
             "multimap 使用 equal_range 取得某个键对应的全部元素。",
-            "有序关联式容器的基本查找、插入和删除通常为 O(log n)，遍历全部元素为 O(n)。",
+            "find、单元素插入和按迭代器删除通常为 O(log n)；多容器的 count(key) 与 erase(key) 还受匹配数量影响，复杂度为 O(log n + k)。遍历全部元素为 O(n)。",
         ],
         "mastery_check": [
             "我能说出 set、multiset、map、multimap 的键重复规则。",
@@ -208,7 +208,7 @@ INTERMEDIATE_ASSOCIATIVE_STL_LESSONS = [
             "我能解释 find 返回 end() 时为什么不能解引用。",
             "我能解释 map 的 operator[] 在键不存在时会发生什么。",
             "我能使用 equal_range 遍历 multimap 的同键元素。",
-            "我能说明有序关联式容器基本操作的典型 O(log n) 复杂度。",
+            "我能说明有序关联式容器基本操作的复杂度，并区分多容器 count/erase(key) 的 O(log n + k)。",
             "我能用 map 统计频次并按键排序输出。",
         ],
         "luogu_problems": [],
