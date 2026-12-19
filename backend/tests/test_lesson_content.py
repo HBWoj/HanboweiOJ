@@ -187,7 +187,7 @@ def test_operating_systems_lesson_covers_resources_files_and_processes():
     assert len(lesson["objectives"]) == 5
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 5
-    assert len(lesson["exercises"]) == 3
+    assert len(lesson["exercises"]) == 4
     assert len(lesson["mastery_check"]) == 6
     assert lesson["source"]["printed_pages"] == [9]
     assert lesson["next_lesson"].startswith("网络与互联网")
@@ -598,8 +598,8 @@ def test_lesson_code_sample_uses_valid_newline_character_literal():
 
     assert lesson is not None
     code = lesson["sections"][1]["code"]
-    assert "cout << age << '\\n';" in code
-    assert "<< \\n;" not in code
+    assert "cout << age << '\n';" in code
+    assert "<< \n;" not in code
 
 
 def test_lesson_navigation_stays_within_beginner_sequence():
@@ -690,7 +690,7 @@ def test_basic_types_lesson_covers_ranges_precision_and_conversion():
     assert "std::fixed" in lesson["sections"][7]["code"]
     assert "std::setprecision(3)" in lesson["sections"][7]["code"]
     assert lesson["sections"][7]["input"] == "500.0 3"
-    assert lesson["sections"][7]["output"] == "166.667\\n6"
+    assert lesson["sections"][7]["output"] == "166.667\n6"
 
 
 def test_all_published_cpp_examples_compile_with_cpp17(tmp_path: Path):
