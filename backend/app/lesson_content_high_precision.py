@@ -54,14 +54,7 @@ HIGH_PRECISION_LESSONS = [
                     "两个数字位数不同时，较短数字缺少的高位按 0 处理。循环结束后，如果仍有进位，还要把它追加到结果中。",
                     "下面程序把结果按低位到高位暂存，最后反转得到正常书写顺序。时间复杂度为 O(max(n,m))，其中 n、m 是两个输入串的长度。",
                 ],
-                "code": "#include <algorithm>\n#include <iostream>\n#include <string>\n\nint main() {\n    std::string a, b;\n    std::cin >> a >> b;\n\n    std::string result;\n    int i = static_cast<int>(a.size()) - 1;\n    int j = static_cast<int>(b.size()) - 1;\n    int carry = 0;\n\n    while (i >= 0 || j >= 0 || carry > 0) {\n        int sum = carry;\n        if (i >= 0) sum += a[i--] - '0';\n        if (j >= 0) sum += b[j--] - '0';\n        result.push_back(static_cast<char>('0' + sum % 10));\n        carry = sum / 10;\n    }\n\n    if (result.empty()) result = \"0\";\n    std::reverse(result.begin(), result.end());
-    std::size_t first = result.find_first_not_of('0');
-    if (first == std::string::npos) {
-        result = "0";
-    } else {
-        result.erase(0, first);
-    }
-    std::cout << result << '\\n';\n    return 0;\n}",
+                "code": "#include <algorithm>\n#include <iostream>\n#include <string>\n\nint main() {\n    std::string a, b;\n    std::cin >> a >> b;\n\n    std::string result;\n    int i = static_cast<int>(a.size()) - 1;\n    int j = static_cast<int>(b.size()) - 1;\n    int carry = 0;\n\n    while (i >= 0 || j >= 0 || carry > 0) {\n        int sum = carry;\n        if (i >= 0) sum += a[i--] - '0';\n        if (j >= 0) sum += b[j--] - '0';\n        result.push_back(static_cast<char>('0' + sum % 10));\n        carry = sum / 10;\n    }\n\n    if (result.empty()) result = \"0\";\n    std::reverse(result.begin(), result.end());\n    std::size_t first = result.find_first_not_of('0');\n    if (first == std::string::npos) {\n        result = \"0\";\n    } else {\n        result.erase(0, first);\n    }\n    std::cout << result << '\\n';\n    return 0;\n}",
                 "input": "000999999999999 0001",
                 "output": "1000000000000",
             },
