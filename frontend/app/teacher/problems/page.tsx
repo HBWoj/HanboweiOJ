@@ -20,22 +20,8 @@ type ProblemSummary = {
   title: string;
   status: string;
   latest_version: number | null;
-  latest_version_status: string | null;
-  test_package_status: string | null;
-  test_package_review_status: string | null;
-  knowledge_point_ids: string[];
 };
 type CatalogResponse = { items: KnowledgePoint[] };
-
-const versionStatusLabels: Record<string, string> = {
-  draft: "草稿", review: "审核中", published: "已发布", archived: "已归档",
-};
-const packageStatusLabels: Record<string, string> = {
-  verified: "测试包已校验", rejected: "测试包校验未通过",
-};
-const reviewStatusLabels: Record<string, string> = {
-  pending: "待独立审核", approved: "独立审核通过", rejected: "独立审核未通过",
-};
 
 const stageLabels = {
   beginner: "入门级",
@@ -109,7 +95,6 @@ export default function TeacherProblemsPage() {
   }, [router]);
 
   const visiblePoints = points.filter((point) => point.id.startsWith(`${stage}.`));
-  const pointsById = new Map(points.map((point) => [point.id, point.title]));
 
   function togglePoint(pointId: string) {
     setSelectedPoints((current) =>
@@ -260,20 +245,7 @@ export default function TeacherProblemsPage() {
               <article className="dashboardCard" key={problem.id}>
                 <p className="eyebrow">PROBLEM · {problem.slug}</p>
                 <h3>{problem.title}</h3>
-                <p className="cardDescription">题目状态：{versionStatusLabels[problem.status] ?? problem.status} · 版本：{problem.latest_version ?? "暂无"}</p>
-                <p className="fieldHint">
-                  当前版本审核状态：{problem.latest_version_status ? versionStatusLabels[problem.latest_version_status] ?? problem.latest_version_status : "暂无版本"}
-                  {" · "}
-                  {problem.test_package_status ? packageStatusLabels[problem.test_package_status] ?? problem.test_package_status : "尚未上传有效测试包"}
-                  {" · "}
-                  {problem.test_package_review_status ? reviewStatusLabels[problem.test_package_review_status] ?? problem.test_package_review_status : "尚未完成独立审核"}
-                </p>
-                <p className="fieldHint">
-                  当前版本知识点：
-                  {problem.knowledge_point_ids.length
-                    ? problem.knowledge_point_ids.map((id) => pointsById.get(id) ?? id).join("、")
-                    : "尚未标注；请编辑草稿并补充准确映射。"}
-                </p>
+                <p className="cardDescription">状态：{problem.status === "draft" ? "草稿" : problem.status} · 版本：{problem.latest_version ?? "暂无"}</p>
                 <Link className="quietButton" href={`/problems/${encodeURIComponent(problem.slug)}`}>查看题目</Link>
               </article>
             )) : <p className="emptyState">还没有题目。可以先创建第一道原创题目草稿。</p>}
