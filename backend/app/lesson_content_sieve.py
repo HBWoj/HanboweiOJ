@@ -10,7 +10,7 @@ SIEVE_LESSONS = [
         "duration_minutes": 60,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [17],
             "knowledge": "数学基础：使用埃拉托斯特尼筛法求一定范围内的质数。",
         },
         "status": "published",
@@ -164,7 +164,7 @@ SIEVE_LESSONS = [
         "duration_minutes": 60,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [17],
             "knowledge": "数学基础：理解线性筛的基本思想。",
         },
         "status": "published",

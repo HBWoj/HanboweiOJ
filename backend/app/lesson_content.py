@@ -36,6 +36,7 @@ from app.lesson_content_gpp import GPP_LESSONS
 from app.lesson_content_graphs import GRAPH_LESSONS
 from app.lesson_content_greedy import GREEDY_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
+from app.lesson_content_high_precision import HIGH_PRECISION_LESSONS
 from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
@@ -51,6 +52,7 @@ from app.lesson_content_intermediate_priority_queue_heap import (
 from app.lesson_content_intermediate_segment_tree import INTERMEDIATE_SEGMENT_TREE_LESSONS
 from app.lesson_content_intermediate_sparse_table import INTERMEDIATE_SPARSE_TABLE_LESSONS
 from app.lesson_content_intermediate_stl_iterators import INTERMEDIATE_STL_ITERATOR_LESSONS
+from app.lesson_content_interval_dp import INTERVAL_DP_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
 from app.lesson_content_linked_list import LINKED_LIST_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
@@ -311,6 +313,7 @@ LESSONS.extend(FLOOD_FILL_LESSONS)
 LESSONS.extend(DP_INTRO_LESSONS)
 LESSONS.extend(DP_ONE_DIMENSIONAL_LESSONS)
 LESSONS.extend(KNAPSACK_LESSONS)
+LESSONS.extend(INTERVAL_DP_LESSONS)
 LESSONS.extend(COMPLEXITY_LESSONS)
 LESSONS.extend(BRUTE_FORCE_LESSONS)
 LESSONS.extend(SIMULATION_LESSONS)
@@ -322,6 +325,7 @@ LESSONS.extend(DOUBLING_LESSONS)
 LESSONS.extend(PREFIX_SUM_LESSONS)
 LESSONS.extend(DIFFERENCE_LESSONS)
 LESSONS.extend(NUMERIC_LESSONS)
+LESSONS.extend(HIGH_PRECISION_LESSONS)
 LESSONS.extend(NUMBER_SYSTEM_LESSONS)
 LESSONS.extend(ALGEBRA_GEOMETRY_LESSONS)
 LESSONS.extend(NUMBER_THEORY_LESSONS)

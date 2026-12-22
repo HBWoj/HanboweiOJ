@@ -17,6 +17,14 @@ type LessonSection = {
   expected_files?: Record<string, string>;
 };
 
+type LessonProblem = {
+  id: string;
+  slug: string;
+  title: string;
+  difficulty: string | null;
+  tags: string[];
+};
+
 type LuoguProblem = {
   problem_id: string;
   title: string;
@@ -53,13 +61,21 @@ type Lesson = {
 
 export default function LessonDetailPage() {
   const params = useParams<{ lessonId: string }>();
-  const router = useRouter();
   const lessonId = decodeURIComponent(params.lessonId);
+  return <LessonDetailContent key={lessonId} lessonId={lessonId} />;
+}
+
+function LessonDetailContent({ lessonId }: { lessonId: string }) {
+  const router = useRouter();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [completedAt, setCompletedAt] = useState<string | null>(null);
+  const [matchedProblems, setMatchedProblems] = useState<LessonProblem[]>([]);
+  const [practiceBusy, setPracticeBusy] = useState(true);
   const [progressBusy, setProgressBusy] = useState(false);
+  const [progressError, setProgressError] = useState("");
+  const [practiceError, setPracticeError] = useState("");
   const stageLabel =
     lesson?.stage === "beginner"
       ? "入门级"
@@ -71,14 +87,9 @@ export default function LessonDetailPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`),
-      apiRequest<{ lesson_id: string; completed_at: string }[]>("/api/v1/lessons/me/progress"),
-    ])
-      .then(([data, progress]) => {
-        if (!active) return;
-        setLesson(data);
-        setCompletedAt(progress.find((item) => item.lesson_id === lessonId)?.completed_at ?? null);
+    apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`)
+      .then((data) => {
+        if (active) setLesson(data);
       })
       .catch((caught: unknown) => {
         if (!active) return;
@@ -90,6 +101,41 @@ export default function LessonDetailPage() {
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+
+    apiRequest<{ lesson_id: string; completed_at: string }[]>("/api/v1/lessons/me/progress")
+      .then((progress) => {
+        if (active) {
+          setCompletedAt(progress.find((item) => item.lesson_id === lessonId)?.completed_at ?? null);
+          setProgressError("");
+        }
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        if (caught instanceof Error && caught.message.includes("登录状态")) {
+          router.replace("/login");
+        } else {
+          setProgressError("学习记录暂时无法读取；课程内容仍可正常学习。");
+        }
+      });
+
+    apiRequest<LessonProblem[]>("/api/v1/lessons/" + encodeURIComponent(lessonId) + "/problems")
+      .then((problems) => {
+        if (active) {
+          setMatchedProblems(problems);
+          setPracticeError("");
+        }
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        if (caught instanceof Error && caught.message.includes("登录状态")) {
+          router.replace("/login");
+        } else {
+          setPracticeError("配套题库暂时无法加载，请稍后重试；这不会影响本课内容。");
+        }
+      })
+      .finally(() => {
+        if (active) setPracticeBusy(false);
       });
     return () => {
       active = false;
@@ -141,6 +187,7 @@ export default function LessonDetailPage() {
           <section className="lessonPanel">
             <h2>本课学习记录</h2>
             <p>{completedAt ? "已记录本课完成。可以随时重新打开课程复习。" : "学完课程并完成自检后，可以在这里标记完成。"}</p>
+            {progressError ? <p className="formError" role="alert">{progressError}</p> : null}
             <button
               className="secondaryButton"
               type="button"
@@ -204,6 +251,27 @@ export default function LessonDetailPage() {
                 <h3>{item.mistake}</h3><p>{item.why}</p><p><strong>改正：</strong>{item.fix}</p>
               </div>
             ))}
+          </section>
+          <section className="lessonPanel">
+            <h2>配套题库练习</h2>
+            <p>以下题目仅来自教师审核并正式发布、且明确关联本课知识点的题库。没有匹配题目时，不会用未经核验的外部题号代替。</p>
+            {practiceBusy ? (
+              <p className="lessonNote">正在加载本课配套题目…</p>
+            ) : practiceError ? (
+              <p className="formError" role="alert">{practiceError}</p>
+            ) : matchedProblems.length ? (
+              <ul>
+                {matchedProblems.map((problem) => (
+                  <li key={problem.id}>
+                    <Link href={"/problems/" + encodeURIComponent(problem.slug)}>{problem.title}</Link>
+                    {problem.difficulty ? " · 难度：" + problem.difficulty : ""}
+                    {problem.tags.length ? " · " + problem.tags.join("、") : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="lessonNote">当前尚无已发布且完成知识点映射的配套题目。教师发布并标注本课知识点后，题目会自动出现在这里。</p>
+            )}
           </section>
           <section className="lessonPanel">
             <h2>课后练习</h2>
