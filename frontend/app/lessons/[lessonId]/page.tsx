@@ -55,7 +55,7 @@ export default function LessonDetailPage() {
   const [loading, setLoading] = useState(true);
   const [completedAt, setCompletedAt] = useState<string | null>(null);
   const [matchedProblems, setMatchedProblems] = useState<LessonProblem[]>([]);
-  const [progressBusy, setProgressBusy] = useState(false);
+  const [progressBusy, setProgressBusy] = useState(false);\n  const [progressError, setProgressError] = useState("");\n  const [practiceError, setPracticeError] = useState("");
   const stageLabel =
     lesson?.stage === "beginner"
       ? "入门级"
@@ -67,16 +67,9 @@ export default function LessonDetailPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`),
-      apiRequest<{ lesson_id: string; completed_at: string }[]>("/api/v1/lessons/me/progress"),
-      apiRequest<LessonProblem[]>("/api/v1/lessons/" + encodeURIComponent(lessonId) + "/problems"),
-    ])
-      .then(([data, progress, problems]) => {
-        if (!active) return;
-        setLesson(data);
-        setCompletedAt(progress.find((item) => item.lesson_id === lessonId)?.completed_at ?? null);
-        setMatchedProblems(problems);
+    apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`)
+      .then((data) => {
+        if (active) setLesson(data);
       })
       .catch((caught: unknown) => {
         if (!active) return;
@@ -88,6 +81,38 @@ export default function LessonDetailPage() {
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+
+    apiRequest<{ lesson_id: string; completed_at: string }[]>("/api/v1/lessons/me/progress")
+      .then((progress) => {
+        if (active) {
+          setCompletedAt(progress.find((item) => item.lesson_id === lessonId)?.completed_at ?? null);
+          setProgressError("");
+        }
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        if (caught instanceof Error && caught.message.includes("登录状态")) {
+          router.replace("/login");
+        } else {
+          setProgressError("学习记录暂时无法读取；课程内容仍可正常学习。");
+        }
+      });
+
+    apiRequest<LessonProblem[]>("/api/v1/lessons/" + encodeURIComponent(lessonId) + "/problems")
+      .then((problems) => {
+        if (active) {
+          setMatchedProblems(problems);
+          setPracticeError("");
+        }
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        if (caught instanceof Error && caught.message.includes("登录状态")) {
+          router.replace("/login");
+        } else {
+          setPracticeError("配套题库暂时无法加载，请稍后重试；这不会影响本课内容。");
+        }
       });
     return () => {
       active = false;
@@ -206,7 +231,7 @@ export default function LessonDetailPage() {
           <section className="lessonPanel">
             <h2>配套题库练习</h2>
             <p>以下题目仅来自教师审核并正式发布、且明确关联本课知识点的题库。没有匹配题目时，不会用未经核验的外部题号代替。</p>
-            {matchedProblems.length ? (
+            {practiceError ? null : matchedProblems.length ? (
               <ul>
                 {matchedProblems.map((problem) => (
                   <li key={problem.id}>
