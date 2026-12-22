@@ -10,7 +10,7 @@ FLOOR_MOD_LESSONS = [
         "duration_minutes": 55,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [17],
             "knowledge": "数学基础：理解向下取整、余数和周期性。",
         },
         "status": "published",
