@@ -10,7 +10,7 @@ NUMBER_SYSTEM_LESSONS = [
         "duration_minutes": 55,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [17],
             "knowledge": "数学基础：理解二、八、十、十六进制及其转换。",
         },
         "status": "published",

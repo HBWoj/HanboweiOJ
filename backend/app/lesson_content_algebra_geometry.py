@@ -10,7 +10,7 @@ ALGEBRA_GEOMETRY_LESSONS = [
         "duration_minutes": 55,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [17],
             "knowledge": "数学基础：使用基础代数和几何知识分析问题。",
         },
         "status": "published",

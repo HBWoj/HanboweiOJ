@@ -10,7 +10,7 @@ NUMBER_THEORY_LESSONS = [
         "duration_minutes": 55,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [17],
             "knowledge": "数学基础：认识因数、倍数、质数、合数和质因数分解。",
         },
         "status": "published",

@@ -550,3 +550,88 @@ def test_mistake_archive_mutations_reject_failed_csrf(monkeypatch):
         assert record.review_status == "needs_review"
     finally:
         cleanup(engine, db)
+
+
+def test_mistake_archive_due_only_returns_ordered_due_items_for_current_student():
+    engine, db, student, client = setup_client()
+    try:
+        other_student = db.query(User).filter_by(username="otherlearning").one()
+        version_id = db.query(ProblemVersion).one().id
+        now = datetime.now(UTC)
+        own_submissions = [
+            Submission(
+                user_id=student.id,
+                problem_version_id=version_id,
+                language="cpp17",
+                source_code="int main() { return 0; }",
+                status="wrong_answer",
+                score=0,
+            )
+            for _ in range(5)
+        ]
+        foreign_submission = Submission(
+            user_id=other_student.id,
+            problem_version_id=version_id,
+            language="cpp17",
+            source_code="int main() { return 0; }",
+            status="wrong_answer",
+            score=0,
+        )
+        db.add_all([*own_submissions, foreign_submission])
+        db.flush()
+        due_earlier = MistakeRecord(
+            user_id=student.id,
+            submission_id=own_submissions[0].id,
+            review_status="needs_review",
+            next_review_at=now - timedelta(days=3),
+        )
+        due_later = MistakeRecord(
+            user_id=student.id,
+            submission_id=own_submissions[1].id,
+            review_status="reviewing",
+            next_review_at=now - timedelta(hours=1),
+        )
+        future = MistakeRecord(
+            user_id=student.id,
+            submission_id=own_submissions[2].id,
+            review_status="needs_review",
+            next_review_at=now + timedelta(days=1),
+        )
+        unscheduled = MistakeRecord(
+            user_id=student.id,
+            submission_id=own_submissions[3].id,
+            review_status="needs_review",
+            next_review_at=None,
+        )
+        mastered = MistakeRecord(
+            user_id=student.id,
+            submission_id=own_submissions[4].id,
+            review_status="mastered",
+            next_review_at=now - timedelta(days=4),
+        )
+        foreign_due = MistakeRecord(
+            user_id=other_student.id,
+            submission_id=foreign_submission.id,
+            review_status="needs_review",
+            next_review_at=now - timedelta(days=5),
+        )
+        db.add_all([due_earlier, due_later, future, unscheduled, mastered, foreign_due])
+        db.commit()
+
+        response = client.get("/api/v1/learning/mistakes?due_only=true")
+        assert response.status_code == 200
+        payload = response.json()
+        assert [item["id"] for item in payload] == [str(due_earlier.id), str(due_later.id)]
+        assert all(item["review_status"] in {"needs_review", "reviewing"} for item in payload)
+
+        combined_filter = client.get(
+            "/api/v1/learning/mistakes?due_only=true&review_status=reviewing"
+        )
+        assert combined_filter.status_code == 200
+        assert [item["id"] for item in combined_filter.json()] == [str(due_later.id)]
+
+        paged = client.get("/api/v1/learning/mistakes?due_only=true&limit=1&offset=1")
+        assert paged.status_code == 200
+        assert [item["id"] for item in paged.json()] == [str(due_later.id)]
+    finally:
+        cleanup(engine, db)

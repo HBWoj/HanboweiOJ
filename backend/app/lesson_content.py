@@ -36,6 +36,7 @@ from app.lesson_content_gpp import GPP_LESSONS
 from app.lesson_content_graphs import GRAPH_LESSONS
 from app.lesson_content_greedy import GREEDY_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
+from app.lesson_content_high_precision import HIGH_PRECISION_LESSONS
 from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
@@ -311,6 +312,7 @@ LESSONS.extend(FLOOD_FILL_LESSONS)
 LESSONS.extend(DP_INTRO_LESSONS)
 LESSONS.extend(DP_ONE_DIMENSIONAL_LESSONS)
 LESSONS.extend(KNAPSACK_LESSONS)
+LESSONS.extend(INTERVAL_DP_LESSONS)
 LESSONS.extend(COMPLEXITY_LESSONS)
 LESSONS.extend(BRUTE_FORCE_LESSONS)
 LESSONS.extend(SIMULATION_LESSONS)
@@ -322,6 +324,7 @@ LESSONS.extend(DOUBLING_LESSONS)
 LESSONS.extend(PREFIX_SUM_LESSONS)
 LESSONS.extend(DIFFERENCE_LESSONS)
 LESSONS.extend(NUMERIC_LESSONS)
+LESSONS.extend(HIGH_PRECISION_LESSONS)
 LESSONS.extend(NUMBER_SYSTEM_LESSONS)
 LESSONS.extend(ALGEBRA_GEOMETRY_LESSONS)
 LESSONS.extend(NUMBER_THEORY_LESSONS)

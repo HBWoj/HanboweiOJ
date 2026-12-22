@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
-from app.domain_models import Problem, ProblemVersion
+from app.domain_models import Problem, ProblemVersion, TestPackage
 from app.main import app
 from app.models import User
 
@@ -567,6 +567,7 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
                     input_format="输入",
                     output_format="输出",
                     constraints_text="范围",
+                    knowledge_point_ids=["beginner.cpp.constants_variables"],
                     status="draft",
                 ),
                 ProblemVersion(
@@ -576,6 +577,7 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
                     input_format="输入",
                     output_format="输出",
                     constraints_text="范围",
+                    knowledge_point_ids=["beginner.cpp.input_output"],
                     status="published",
                 ),
                 ProblemVersion(
@@ -588,6 +590,23 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
                     status="draft",
                 ),
             ]
+        )
+        db.flush()
+        latest_own_version = db.scalar(
+            select(ProblemVersion).where(
+                ProblemVersion.problem_id == own.id,
+                ProblemVersion.version == 2,
+            )
+        )
+        db.add(
+            TestPackage(
+                problem_version_id=latest_own_version.id,
+                storage_key="sha256/cc/" + "c" * 64 + ".zip",
+                sha256="c" * 64,
+                manifest={"schema_version": 1, "test_count": 2, "total_score": 100},
+                status="verified",
+                review_status="approved",
+            )
         )
         db.commit()
 
@@ -605,6 +624,17 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
         assert response.status_code == 200
         versions = {item["slug"]: item["latest_version"] for item in response.json()}
         assert versions == {"other-published": 1, "owned-draft": 2}
+        mappings = {item["slug"]: item["knowledge_point_ids"] for item in response.json()}
+        assert mappings == {
+            "other-published": ["beginner.cpp.input_output"],
+            "owned-draft": ["beginner.cpp.constants_variables"],
+        }
+        workflow = {item["slug"]: item for item in response.json()}
+        assert workflow["owned-draft"]["latest_version_status"] == "draft"
+        assert workflow["owned-draft"]["test_package_status"] == "verified"
+        assert workflow["owned-draft"]["test_package_review_status"] == "approved"
+        assert workflow["other-published"]["test_package_status"] is None
+        assert workflow["other-published"]["test_package_review_status"] is None
         assert len(version_queries) == 1
     finally:
         cleanup(engine, db)
@@ -666,5 +696,33 @@ def test_problem_memory_limit_is_bounded_by_api_and_database(monkeypatch):
         else:
             db.rollback()
             raise AssertionError("Database must reject memory limits above 4096 MiB")
+    finally:
+        cleanup(engine, db)
+
+
+def test_problem_revision_rejects_duplicate_knowledge_point_ids(monkeypatch):
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "duplicateknowledgepointrevision")
+    try:
+        created = client.post("/api/v1/problems", json=payload("duplicate-knowledge-revision"))
+        assert created.status_code == 201
+
+        response = client.post(
+            "/api/v1/problems/duplicate-knowledge-revision/versions",
+            json={
+                "statement_md": "重复知识点映射的新版本",
+                "input_format": "输入",
+                "output_format": "输出",
+                "constraints_text": "范围",
+                "samples": [{"input": "1", "output": "1"}],
+                "knowledge_point_ids": [
+                    "beginner.cpp.constants_variables",
+                    "beginner.cpp.constants_variables",
+                ],
+            },
+        )
+
+        assert response.status_code == 422
+        assert db.query(ProblemVersion).count() == 1
     finally:
         cleanup(engine, db)

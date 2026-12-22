@@ -13,156 +13,85 @@ from app.main import app
 
 def test_published_lesson_is_listed_by_stage():
     lessons = list_lessons("beginner")
-
-    assert len(lessons) == 74
-    assert lessons[0]["id"] == "beginner.computer.architecture.lesson-01"
-    assert lessons[0]["knowledge_point_id"] == "beginner.computer.architecture"
-    assert lessons[1]["id"] == "beginner.computer.operating_systems.lesson-01"
-    assert lessons[1]["knowledge_point_id"] == "beginner.computer.operating_systems"
-    assert lessons[2]["id"] == "beginner.computer.networks.lesson-01"
-    assert lessons[2]["knowledge_point_id"] == "beginner.computer.networks"
-    assert lessons[3]["id"] == "beginner.computer.history.lesson-01"
-    assert lessons[3]["knowledge_point_id"] == "beginner.computer.history"
-    assert lessons[4]["id"] == "beginner.noi.history.lesson-01"
-    assert lessons[4]["knowledge_point_id"] == "beginner.noi.history"
-    assert lessons[5]["id"] == "beginner.computer.bits_bytes.lesson-01"
-    assert lessons[5]["knowledge_point_id"] == "beginner.computer.bits_bytes"
-    assert lessons[6]["id"] == "beginner.cpp.toolchain.lesson-01"
-    assert lessons[6]["knowledge_point_id"] == "beginner.cpp.toolchain"
-    assert lessons[7]["id"] == "beginner.computer.files.lesson-01"
-    assert lessons[7]["knowledge_point_id"] == "beginner.computer.files"
-    assert lessons[8]["id"] == "beginner.cpp.ide.lesson-01"
-    assert lessons[8]["knowledge_point_id"] == "beginner.cpp.ide"
-    assert lessons[9]["id"] == "beginner.cpp.gpp.lesson-01"
-    assert lessons[9]["knowledge_point_id"] == "beginner.cpp.gpp"
-    assert lessons[10]["id"] == "beginner.cpp.input_output.lesson-01"
-    assert lessons[10]["knowledge_point_id"] == "beginner.cpp.input_output"
-    assert lessons[11]["id"] == "beginner.cpp.identifiers.lesson-01"
-    assert lessons[11]["knowledge_point_id"] == "beginner.cpp.identifiers"
-    assert lessons[12]["id"] == "beginner.cpp.constants_variables.lesson-01"
-    assert lessons[12]["knowledge_point_id"] == "beginner.cpp.constants_variables"
-    assert lessons[13]["id"] == "beginner.cpp.basic_types.lesson-01"
-    assert lessons[13]["knowledge_point_id"] == "beginner.cpp.basic_types"
-    assert lessons[14]["id"] == "beginner.cpp.headers_namespaces.lesson-01"
-    assert lessons[14]["knowledge_point_id"] == "beginner.cpp.headers_namespaces"
-    assert lessons[15]["id"] == "beginner.cpp.build_debug.lesson-01"
-    assert lessons[15]["knowledge_point_id"] == "beginner.cpp.build_debug"
-    assert lessons[16]["id"] == "beginner.cpp.operators.lesson-01"
-    assert lessons[16]["knowledge_point_id"] == "beginner.cpp.operators"
-    assert lessons[17]["id"] == "beginner.cpp.increment.lesson-01"
-    assert lessons[17]["knowledge_point_id"] == "beginner.cpp.increment"
-    assert lessons[18]["id"] == "beginner.cpp.conditional.lesson-01"
-    assert lessons[18]["knowledge_point_id"] == "beginner.cpp.conditional"
-    assert lessons[19]["id"] == "beginner.cpp.bitwise.lesson-01"
-    assert lessons[19]["knowledge_point_id"] == "beginner.cpp.bitwise"
-    assert lessons[20]["id"] == "beginner.cpp.math_functions.lesson-01"
-    assert lessons[20]["knowledge_point_id"] == "beginner.cpp.math_functions"
-    assert lessons[21]["id"] == "beginner.cpp.branches.lesson-01"
-    assert lessons[21]["knowledge_point_id"] == "beginner.cpp.branches"
-    assert lessons[22]["id"] == "beginner.cpp.loops.lesson-01"
-    assert lessons[22]["knowledge_point_id"] == "beginner.cpp.loops"
-    assert lessons[23]["id"] == "beginner.cpp.nested_loops.lesson-01"
-    assert lessons[23]["knowledge_point_id"] == "beginner.cpp.nested_loops"
-    assert lessons[24]["id"] == "beginner.cpp.program_design.lesson-01"
-    assert lessons[24]["knowledge_point_id"] == "beginner.cpp.program_design"
-    assert lessons[25]["id"] == "beginner.cpp.flowcharts.lesson-01"
-    assert lessons[25]["knowledge_point_id"] == "beginner.cpp.flowcharts"
-    assert lessons[26]["id"] == "beginner.cpp.arrays.lesson-01"
-    assert lessons[26]["knowledge_point_id"] == "beginner.cpp.arrays"
-    assert lessons[27]["id"] == "beginner.cpp.multidimensional_arrays.lesson-01"
-    assert lessons[27]["knowledge_point_id"] == "beginner.cpp.multidimensional_arrays"
-    assert lessons[28]["id"] == "beginner.cpp.char_arrays.lesson-01"
-    assert lessons[28]["knowledge_point_id"] == "beginner.cpp.char_arrays"
-    assert lessons[29]["id"] == "beginner.cpp.string.lesson-01"
-    assert lessons[29]["knowledge_point_id"] == "beginner.cpp.string"
-    assert lessons[30]["id"] == "beginner.cpp.functions.lesson-01"
-    assert lessons[30]["knowledge_point_id"] == "beginner.cpp.functions"
-    assert lessons[31]["id"] == "beginner.cpp.parameters.lesson-01"
-    assert lessons[31]["knowledge_point_id"] == "beginner.cpp.parameters"
-    assert lessons[32]["id"] == "beginner.cpp.scope.lesson-01"
-    assert lessons[32]["knowledge_point_id"] == "beginner.cpp.scope"
-    assert lessons[33]["id"] == "beginner.cpp.recursion.lesson-01"
-    assert lessons[33]["knowledge_point_id"] == "beginner.cpp.recursion"
-    assert lessons[34]["id"] == "beginner.cpp.struct.lesson-01"
-    assert lessons[34]["knowledge_point_id"] == "beginner.cpp.struct"
-    assert lessons[35]["id"] == "beginner.cpp.union.lesson-01"
-    assert lessons[35]["knowledge_point_id"] == "beginner.cpp.union"
-    assert lessons[36]["id"] == "beginner.cpp.pointers.lesson-01"
-    assert lessons[36]["knowledge_point_id"] == "beginner.cpp.pointers"
-    assert lessons[37]["id"] == "beginner.cpp.references.lesson-01"
-    assert lessons[37]["knowledge_point_id"] == "beginner.cpp.references"
-    assert lessons[38]["id"] == "beginner.cpp.files.lesson-01"
-    assert lessons[38]["knowledge_point_id"] == "beginner.cpp.files"
-    assert lessons[39]["id"] == "beginner.cpp.stl_basics.lesson-01"
-    assert lessons[39]["knowledge_point_id"] == "beginner.cpp.stl_basics"
-    assert lessons[40]["id"] == "beginner.cpp.stl_containers.lesson-01"
-    assert lessons[40]["knowledge_point_id"] == "beginner.cpp.stl_containers"
-    assert lessons[41]["id"] == "beginner.ds.linked_list.lesson-01"
-    assert lessons[41]["knowledge_point_id"] == "beginner.ds.linked_list"
-    assert lessons[42]["id"] == "beginner.ds.stack.lesson-01"
-    assert lessons[42]["knowledge_point_id"] == "beginner.ds.stack"
-    assert lessons[43]["id"] == "beginner.ds.queue.lesson-01"
-    assert lessons[43]["knowledge_point_id"] == "beginner.ds.queue"
-    assert lessons[44]["id"] == "beginner.ds.binary_tree.lesson-01"
-    assert lessons[44]["knowledge_point_id"] == "beginner.ds.binary_tree"
-    assert lessons[45]["id"] == "beginner.ds.tree_traversal.lesson-01"
-    assert lessons[45]["knowledge_point_id"] == "beginner.ds.tree_traversal"
-    assert lessons[46]["id"] == "beginner.ds.special_trees.lesson-01"
-    assert lessons[46]["knowledge_point_id"] == "beginner.ds.special_trees"
-    assert lessons[47]["id"] == "beginner.ds.graphs.lesson-01"
-    assert lessons[47]["knowledge_point_id"] == "beginner.ds.graphs"
-    assert lessons[48]["id"] == "beginner.algorithm.dfs_bfs.lesson-01"
-    assert lessons[48]["knowledge_point_id"] == "beginner.algorithm.dfs_bfs"
-    assert lessons[49]["id"] == "beginner.algorithm.flood_fill.lesson-01"
-    assert lessons[49]["knowledge_point_id"] == "beginner.algorithm.flood_fill"
-    assert lessons[50]["id"] == "beginner.algorithm.dp_intro.lesson-01"
-    assert lessons[50]["knowledge_point_id"] == "beginner.algorithm.dp_intro"
-    assert lessons[51]["id"] == "beginner.algorithm.dp_one_dimensional.lesson-01"
-    assert lessons[51]["knowledge_point_id"] == "beginner.algorithm.dp_one_dimensional"
-    assert lessons[52]["id"] == "beginner.algorithm.knapsack.lesson-01"
-    assert lessons[52]["knowledge_point_id"] == "beginner.algorithm.knapsack"
-    assert lessons[53]["id"] == "beginner.algorithm.complexity.lesson-01"
-    assert lessons[53]["knowledge_point_id"] == "beginner.algorithm.complexity"
-    assert lessons[54]["id"] == "beginner.algorithm.brute_force.lesson-01"
-    assert lessons[54]["knowledge_point_id"] == "beginner.algorithm.brute_force"
-    assert lessons[55]["id"] == "beginner.algorithm.simulation.lesson-01"
-    assert lessons[55]["knowledge_point_id"] == "beginner.algorithm.simulation"
-    assert lessons[56]["id"] == "beginner.algorithm.sorting.lesson-01"
-    assert lessons[56]["knowledge_point_id"] == "beginner.algorithm.sorting"
-    assert lessons[57]["id"] == "beginner.algorithm.greedy.lesson-01"
-    assert lessons[57]["knowledge_point_id"] == "beginner.algorithm.greedy"
-    assert lessons[58]["id"] == "beginner.algorithm.divide_conquer.lesson-01"
-    assert lessons[58]["knowledge_point_id"] == "beginner.algorithm.divide_conquer"
-    assert lessons[59]["id"] == "beginner.algorithm.binary_search.lesson-01"
-    assert lessons[59]["knowledge_point_id"] == "beginner.algorithm.binary_search"
-    assert lessons[60]["id"] == "beginner.algorithm.doubling.lesson-01"
-    assert lessons[60]["knowledge_point_id"] == "beginner.algorithm.doubling"
-    assert lessons[61]["id"] == "beginner.algorithm.prefix_sum.lesson-01"
-    assert lessons[61]["knowledge_point_id"] == "beginner.algorithm.prefix_sum"
-    assert lessons[62]["id"] == "beginner.algorithm.difference.lesson-01"
-    assert lessons[62]["knowledge_point_id"] == "beginner.algorithm.difference"
-    assert lessons[63]["id"] == "beginner.algorithm.numeric.lesson-01"
-    assert lessons[63]["knowledge_point_id"] == "beginner.algorithm.numeric"
-    assert lessons[64]["id"] == "beginner.math.number_systems.lesson-01"
-    assert lessons[64]["knowledge_point_id"] == "beginner.math.number_systems"
-    assert lessons[65]["id"] == "beginner.math.algebra_geometry.lesson-01"
-    assert lessons[65]["knowledge_point_id"] == "beginner.math.algebra_geometry"
-    assert lessons[66]["id"] == "beginner.math.number_theory.lesson-01"
-    assert lessons[66]["knowledge_point_id"] == "beginner.math.number_theory"
-    assert lessons[67]["id"] == "beginner.math.floor_mod.lesson-01"
-    assert lessons[67]["knowledge_point_id"] == "beginner.math.floor_mod"
-    assert lessons[68]["id"] == "beginner.math.gcd.lesson-01"
-    assert lessons[68]["knowledge_point_id"] == "beginner.math.gcd"
-    assert lessons[69]["id"] == "beginner.math.sieve.lesson-01"
-    assert lessons[69]["knowledge_point_id"] == "beginner.math.sieve"
-    assert lessons[70]["id"] == "beginner.math.sieve.lesson-02"
-    assert lessons[70]["knowledge_point_id"] == "beginner.math.sieve"
-    assert lessons[71]["id"] == "beginner.math.combinatorics.lesson-01"
-    assert lessons[71]["knowledge_point_id"] == "beginner.math.combinatorics"
-    assert lessons[72]["id"] == "beginner.math.pascal.lesson-01"
-    assert lessons[72]["knowledge_point_id"] == "beginner.math.pascal"
-    assert lessons[73]["id"] == "beginner.math.ascii.lesson-01"
-    assert lessons[73]["knowledge_point_id"] == "beginner.math.ascii"
+    expected_ids = [
+        "beginner.computer.architecture.lesson-01",
+        "beginner.computer.operating_systems.lesson-01",
+        "beginner.computer.networks.lesson-01",
+        "beginner.computer.history.lesson-01",
+        "beginner.noi.history.lesson-01",
+        "beginner.computer.bits_bytes.lesson-01",
+        "beginner.cpp.toolchain.lesson-01",
+        "beginner.computer.files.lesson-01",
+        "beginner.cpp.ide.lesson-01",
+        "beginner.cpp.gpp.lesson-01",
+        "beginner.cpp.input_output.lesson-01",
+        "beginner.cpp.identifiers.lesson-01",
+        "beginner.cpp.constants_variables.lesson-01",
+        "beginner.cpp.basic_types.lesson-01",
+        "beginner.cpp.headers_namespaces.lesson-01",
+        "beginner.cpp.build_debug.lesson-01",
+        "beginner.cpp.operators.lesson-01",
+        "beginner.cpp.increment.lesson-01",
+        "beginner.cpp.conditional.lesson-01",
+        "beginner.cpp.bitwise.lesson-01",
+        "beginner.cpp.math_functions.lesson-01",
+        "beginner.cpp.branches.lesson-01",
+        "beginner.cpp.loops.lesson-01",
+        "beginner.cpp.nested_loops.lesson-01",
+        "beginner.cpp.program_design.lesson-01",
+        "beginner.cpp.flowcharts.lesson-01",
+        "beginner.cpp.arrays.lesson-01",
+        "beginner.cpp.multidimensional_arrays.lesson-01",
+        "beginner.cpp.char_arrays.lesson-01",
+        "beginner.cpp.string.lesson-01",
+        "beginner.cpp.functions.lesson-01",
+        "beginner.cpp.parameters.lesson-01",
+        "beginner.cpp.scope.lesson-01",
+        "beginner.cpp.recursion.lesson-01",
+        "beginner.cpp.struct.lesson-01",
+        "beginner.cpp.union.lesson-01",
+        "beginner.cpp.pointers.lesson-01",
+        "beginner.cpp.references.lesson-01",
+        "beginner.cpp.files.lesson-01",
+        "beginner.cpp.stl_basics.lesson-01",
+        "beginner.cpp.stl_containers.lesson-01",
+        "beginner.ds.linked_list.lesson-01",
+        "beginner.ds.stack.lesson-01",
+        "beginner.ds.queue.lesson-01",
+        "beginner.ds.binary_tree.lesson-01",
+        "beginner.ds.tree_traversal.lesson-01",
+        "beginner.ds.special_trees.lesson-01",
+        "beginner.ds.graphs.lesson-01",
+        "beginner.algorithm.dfs_bfs.lesson-01",
+        "beginner.algorithm.flood_fill.lesson-01",
+        "beginner.algorithm.dp_intro.lesson-01",
+        "beginner.algorithm.dp_one_dimensional.lesson-01",
+        "beginner.algorithm.knapsack.lesson-01",
+        "beginner.algorithm.dp_interval.lesson-01",
+        "beginner.algorithm.complexity.lesson-01",
+        "beginner.algorithm.brute_force.lesson-01",
+        "beginner.algorithm.simulation.lesson-01",
+        "beginner.algorithm.sorting.lesson-01",
+        "beginner.algorithm.greedy.lesson-01",
+        "beginner.algorithm.divide_conquer.lesson-01",
+        "beginner.algorithm.binary_search.lesson-01",
+        "beginner.algorithm.doubling.lesson-01",
+        "beginner.algorithm.prefix_sum.lesson-01",
+        "beginner.algorithm.difference.lesson-01",
+        "beginner.algorithm.numeric.lesson-01",
+        "beginner.algorithm.high_precision.lesson-01",
+        "beginner.math.number_systems.lesson-01",
+        "beginner.math.algebra_geometry.lesson-01",
+        "beginner.math.number_theory.lesson-01",
+        "beginner.math.floor_mod.lesson-01",
+        "beginner.math.gcd.lesson-01",
+        "beginner.math.sieve.lesson-01",
+        "beginner.math.sieve.lesson-02",
+        "beginner.math.combinatorics.lesson-01",
+        "beginner.math.pascal.lesson-01",
+        "beginner.math.ascii.lesson-01",
+    ]
+    assert [lesson["id"] for lesson in lessons] == expected_ids
 
 
 def test_computer_architecture_lesson_covers_core_components():
@@ -429,7 +358,7 @@ def test_numeric_lesson_covers_digit_processing_and_integer_ranges():
     assert lesson["source"]["printed_pages"] == [14]
     assert "n % 10" in lesson["sections"][1]["paragraphs"][0]
     assert "static_cast<long long>(a) * b" in lesson["sections"][3]["code"]
-    assert lesson["next_lesson"].startswith("进制与数制转换")
+    assert lesson["next_lesson"].startswith("高精度整数运算")
 
 
 def test_number_theory_lesson_covers_factors_and_prime_testing():
@@ -442,7 +371,7 @@ def test_number_theory_lesson_covers_factors_and_prime_testing():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "d <= n / d" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("取整与模运算")
 
@@ -457,7 +386,7 @@ def test_algebra_geometry_lesson_covers_formulas_and_numeric_precision():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "base * height / 2.0" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("初等数论")
 
@@ -472,7 +401,7 @@ def test_gcd_lesson_covers_euclidean_algorithm_and_lcm():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "a%b" in lesson["sections"][2]["paragraphs"][1]
     assert lesson["sections"][2]["output"] == "6"
     assert lesson["sections"][3]["output"] == "6 36"
@@ -489,7 +418,7 @@ def test_sieve_lesson_covers_prime_marking_and_bounds():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "p * p" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("线性筛")
 
@@ -524,6 +453,57 @@ def test_pascal_lesson_covers_binomial_recurrence():
     assert lesson["next_lesson"].startswith("ASCII编码")
 
 
+def test_high_precision_lesson_covers_add_subtract_multiply_and_divide():
+    lesson = get_lesson("beginner.algorithm.high_precision.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.algorithm.high_precision"
+    assert lesson["source"]["printed_pages"] == [15, 16]
+    assert len(lesson["sections"]) == 6
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 7
+    assert "carry" in lesson["sections"][1]["code"]
+    assert "borrow" in lesson["sections"][2]["code"]
+    assert "current / divisor" in lesson["sections"][4]["paragraphs"][1]
+
+
+def test_interval_dp_lesson_covers_state_transition_and_order():
+    lesson = get_lesson("beginner.algorithm.dp_interval.lesson-01")
+
+    assert lesson is not None
+    assert lesson["knowledge_point_id"] == "beginner.algorithm.dp_interval"
+    assert lesson["source"]["printed_pages"] == [17]
+    assert len(lesson["sections"]) == 5
+    assert len(lesson["common_mistakes"]) == 7
+    assert len(lesson["exercises"]) == 3
+    assert len(lesson["mastery_check"]) == 8
+    assert "dp[l][r]" in lesson["sections"][1]["paragraphs"][2]
+    assert "prefix[r] - prefix[l - 1]" in lesson["sections"][2]["paragraphs"][1]
+    assert lesson["sections"][2]["output"] == "19"
+
+
+def test_beginner_math_knowledge_points_use_official_printed_page_17():
+    point_ids = [
+        "beginner.math.number_systems",
+        "beginner.math.algebra_geometry",
+        "beginner.math.number_theory",
+        "beginner.math.floor_mod",
+        "beginner.math.gcd",
+        "beginner.math.sieve",
+    ]
+
+    for point_id in point_ids:
+        point = get_knowledge_point(point_id)
+        assert point is not None
+        assert point["source_page"] == 17, point_id
+
+    high_precision = get_knowledge_point("beginner.algorithm.high_precision")
+    interval_dp = get_knowledge_point("beginner.algorithm.dp_interval")
+    assert high_precision is not None and high_precision["source_page"] == 16
+    assert interval_dp is not None and interval_dp["source_page"] == 17
+
+
 def test_next_lesson_descriptions_match_published_sequence():
     summaries = list_lessons("beginner")
 
@@ -552,7 +532,7 @@ def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
         point = get_knowledge_point(lesson["knowledge_point_id"])
         assert point is not None, lesson["knowledge_point_id"]
         assert lesson["source"]["syllabus"] == "CCF-NOI-2025"
-        assert lesson["source"]["printed_pages"] == [point["source_page"]], (
+        assert point["source_page"] in lesson["source"]["printed_pages"], (
             lesson["knowledge_point_id"],
             lesson["source"]["printed_pages"],
             point["source_page"],
@@ -632,7 +612,7 @@ def test_lesson_routes_require_authentication_and_return_content():
             missing_response = client.get("/api/v1/lessons/not-a-real-lesson")
 
         assert list_response.status_code == 200
-        assert len(list_response.json()["items"]) == 74
+        assert len(list_response.json()["items"]) == 76
         assert detail_response.status_code == 200
         assert detail_response.json()["title"] == "C++ 的输入与输出"
         assert detail_response.json()["previous_lesson_id"] == "beginner.cpp.gpp.lesson-01"
@@ -1848,7 +1828,7 @@ def test_knapsack_lesson_covers_01_state_and_reverse_capacity_loop():
     assert len(lesson["objectives"]) == 7
     assert lesson["core_idea"]
     assert len(lesson["classroom_exercises"]) == 2
-    assert lesson["next_lesson"].startswith("复杂度分析")
+    assert lesson["next_lesson"].startswith("简单区间动态规划")
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
@@ -2015,7 +1995,7 @@ def test_number_systems_lesson_covers_base_conversion_and_place_values():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert lesson["sections"][2]["output"] == "11010"
     assert lesson["sections"][3]["output"] == "42"
     assert "digits[n % base]" in lesson["sections"][2]["code"]
@@ -2032,7 +2012,7 @@ def test_floor_mod_lesson_covers_negative_division_and_modulo():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert lesson["sections"][0]["output"] == "2\n-2"
     assert lesson["sections"][2]["output"] == "3"
     assert lesson["sections"][4]["output"] == "-3"
@@ -2049,7 +2029,7 @@ def test_linear_sieve_lesson_covers_unique_composite_marking():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "if (i % p == 0)" in lesson["sections"][2]["code"]
     assert "p > n / i" in lesson["sections"][2]["code"]
     assert lesson["sections"][2]["output"] == "2 3 5 7 11 13 17 19"

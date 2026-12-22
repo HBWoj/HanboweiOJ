@@ -7,7 +7,7 @@ All endpoints are under `/api/v1`. Authentication and role checks use the existi
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | POST | `/problems` | Teacher/Admin | Create a draft problem and version 1 |
-| GET | `/problems` | Authenticated | List published problems; teachers also see their drafts; admins see all |
+| GET | `/problems` | Authenticated | List visible problems; teachers also see their drafts; admins see all; includes latest visible version's `knowledge_point_ids`; teachers/admins also receive version and test-package review states, which are omitted for students |
 | GET | `/problems/{slug}` | Authenticated | Read the latest visible version |
 | POST | `/problems/{slug}/versions` | Owner Teacher/Admin | Create a new immutable draft revision |
 
@@ -117,3 +117,23 @@ The per-student curriculum detail endpoint is available only while the student h
 
 
 The mistake review summary is calculated only from the authenticated student's own archive. `due_count` includes active review records with a scheduled time at or before the current UTC time; `overdue_count` is the subset scheduled strictly before the current time; `unscheduled_count` includes active review records without a date. Mastered and dismissed records do not enter the due queue. The summary contains counts only and no source code.
+
+## Student mistake review queue
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/learning/mistakes` | Student | List only the authenticated student's archived failed submissions; supports `review_status`, `submission_id`, `limit`, `offset`, and `due_only=true` |
+| GET | `/learning/mistakes/summary` | Student | Read aggregate review-state and due/overdue/unscheduled counts |
+| PUT | `/learning/mistakes/{submission_id}` | Student | Idempotently add one of the student's completed student-error submissions to the archive |
+| PATCH | `/learning/mistakes/{mistake_id}` | Student | Update review status, note, or next review time |
+| DELETE | `/learning/mistakes/{mistake_id}` | Student | Remove only the student's own archive record |
+
+When `due_only=true`, the list includes only the authenticated student's `needs_review` or `reviewing` records whose non-null `next_review_at` is at or before the current UTC time. Results are ordered by scheduled review time ascending with a stable ID tie-breaker. The filter composes with `review_status`, pagination, and other supported filters. Future-dated, unscheduled, mastered, dismissed, and other students' records are excluded. The learning profile offers an "仅看已到期" view backed by this server-side filter; pagination retains the same filter.
+
+## Lesson-mapped practice
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/lessons/{lesson_id}/problems` | Authenticated | List only published problem versions explicitly mapped to the lesson's exact NOI knowledge-point ID; returns the latest published version per problem |
+
+The lesson practice endpoint never exposes draft/unpublished problems or problems mapped only to adjacent knowledge points. The lesson detail page links to the existing problem statement page. If no reviewed/published matching problems exist, the page says so instead of inventing external problem IDs or implying that an unverified LuoGu item is curated.
