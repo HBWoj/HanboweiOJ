@@ -358,7 +358,7 @@ def test_numeric_lesson_covers_digit_processing_and_integer_ranges():
     assert lesson["source"]["printed_pages"] == [14]
     assert "n % 10" in lesson["sections"][1]["paragraphs"][0]
     assert "static_cast<long long>(a) * b" in lesson["sections"][3]["code"]
-    assert lesson["next_lesson"].startswith("进制与数制转换")
+    assert lesson["next_lesson"].startswith("高精度整数运算")
 
 
 def test_number_theory_lesson_covers_factors_and_prime_testing():
@@ -1434,7 +1434,7 @@ def test_knapsack_lesson_covers_01_state_and_reverse_capacity_loop():
     assert len(lesson["objectives"]) == 7
     assert lesson["core_idea"]
     assert len(lesson["classroom_exercises"]) == 2
-    assert lesson["next_lesson"].startswith("复杂度分析")
+    assert lesson["next_lesson"].startswith("简单区间动态规划")
     assert len(lesson["sections"]) == 5
     assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
