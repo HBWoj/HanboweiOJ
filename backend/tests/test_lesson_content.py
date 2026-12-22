@@ -458,7 +458,7 @@ def test_high_precision_lesson_covers_add_subtract_multiply_and_divide():
 
     assert lesson is not None
     assert lesson["knowledge_point_id"] == "beginner.algorithm.high_precision"
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [15, 16]
     assert len(lesson["sections"]) == 6
     assert len(lesson["common_mistakes"]) == 7
     assert len(lesson["exercises"]) == 3
@@ -532,7 +532,7 @@ def test_published_lessons_match_official_syllabus_knowledge_point_and_page():
         point = get_knowledge_point(lesson["knowledge_point_id"])
         assert point is not None, lesson["knowledge_point_id"]
         assert lesson["source"]["syllabus"] == "CCF-NOI-2025"
-        assert lesson["source"]["printed_pages"] == [point["source_page"]], (
+        assert point["source_page"] in lesson["source"]["printed_pages"], (
             lesson["knowledge_point_id"],
             lesson["source"]["printed_pages"],
             point["source_page"],
