@@ -1580,7 +1580,7 @@ def test_linear_sieve_lesson_covers_unique_composite_marking():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "if (i % p == 0)" in lesson["sections"][2]["code"]
     assert "p > n / i" in lesson["sections"][2]["code"]
     assert lesson["sections"][2]["output"] == "2 3 5 7 11 13 17 19"
