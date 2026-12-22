@@ -133,9 +133,9 @@ def test_learning_profile_uses_only_own_terminal_student_verdicts():
         payload = response.json()
 
         assert payload["total_submission_count"] == 5
-        assert payload["total_lesson_count"] == 74
+        assert payload["total_lesson_count"] == 76
         assert payload["completed_lesson_count"] == 1
-        assert payload["lesson_completion_rate"] == round(1 / 74, 4)
+        assert payload["lesson_completion_rate"] == round(1 / 76, 4)
         assert payload["analyzed_submission_count"] == 3
         assert payload["pending_submission_count"] == 1
         assert payload["system_error_count"] == 1
