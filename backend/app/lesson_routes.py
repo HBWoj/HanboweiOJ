@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -64,36 +64,47 @@ def read_lesson_problems(
     if not knowledge_point_id:
         return []
 
+    latest_published_versions = (
+        select(
+            ProblemVersion.problem_id.label("problem_id"),
+            func.max(ProblemVersion.version).label("latest_version"),
+        )
+        .where(ProblemVersion.status == "published")
+        .group_by(ProblemVersion.problem_id)
+        .subquery()
+    )
     rows = db.execute(
-        select(Problem, ProblemVersion)
+        select(
+            Problem.id,
+            Problem.slug,
+            Problem.title,
+            ProblemVersion.difficulty,
+            ProblemVersion.tags,
+            ProblemVersion.knowledge_point_ids,
+        )
         .join(ProblemVersion, ProblemVersion.problem_id == Problem.id)
+        .join(
+            latest_published_versions,
+            (latest_published_versions.c.problem_id == ProblemVersion.problem_id)
+            & (latest_published_versions.c.latest_version == ProblemVersion.version),
+        )
         .where(
             Problem.status == "published",
             ProblemVersion.status == "published",
         )
-        .order_by(Problem.title, Problem.slug, ProblemVersion.version.desc())
+        .order_by(Problem.title, Problem.slug, Problem.id)
     ).all()
-
-    latest_by_problem: dict[object, tuple[Problem, ProblemVersion]] = {}
-    for problem, version in rows:
-        if knowledge_point_id not in (version.knowledge_point_ids or []):
-            continue
-        current = latest_by_problem.get(problem.id)
-        if current is None or version.version > current[1].version:
-            latest_by_problem[problem.id] = (problem, version)
 
     return [
         LessonProblemResponse(
-            id=str(problem.id),
-            slug=problem.slug,
-            title=problem.title,
-            difficulty=version.difficulty,
-            tags=version.tags or [],
+            id=str(problem_id),
+            slug=slug,
+            title=title,
+            difficulty=difficulty,
+            tags=tags or [],
         )
-        for problem, version in sorted(
-            latest_by_problem.values(),
-            key=lambda item: (item[0].title, item[0].slug),
-        )
+        for problem_id, slug, title, difficulty, tags, knowledge_point_ids in rows
+        if knowledge_point_id in (knowledge_point_ids or [])
     ]
 
 
