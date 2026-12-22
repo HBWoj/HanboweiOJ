@@ -698,3 +698,30 @@ def test_problem_memory_limit_is_bounded_by_api_and_database(monkeypatch):
             raise AssertionError("Database must reject memory limits above 4096 MiB")
     finally:
         cleanup(engine, db)
+
+def test_problem_revision_rejects_duplicate_knowledge_point_ids(monkeypatch):
+    monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "duplicateknowledgepointrevision")
+    try:
+        created = client.post("/api/v1/problems", json=payload("duplicate-knowledge-revision"))
+        assert created.status_code == 201
+
+        response = client.post(
+            "/api/v1/problems/duplicate-knowledge-revision/versions",
+            json={
+                "statement_md": "重复知识点映射的新版本",
+                "input_format": "输入",
+                "output_format": "输出",
+                "constraints_text": "范围",
+                "samples": [{"input": "1", "output": "1"}],
+                "knowledge_point_ids": [
+                    "beginner.cpp.constants_variables",
+                    "beginner.cpp.constants_variables",
+                ],
+            },
+        )
+
+        assert response.status_code == 422
+        assert db.query(ProblemVersion).count() == 1
+    finally:
+        cleanup(engine, db)
