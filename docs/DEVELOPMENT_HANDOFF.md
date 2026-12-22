@@ -380,3 +380,13 @@
 - 后端新增回归测试：精确知识点匹配、排除其他知识点、排除草稿题、未知课程 404。
 - 本轮代码提交：lesson API `0e4fa55fab1f59fafe5ca6d62879696b638e0eaa`；API tests `02a4ac0499d8e87a4be2e22d49369e747a7baa6d`；lesson detail frontend `ba37e2c1ca925f9b98f6c866dc23a580200776d7`；API docs `24e02080c6671245fa1c251919fd8e3d9e951f99`；roadmap `23a0b8128d04868bb54fb5012f21e36cef0be5b3`。
 - 当前变更仍在 `feat/mvp-integration`，尚未验证并合并。需等待本轮 CI 后再更新最终状态；PR #68 是此前错题复习队列变更的草稿 PR，不要误认为本轮课程映射变更已包含在其中。
+
+## 2026-12-22 到期复习与课程题库映射验证更新
+
+- 到期错题队列与课程配套题库映射已集中在草稿 PR #68（head `feat/mvp-integration`，base `feat/first-curriculum-lesson`），当前 PR 仍 open/draft，未合并。
+- 课程题目映射查询进一步优化：数据库子查询先选每道题的最新已发布版本，外层仅选择题目 ID、slug、标题、难度、标签和知识点 ID；不再加载完整题面、样例或其他大字段。只有最新已发布版本仍包含课程知识点时，题目才出现在课程练习区。
+- 新增版本回归测试：题目旧版映射当前课程知识点、最新版改为其他知识点时，不得继续显示；最新版映射更新后，课程列表必须采用最新版难度与标签。
+- 最新 CI run `50959296633`（run #1944）frontend、backend、container-images 全部 completed/success；前端依赖审计、格式/类型检查、生产构建通过；后端 Ruff、完整测试、PostgreSQL Alembic 迁移验证通过；Compose 配置、可选 judge-worker profile、镜像构建、non-root 检查及 Compose health checks 通过。
+- PR #68 与目标分支当前存在分叉：比较结果为 head ahead 14、behind 36，GitHub 返回 `mergeable=false`。禁止 force merge 或直接覆盖目标分支。下一步必须先基于共同祖先审查目标分支新增提交和 9 个冲突文件，采用保留两侧有效变更的集成策略，再重新运行完整 CI。
+- 教师题目创建页已经支持按 2025 NOI 知识点选择并保存到草稿版本；题目发布仍受测试包完整性校验、独立审核和 Runner 发布门禁控制。后续重点是让教师清楚看到题目当前版本的知识点映射及审核状态，并在不放宽发布门禁的前提下改善工作流。
+- 当前 CI 通过仅证明代码、迁移和 Compose 健康检查；不代表生产 Runner 已部署，也不代表学生真实 C++17 代码执行已获安全验收。独立隔离执行、资源限制、网络/文件系统约束、服务端防重放部署、端到端与对抗测试仍是强制门槛。
