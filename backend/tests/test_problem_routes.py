@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
 from app.db import Base, get_db
-from app.domain_models import Problem, ProblemVersion
+from app.domain_models import Problem, ProblemVersion, TestPackage
 from app.main import app
 from app.models import User
 
@@ -591,6 +591,21 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
                 ),
             ]
         )
+        db.flush()
+        latest_own_version = db.scalar(
+            select(ProblemVersion).where(
+                ProblemVersion.problem_id == own.id,
+                ProblemVersion.version == 2,
+            )
+        )
+        db.add(TestPackage(
+            problem_version_id=latest_own_version.id,
+            storage_key="sha256/cc/" + "c" * 64 + ".zip",
+            sha256="c" * 64,
+            manifest={"schema_version": 1, "test_count": 2, "total_score": 100},
+            status="verified",
+            review_status="approved",
+        ))
         db.commit()
 
         version_queries = []
@@ -612,6 +627,12 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
             "other-published": ["beginner.cpp.input_output"],
             "owned-draft": ["beginner.cpp.constants_variables"],
         }
+        workflow = {item["slug"]: item for item in response.json()}
+        assert workflow["owned-draft"]["latest_version_status"] == "draft"
+        assert workflow["owned-draft"]["test_package_status"] == "verified"
+        assert workflow["owned-draft"]["test_package_review_status"] == "approved"
+        assert workflow["other-published"]["test_package_status"] is None
+        assert workflow["other-published"]["test_package_review_status"] is None
         assert len(version_queries) == 1
     finally:
         cleanup(engine, db)

@@ -106,6 +106,9 @@ class ProblemSummary(BaseModel):
     title: str
     status: str
     latest_version: int | None
+    latest_version_status: str | None = None
+    test_package_status: str | None = None
+    test_package_review_status: str | None = None
     knowledge_point_ids: list[str] = Field(default_factory=list)
 
 
@@ -227,7 +230,9 @@ def list_problems(
     # version and its knowledge-point mapping in one query (no N+1 lookups).
     ranked_versions = select(
         ProblemVersion.problem_id.label("problem_id"),
+        ProblemVersion.id.label("version_id"),
         ProblemVersion.version.label("version"),
+        ProblemVersion.status.label("version_status"),
         ProblemVersion.knowledge_point_ids.label("knowledge_point_ids"),
         func.row_number()
         .over(
@@ -251,13 +256,18 @@ def list_problems(
 
     visible_versions = ranked_versions.subquery()
     latest_versions = {
-        problem_id: (version, knowledge_point_ids or [])
-        for problem_id, version, knowledge_point_ids in db.execute(
+        row[0]: (row[1], row[2], row[3], row[4], row[5] or [])
+        for row in db.execute(
             select(
                 visible_versions.c.problem_id,
                 visible_versions.c.version,
+                visible_versions.c.version_status,
+                TestPackage.status,
+                TestPackage.review_status,
                 visible_versions.c.knowledge_point_ids,
-            ).where(visible_versions.c.version_rank == 1)
+            )
+            .outerjoin(TestPackage, TestPackage.problem_version_id == visible_versions.c.version_id)
+            .where(visible_versions.c.version_rank == 1)
         ).all()
     }
     return [
@@ -269,8 +279,23 @@ def list_problems(
             latest_version=(
                 latest_versions[problem.id][0] if problem.id in latest_versions else None
             ),
+            latest_version_status=(
+                latest_versions[problem.id][1]
+                if problem.id in latest_versions and actor.role != "student"
+                else None
+            ),
+            test_package_status=(
+                latest_versions[problem.id][2]
+                if problem.id in latest_versions and actor.role != "student"
+                else None
+            ),
+            test_package_review_status=(
+                latest_versions[problem.id][3]
+                if problem.id in latest_versions and actor.role != "student"
+                else None
+            ),
             knowledge_point_ids=(
-                latest_versions[problem.id][1] if problem.id in latest_versions else []
+                latest_versions[problem.id][4] if problem.id in latest_versions else []
             ),
         )
         for problem in problems
