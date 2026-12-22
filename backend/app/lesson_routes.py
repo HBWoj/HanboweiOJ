@@ -5,14 +5,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth_routes import _require_origin_and_csrf
 from app.authorization import get_authenticated_user
 from app.db import get_db
-from app.domain_models import LessonProgress
+from app.domain_models import LessonProgress, Problem, ProblemVersion
 from app.lesson_content import get_lesson, list_lessons
 from app.models import User
 
@@ -39,6 +39,73 @@ def read_lesson(
             detail="Lesson not found.",
         )
     return lesson
+
+
+class LessonProblemResponse(BaseModel):
+    id: str
+    slug: str
+    title: str
+    difficulty: str | None
+    tags: list[str]
+
+
+@router.get("/{lesson_id}/problems", response_model=list[LessonProblemResponse])
+def read_lesson_problems(
+    lesson_id: str,
+    _user: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[LessonProblemResponse]:
+    """List published problems explicitly mapped to this lesson's syllabus point."""
+    lesson = get_lesson(lesson_id)
+    if lesson is None:
+        raise HTTPException(status_code=404, detail="Lesson not found.")
+
+    knowledge_point_id = lesson.get("knowledge_point_id")
+    if not knowledge_point_id:
+        return []
+
+    latest_published_versions = (
+        select(
+            ProblemVersion.problem_id.label("problem_id"),
+            func.max(ProblemVersion.version).label("latest_version"),
+        )
+        .where(ProblemVersion.status == "published")
+        .group_by(ProblemVersion.problem_id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(
+            Problem.id,
+            Problem.slug,
+            Problem.title,
+            ProblemVersion.difficulty,
+            ProblemVersion.tags,
+            ProblemVersion.knowledge_point_ids,
+        )
+        .join(ProblemVersion, ProblemVersion.problem_id == Problem.id)
+        .join(
+            latest_published_versions,
+            (latest_published_versions.c.problem_id == ProblemVersion.problem_id)
+            & (latest_published_versions.c.latest_version == ProblemVersion.version),
+        )
+        .where(
+            Problem.status == "published",
+            ProblemVersion.status == "published",
+        )
+        .order_by(Problem.title, Problem.slug, Problem.id)
+    ).all()
+
+    return [
+        LessonProblemResponse(
+            id=str(problem_id),
+            slug=slug,
+            title=title,
+            difficulty=difficulty,
+            tags=tags or [],
+        )
+        for problem_id, slug, title, difficulty, tags, knowledge_point_ids in rows
+        if knowledge_point_id in (knowledge_point_ids or [])
+    ]
 
 
 class LessonProgressResponse(BaseModel):
