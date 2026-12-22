@@ -25,6 +25,7 @@ from app.lesson_content_divide_conquer import DIVIDE_CONQUER_LESSONS
 from app.lesson_content_doubling import DOUBLING_LESSONS
 from app.lesson_content_dp_intro import DP_INTRO_LESSONS
 from app.lesson_content_dp_one_dimensional import DP_ONE_DIMENSIONAL_LESSONS
+from app.lesson_content_dp_interval import INTERVAL_DP_LESSONS
 from app.lesson_content_file_management import FILE_MANAGEMENT_LESSONS
 from app.lesson_content_files import FILE_IO_LESSONS
 from app.lesson_content_flood_fill import FLOOD_FILL_LESSONS
@@ -33,6 +34,7 @@ from app.lesson_content_flowcharts import FLOWCHART_LESSONS
 from app.lesson_content_functions import FUNCTION_LESSONS
 from app.lesson_content_gcd import GCD_LESSONS
 from app.lesson_content_gpp import GPP_LESSONS
+from app.lesson_content_high_precision import HIGH_PRECISION_LESSONS
 from app.lesson_content_graphs import GRAPH_LESSONS
 from app.lesson_content_greedy import GREEDY_LESSONS
 from app.lesson_content_headers import HEADER_NAMESPACE_LESSONS
@@ -298,6 +300,7 @@ LESSONS.extend(FLOOD_FILL_LESSONS)
 LESSONS.extend(DP_INTRO_LESSONS)
 LESSONS.extend(DP_ONE_DIMENSIONAL_LESSONS)
 LESSONS.extend(KNAPSACK_LESSONS)
+LESSONS.extend(INTERVAL_DP_LESSONS)
 LESSONS.extend(COMPLEXITY_LESSONS)
 LESSONS.extend(BRUTE_FORCE_LESSONS)
 LESSONS.extend(SIMULATION_LESSONS)
