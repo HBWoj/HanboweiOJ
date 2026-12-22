@@ -23,7 +23,6 @@ from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
 from app.lesson_content_difference import DIFFERENCE_LESSONS
 from app.lesson_content_divide_conquer import DIVIDE_CONQUER_LESSONS
 from app.lesson_content_doubling import DOUBLING_LESSONS
-from app.lesson_content_interval_dp import INTERVAL_DP_LESSONS
 from app.lesson_content_dp_intro import DP_INTRO_LESSONS
 from app.lesson_content_dp_one_dimensional import DP_ONE_DIMENSIONAL_LESSONS
 from app.lesson_content_file_management import FILE_MANAGEMENT_LESSONS
@@ -41,6 +40,7 @@ from app.lesson_content_high_precision import HIGH_PRECISION_LESSONS
 from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
+from app.lesson_content_interval_dp import INTERVAL_DP_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
 from app.lesson_content_linked_list import LINKED_LIST_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
