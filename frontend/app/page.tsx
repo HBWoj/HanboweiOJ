@@ -4,23 +4,23 @@ import Link from "next/link";
 const modules = [
   {
     title: "知识体系",
-    desc: "沿着 NOI 大纲建立循序渐进的学习路径。",
-    status: "建设中",
+    desc: "按 2025 版 NOI 大纲浏览知识目录与已有课程，课程内容持续完善。",
+    status: "知识目录已开放",
   },
   {
     title: "题库练习",
-    desc: "把知识点与例题、分层练习和题目关联起来。",
-    status: "规划中",
+    desc: "浏览可见题目、查看提交记录；当前提交只保存并排队，不执行代码。",
+    status: "基础页面已开放",
   },
   {
     title: "在线评测",
-    desc: "使用隔离的 C++17 判题环境，安全评测代码。",
-    status: "规划中",
+    desc: "提交会进入持久化队列；独立 Runner 与沙箱安全验收完成前，不执行学生代码。",
+    status: "安全验收中",
   },
   {
     title: "学习档案",
-    desc: "记录学习进度、提交结果和复习建议。",
-    status: "规划中",
+    desc: "汇总已有的已完成评测、知识点表现、待处理提交与复盘入口。",
+    status: "基础功能已开放",
   },
 ];
 
@@ -50,7 +50,7 @@ export default function Home() {
         </p>
         <div className="heroNote">
           <span className="dot" />
-          平台基础框架已启动，教学功能正在建设中
+          课程、题库、班级与比赛基础功能已就绪；真实代码评测尚未开放
         </div>
       </section>
 

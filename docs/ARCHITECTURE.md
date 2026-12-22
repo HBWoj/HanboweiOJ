@@ -1,7 +1,7 @@
 # HanboweiOJ 技术架构
 
-- 文档版本：0.1
-- 状态：首版设计；应用骨架落地前逐项形成 ADR
+- 文档版本：0.2
+- 状态：部分落地；以下区分已实现的 API/数据库基础与尚未上线的 Runner 目标架构
 
 ## 1. 总体结构
 
@@ -14,15 +14,14 @@ Next.js Web
   v
 FastAPI API ---------------- PostgreSQL
   |                              |
-  |                              +-- 用户、课程、题目、提交元数据
+  |                              +-- 用户、课程、题目、班级、比赛、提交与 JudgeJob outbox
   |
-  +---- Redis / Queue
+  +---- Redis（登录/提交限流）
+  
+Judge Scheduler（待部署）
             |
             v
-       Judge Scheduler
-            |
-            v
-       Isolated Judge Workers
+       Isolated Judge Workers（待部署）
             |
             +-- compiler sandbox
             +-- per-test execution sandbox
@@ -46,7 +45,7 @@ FastAPI API ---------------- PostgreSQL
 | Web | Next.js + TypeScript | 学习界面、题目页、编辑器、管理后台 |
 | API | Python + FastAPI | 账号、课程、题库、提交、报告 |
 | 数据库 | PostgreSQL | 事务性业务数据与关联关系 |
-| 队列/缓存 | Redis | 评测任务排队、状态缓存、限流 |
+| 队列/缓存 | Redis | 已用于登录/提交限流；评测任务当前由 PostgreSQL outbox 持久化 |
 | Judge | 独立 Worker | 编译与运行，独立扩缩容 |
 | 隔离 | 一次性容器或更强隔离运行时 | 非特权、资源限制、默认无网络 |
 | 交付 | Docker Compose + CI | 开发与测试环境；生产部署另行评估 |
@@ -83,7 +82,7 @@ FastAPI API ---------------- PostgreSQL
 ## 4. 判题状态模型
 
 ~~~text
-queued → compiling → running → judging → accepted / wrong_answer / time_limit_exceeded / memory_limit_exceeded / runtime_error / compilation_error / system_error
+queued → compiling → judging → accepted / wrong_answer / time_limit_exceeded / memory_limit_exceeded / runtime_error / compile_error / system_error
 ~~~
 
 - system_error 不应被误标为学生错误。
@@ -125,3 +124,21 @@ API 采用版本前缀；公开 DTO 与数据库模型分离。
 
 ## 8. 架构演进
 先用清晰的模块化单体 API + 单独 Judge Worker，避免初期过度微服务化。只有当评测吞吐、隔离边界或团队协作确实需要时，再拆分课程、分析等服务。
+
+## 9. 当前落地状态
+
+已实现：
+- FastAPI 模块化单体、PostgreSQL 数据模型和 Alembic 迁移。
+- 用户角色、服务端会话、CSRF 与登录限流。
+- NOI 知识体系/课程 API，题目草稿和版本 API。
+- 班级、成员、作业 API；比赛创建、报名、私密邀请、班级邀请、题目发布时机和 OI/ACM/自定义排行榜。
+- Submission + JudgeJob 同事务写入；数据库 outbox 领取、租约、心跳、重试和原子结果回写。
+- 学生提交详情的安全逐测试点结果 DTO，以及提交速率限制。
+
+尚未实现：
+- 私有测试包上传/存储、SHA-256 文件完整性验证和独立题目审核/发布流程。
+- 生产 Scheduler/Worker/Runner、编译工具链镜像、系统调用过滤和强隔离运行时。
+- 从提交到真实 C++17 判题结果的端到端运行。
+- 生产部署、并发压测、沙箱对抗测试和安全评审。
+
+因此当前 API 不会执行学生代码；队列记录存在不等于评测已完成。正式开放必须先完成上述隔离评测和安全验收。
