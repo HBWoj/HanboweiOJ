@@ -93,6 +93,7 @@ def test_published_lesson_is_listed_by_stage():
     ]
     assert [lesson["id"] for lesson in lessons] == expected_ids
 
+
 def test_computer_architecture_lesson_covers_core_components():
     lesson = get_lesson("beginner.computer.architecture.lesson-01")
 
