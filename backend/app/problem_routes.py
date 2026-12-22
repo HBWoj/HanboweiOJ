@@ -106,6 +106,7 @@ class ProblemSummary(BaseModel):
     title: str
     status: str
     latest_version: int | None
+    knowledge_point_ids: list[str] = Field(default_factory=list)
 
 
 class ProblemDetail(ProblemSummary):
@@ -192,6 +193,7 @@ def create_problem(
             title=problem.title,
             status=problem.status,
             latest_version=version.version,
+            knowledge_point_ids=knowledge_point_ids,
         )
     except IntegrityError as exc:
         db.rollback()
@@ -221,35 +223,58 @@ def list_problems(
     if not problems:
         return []
 
-    # Fetch the visible latest version for every listed problem in one grouped query.
-    # Teachers may see all revisions of their own problems, but only published
-    # revisions of other teachers' problems. Students only see published revisions.
-    versions_query = (
-        select(ProblemVersion.problem_id, func.max(ProblemVersion.version))
+    # Rank only versions visible to this actor, then return the latest visible
+    # version and its knowledge-point mapping in one query (no N+1 lookups).
+    ranked_versions = (
+        select(
+            ProblemVersion.problem_id.label("problem_id"),
+            ProblemVersion.version.label("version"),
+            ProblemVersion.knowledge_point_ids.label("knowledge_point_ids"),
+            func.row_number()
+            .over(
+                partition_by=ProblemVersion.problem_id,
+                order_by=ProblemVersion.version.desc(),
+            )
+            .label("version_rank"),
+        )
         .join(Problem, Problem.id == ProblemVersion.problem_id)
-        .group_by(ProblemVersion.problem_id)
     )
     if actor.role == "student":
-        versions_query = versions_query.where(
+        ranked_versions = ranked_versions.where(
             Problem.status == "published",
             ProblemVersion.status == "published",
         )
     elif actor.role == "teacher":
-        versions_query = versions_query.where(
+        ranked_versions = ranked_versions.where(
             or_(
                 Problem.owner_id == actor.id,
                 ProblemVersion.status == "published",
             )
         )
 
-    latest_versions = dict(db.execute(versions_query).all())
+    visible_versions = ranked_versions.subquery()
+    latest_versions = {
+        problem_id: (version, knowledge_point_ids or [])
+        for problem_id, version, knowledge_point_ids in db.execute(
+            select(
+                visible_versions.c.problem_id,
+                visible_versions.c.version,
+                visible_versions.c.knowledge_point_ids,
+            ).where(visible_versions.c.version_rank == 1)
+        ).all()
+    }
     return [
         ProblemSummary(
             id=problem.id,
             slug=problem.slug,
             title=problem.title,
             status=problem.status,
-            latest_version=latest_versions.get(problem.id),
+            latest_version=(
+                latest_versions[problem.id][0] if problem.id in latest_versions else None
+            ),
+            knowledge_point_ids=(
+                latest_versions[problem.id][1] if problem.id in latest_versions else []
+            ),
         )
         for problem in problems
     ]
@@ -286,6 +311,7 @@ def read_problem(
         title=problem.title,
         status=problem.status,
         latest_version=version.version,
+        knowledge_point_ids=version.knowledge_point_ids or [],
         version_id=version.id,
         statement_md=version.statement_md,
         input_format=version.input_format,
@@ -354,6 +380,7 @@ def create_problem_version(
         title=problem.title,
         status=problem.status,
         latest_version=version.version,
+        knowledge_point_ids=knowledge_point_ids,
     )
 
 

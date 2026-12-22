@@ -567,6 +567,7 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
                     input_format="输入",
                     output_format="输出",
                     constraints_text="范围",
+                    knowledge_point_ids=["beginner.cpp.constants_variables"],
                     status="draft",
                 ),
                 ProblemVersion(
@@ -576,6 +577,7 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
                     input_format="输入",
                     output_format="输出",
                     constraints_text="范围",
+                    knowledge_point_ids=["beginner.cpp.input_output"],
                     status="published",
                 ),
                 ProblemVersion(
@@ -605,6 +607,11 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
         assert response.status_code == 200
         versions = {item["slug"]: item["latest_version"] for item in response.json()}
         assert versions == {"other-published": 1, "owned-draft": 2}
+        mappings = {item["slug"]: item["knowledge_point_ids"] for item in response.json()}
+        assert mappings == {
+            "other-published": ["beginner.cpp.input_output"],
+            "owned-draft": ["beginner.cpp.constants_variables"],
+        }
         assert len(version_queries) == 1
     finally:
         cleanup(engine, db)

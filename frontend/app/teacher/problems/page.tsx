@@ -20,6 +20,7 @@ type ProblemSummary = {
   title: string;
   status: string;
   latest_version: number | null;
+  knowledge_point_ids: string[];
 };
 type CatalogResponse = { items: KnowledgePoint[] };
 
@@ -95,6 +96,7 @@ export default function TeacherProblemsPage() {
   }, [router]);
 
   const visiblePoints = points.filter((point) => point.id.startsWith(`${stage}.`));
+  const pointsById = new Map(points.map((point) => [point.id, point.title]));
 
   function togglePoint(pointId: string) {
     setSelectedPoints((current) =>
@@ -246,6 +248,12 @@ export default function TeacherProblemsPage() {
                 <p className="eyebrow">PROBLEM · {problem.slug}</p>
                 <h3>{problem.title}</h3>
                 <p className="cardDescription">状态：{problem.status === "draft" ? "草稿" : problem.status} · 版本：{problem.latest_version ?? "暂无"}</p>
+                <p className="fieldHint">
+                  当前版本知识点：
+                  {problem.knowledge_point_ids.length
+                    ? problem.knowledge_point_ids.map((id) => pointsById.get(id) ?? id).join("、")
+                    : "尚未标注；请编辑草稿并补充准确映射。"}
+                </p>
                 <Link className="quietButton" href={`/problems/${encodeURIComponent(problem.slug)}`}>查看题目</Link>
               </article>
             )) : <p className="emptyState">还没有题目。可以先创建第一道原创题目草稿。</p>}
