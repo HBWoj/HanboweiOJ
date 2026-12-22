@@ -40,6 +40,7 @@ from app.lesson_content_high_precision import HIGH_PRECISION_LESSONS
 from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
+from app.lesson_content_interval_dp import INTERVAL_DP_LESSONS
 from app.lesson_content_intermediate_associative_stl import INTERMEDIATE_ASSOCIATIVE_STL_LESSONS
 from app.lesson_content_intermediate_deque_priority_queue import (
     INTERMEDIATE_DEQUE_PRIORITY_QUEUE_LESSONS,
