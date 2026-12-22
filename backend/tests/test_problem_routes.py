@@ -598,14 +598,16 @@ def test_problem_list_batches_latest_version_lookup_and_preserves_visibility():
                 ProblemVersion.version == 2,
             )
         )
-        db.add(TestPackage(
-            problem_version_id=latest_own_version.id,
-            storage_key="sha256/cc/" + "c" * 64 + ".zip",
-            sha256="c" * 64,
-            manifest={"schema_version": 1, "test_count": 2, "total_score": 100},
-            status="verified",
-            review_status="approved",
-        ))
+        db.add(
+            TestPackage(
+                problem_version_id=latest_own_version.id,
+                storage_key="sha256/cc/" + "c" * 64 + ".zip",
+                sha256="c" * 64,
+                manifest={"schema_version": 1, "test_count": 2, "total_score": 100},
+                status="verified",
+                review_status="approved",
+            )
+        )
         db.commit()
 
         version_queries = []
