@@ -55,6 +55,7 @@ export default function LessonDetailPage() {
   const [loading, setLoading] = useState(true);
   const [completedAt, setCompletedAt] = useState<string | null>(null);
   const [matchedProblems, setMatchedProblems] = useState<LessonProblem[]>([]);
+  const [practiceBusy, setPracticeBusy] = useState(true);
   const [progressBusy, setProgressBusy] = useState(false);
   const [progressError, setProgressError] = useState("");
   const [practiceError, setPracticeError] = useState("");
@@ -74,6 +75,7 @@ export default function LessonDetailPage() {
     setLesson(null);
     setCompletedAt(null);
     setMatchedProblems([]);
+    setPracticeBusy(true);
     setProgressError("");
     setPracticeError("");
 
@@ -123,6 +125,9 @@ export default function LessonDetailPage() {
         } else {
           setPracticeError("配套题库暂时无法加载，请稍后重试；这不会影响本课内容。");
         }
+      })
+      .finally(() => {
+        if (active) setPracticeBusy(false);
       });
     return () => {
       active = false;
@@ -174,6 +179,7 @@ export default function LessonDetailPage() {
           <section className="lessonPanel">
             <h2>本课学习记录</h2>
             <p>{completedAt ? "已记录本课完成。可以随时重新打开课程复习。" : "学完课程并完成自检后，可以在这里标记完成。"}</p>
+            {progressError ? <p className="formError" role="alert">{progressError}</p> : null}
             <button
               className="secondaryButton"
               type="button"
@@ -241,7 +247,11 @@ export default function LessonDetailPage() {
           <section className="lessonPanel">
             <h2>配套题库练习</h2>
             <p>以下题目仅来自教师审核并正式发布、且明确关联本课知识点的题库。没有匹配题目时，不会用未经核验的外部题号代替。</p>
-            {practiceError ? null : matchedProblems.length ? (
+            {practiceBusy ? (
+              <p className="lessonNote">正在加载本课配套题目…</p>
+            ) : practiceError ? (
+              <p className="formError" role="alert">{practiceError}</p>
+            ) : matchedProblems.length ? (
               <ul>
                 {matchedProblems.map((problem) => (
                   <li key={problem.id}>
@@ -251,7 +261,9 @@ export default function LessonDetailPage() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="lessonNote">当前尚无已发布且完成知识点映射的配套题目。教师发布并标注本课知识点后，题目会自动出现在这里。</p>}
+            ) : (
+              <p className="lessonNote">当前尚无已发布且完成知识点映射的配套题目。教师发布并标注本课知识点后，题目会自动出现在这里。</p>
+            )}
           </section>
           <section className="lessonPanel">
             <h2>课后练习</h2>
