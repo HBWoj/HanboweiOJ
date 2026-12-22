@@ -40,7 +40,6 @@ from app.lesson_content_high_precision import HIGH_PRECISION_LESSONS
 from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
-from app.lesson_content_interval_dp import INTERVAL_DP_LESSONS
 from app.lesson_content_intermediate_associative_stl import INTERMEDIATE_ASSOCIATIVE_STL_LESSONS
 from app.lesson_content_intermediate_deque_priority_queue import (
     INTERMEDIATE_DEQUE_PRIORITY_QUEUE_LESSONS,
@@ -53,6 +52,7 @@ from app.lesson_content_intermediate_priority_queue_heap import (
 from app.lesson_content_intermediate_segment_tree import INTERMEDIATE_SEGMENT_TREE_LESSONS
 from app.lesson_content_intermediate_sparse_table import INTERMEDIATE_SPARSE_TABLE_LESSONS
 from app.lesson_content_intermediate_stl_iterators import INTERMEDIATE_STL_ITERATOR_LESSONS
+from app.lesson_content_interval_dp import INTERVAL_DP_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
 from app.lesson_content_linked_list import LINKED_LIST_LESSONS
 from app.lesson_content_loops import LOOP_LESSONS
