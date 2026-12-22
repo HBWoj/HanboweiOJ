@@ -90,7 +90,7 @@ HIGH_PRECISION_LESSONS = [
                     "处理完所有位后，得到的商可能有前导零，需要删除；最终余数必须满足 0 <= remainder < divisor。",
                     "本节要求 divisor 是正整数。若除数为 0，除法没有定义，程序必须依据题目约束拒绝或避免这种输入。时间复杂度为 O(n)。",
                 ],
-                "code": "#include <iostream>\n#include <string>\n\nint main() {\n    std::string a;\n    long long divisor;\n    std::cin >> a >> divisor; // 假设 divisor > 0\n\n    std::string quotient;\n    long long remainder = 0;\n    for (char ch : a) {\n        long long current = remainder * 10 + (ch - '0');\n        quotient.push_back(static_cast<char>('0' + current / divisor));\n        remainder = current % divisor;\n    }\n\n    std::size_t first = quotient.find_first_not_of('0');\n    if (first == std::string::npos) {\n        quotient = \"0\";\n    } else {\n        quotient.erase(0, first);\n    }\n    std::cout << quotient << ' ' << remainder << '\\n';\n    return 0;\n}",
+                "code": "#include <iostream>\n#include <string>\n\nint main() {\n    std::string a;\n    int divisor;\n    std::cin >> a >> divisor; // 假设 divisor > 0\n\n    std::string quotient;\n    long long remainder = 0;\n    for (char ch : a) {\n        long long current = remainder * 10 + (ch - '0');\n        quotient.push_back(static_cast<char>('0' + current / divisor));\n        remainder = current % divisor;\n    }\n\n    std::size_t first = quotient.find_first_not_of('0');\n    if (first == std::string::npos) {\n        quotient = \"0\";\n    } else {\n        quotient.erase(0, first);\n    }\n    std::cout << quotient << ' ' << remainder << '\\n';\n    return 0;\n}",
                 "input": "123456789 7",
                 "output": "17636684 1",
             },
