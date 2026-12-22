@@ -10,7 +10,7 @@ HIGH_PRECISION_LESSONS = [
         "duration_minutes": 75,
         "source": {
             "syllabus": "CCF-NOI-2025",
-            "printed_pages": [16],
+            "printed_pages": [15, 16],
             "knowledge": "高精度整数加法、减法、乘法，以及高精度整数除以单精度整数的商和余数。",
         },
         "status": "published",
