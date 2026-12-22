@@ -386,3 +386,13 @@
 - 最新 CI run `50959296633`（run #1944）frontend、backend、container-images 全部 success，包含后端测试、Ruff、PostgreSQL Alembic 迁移、前端生产构建、镜像 non-root 和 Compose health checks。
 - PR #68 head 相对 base ahead 14、behind 36，GitHub 报告 mergeable=false。必须基于目标分支最新提交进行安全集成，保留目标分支后续比赛时序、Problem memory limit 等已有变更；不得强制合并或覆盖。
 - 教师题目草稿页已有 NOI 知识点选择，发布仍受测试包完整性验证、独立审核及 Runner 发布门禁控制。学生真实 C++17 代码执行仍需生产 Runner、独立隔离、资源限制、网络/文件系统约束、服务端防重放部署及对抗验收。
+
+
+## 2026-12-22 PR #69 合并完成与集成验证
+
+- 由于原 PR #68 基于落后 36 个提交的旧分支，未强制合并；已将功能变更重新集成到目标分支最新 HEAD `9d8c39b3ab8efa67c4bcd275009624d694b752fa`，新建 PR #69。
+- PR #69 `feat/review-queue-lesson-practice-integration` → `feat/first-curriculum-lesson`，在合并前确认 `mergeable=true`，并通过最新 HEAD CI run `50960114211`（run #1947）：frontend、backend、container-images 全部 completed/success；后端 `478 passed, 1 warning`，Ruff、PostgreSQL Alembic 迁移、前端依赖审计/格式/类型/生产构建、镜像 non-root 与 Compose health checks 全部通过。
+- PR #69 已标记 ready 并 squash merge；合并提交 `b2c5a25042afadea08a0209cd949182ddf9478ab`。PR #68 已关闭并注明由 PR #69 替代，不存在功能丢失。
+- 本轮已完成：个人错题到期队列服务端筛选与前端筛选；课程详情按精确 NOI 知识点映射已发布题目；只选每题最新已发布版本，避免旧版本标签造成错误匹配；API/前端/测试/路线图同步更新。
+- 合并提交的后续 CI run `50960490903`（run #1948）已排队/待确认；后续以合并提交 CI 最终状态为准。
+- 下一优先级：教师端题目列表显示当前版本的知识点映射和审核状态；阶段学习报告/长期趋势；持续完善课程与练习题的经核验映射。学生真实 C++17 代码执行仍受生产 Runner、独立隔离、资源/网络/文件系统限制、防重放部署和对抗测试强制门禁约束。
