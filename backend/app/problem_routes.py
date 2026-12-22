@@ -320,7 +320,6 @@ def read_problem(
         samples=version.samples,
         time_limit_ms=version.time_limit_ms,
         memory_limit_mb=version.memory_limit_mb,
-        knowledge_point_ids=version.knowledge_point_ids,
         tags=version.tags,
         difficulty=version.difficulty,
     )
