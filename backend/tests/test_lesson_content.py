@@ -478,7 +478,7 @@ def test_interval_dp_lesson_covers_state_transition_and_order():
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 8
     assert "dp[l][r]" in lesson["sections"][1]["paragraphs"][2]
-    assert "prefix[r] - prefix[l - 1]" in lesson["sections"][2]["paragraphs"][0]
+    assert "prefix[r] - prefix[l - 1]" in lesson["sections"][2]["paragraphs"][1]
     assert lesson["sections"][2]["output"] == "19"
 
 
