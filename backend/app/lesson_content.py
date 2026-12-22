@@ -23,7 +23,7 @@ from app.lesson_content_dfs_bfs import GRAPH_TRAVERSAL_LESSONS
 from app.lesson_content_difference import DIFFERENCE_LESSONS
 from app.lesson_content_divide_conquer import DIVIDE_CONQUER_LESSONS
 from app.lesson_content_doubling import DOUBLING_LESSONS
-from app.lesson_content_dp_interval import INTERVAL_DP_LESSONS
+from app.lesson_content_interval_dp import INTERVAL_DP_LESSONS
 from app.lesson_content_dp_intro import DP_INTRO_LESSONS
 from app.lesson_content_dp_one_dimensional import DP_ONE_DIMENSIONAL_LESSONS
 from app.lesson_content_file_management import FILE_MANAGEMENT_LESSONS
