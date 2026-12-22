@@ -17,6 +17,14 @@ type LessonSection = {
   expected_files?: Record<string, string>;
 };
 
+type LessonProblem = {
+  id: string;
+  slug: string;
+  title: string;
+  difficulty: string | null;
+  tags: string[];
+};
+
 type Lesson = {
   id: string;
   title: string;
@@ -46,6 +54,7 @@ export default function LessonDetailPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [completedAt, setCompletedAt] = useState<string | null>(null);
+  const [matchedProblems, setMatchedProblems] = useState<LessonProblem[]>([]);
   const [progressBusy, setProgressBusy] = useState(false);
   const stageLabel =
     lesson?.stage === "beginner"
@@ -61,11 +70,13 @@ export default function LessonDetailPage() {
     Promise.all([
       apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`),
       apiRequest<{ lesson_id: string; completed_at: string }[]>("/api/v1/lessons/me/progress"),
+      apiRequest<LessonProblem[]>("/api/v1/lessons/" + encodeURIComponent(lessonId) + "/problems"),
     ])
-      .then(([data, progress]) => {
+      .then(([data, progress, problems]) => {
         if (!active) return;
         setLesson(data);
         setCompletedAt(progress.find((item) => item.lesson_id === lessonId)?.completed_at ?? null);
+        setMatchedProblems(problems);
       })
       .catch((caught: unknown) => {
         if (!active) return;
@@ -191,6 +202,21 @@ export default function LessonDetailPage() {
                 <h3>{item.mistake}</h3><p>{item.why}</p><p><strong>改正：</strong>{item.fix}</p>
               </div>
             ))}
+          </section>
+          <section className="lessonPanel">
+            <h2>配套题库练习</h2>
+            <p>以下题目仅来自教师审核并正式发布、且明确关联本课知识点的题库。没有匹配题目时，不会用未经核验的外部题号代替。</p>
+            {matchedProblems.length ? (
+              <ul>
+                {matchedProblems.map((problem) => (
+                  <li key={problem.id}>
+                    <Link href={"/problems/" + encodeURIComponent(problem.slug)}>{problem.title}</Link>
+                    {problem.difficulty ? " · 难度：" + problem.difficulty : ""}
+                    {problem.tags.length ? " · " + problem.tags.join("、") : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="lessonNote">当前尚无已发布且完成知识点映射的配套题目。教师发布并标注本课知识点后，题目会自动出现在这里。</p>}
           </section>
           <section className="lessonPanel">
             <h2>课后练习</h2>

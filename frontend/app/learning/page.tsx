@@ -108,6 +108,7 @@ export default function LearningProfilePage() {
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
   const [mistakeSummary, setMistakeSummary] = useState<MistakeReviewSummary | null>(null);
   const [mistakesLoading, setMistakesLoading] = useState(true);
+  const [dueOnlyMistakes, setDueOnlyMistakes] = useState(false);
   const [hasMoreMistakes, setHasMoreMistakes] = useState(false);
   const [loadingMoreMistakes, setLoadingMoreMistakes] = useState(false);
   const [mistakeError, setMistakeError] = useState("");
@@ -146,13 +147,32 @@ export default function LearningProfilePage() {
     };
   }, []);
 
+  async function setMistakeQueueFilter(dueOnly: boolean) {
+    if (dueOnly === dueOnlyMistakes) return;
+    setMistakesLoading(true);
+    setMistakeError("");
+    try {
+      const query = dueOnly ? "?due_only=true&limit=200" : "?limit=200";
+      const records = await apiRequest<MistakeRecord[]>("/api/v1/learning/mistakes" + query);
+      setDueOnlyMistakes(dueOnly);
+      setMistakes(records);
+      setHasMoreMistakes(records.length === 200);
+      setMistakeNotes((current) => ({ ...current, ...Object.fromEntries(records.map((item) => [item.id, item.note])) }));
+      setReviewDates((current) => ({ ...current, ...Object.fromEntries(records.map((item) => [item.id, item.next_review_at?.slice(0, 10) ?? ""])) }));
+    } catch (caught) {
+      setMistakeError(caught instanceof Error ? caught.message : "切换复习队列失败。");
+    } finally {
+      setMistakesLoading(false);
+    }
+  }
+
   async function loadMoreMistakes() {
     if (!hasMoreMistakes || loadingMoreMistakes) return;
     setLoadingMoreMistakes(true);
     setMistakeError("");
     try {
       const records = await apiRequest<MistakeRecord[]>(
-        `/api/v1/learning/mistakes?limit=200&offset=${mistakes.length}`,
+        `/api/v1/learning/mistakes?${dueOnlyMistakes ? "due_only=true&" : ""}limit=200&offset=${mistakes.length}`,
       );
       setMistakes((current) => [...current, ...records]);
       setMistakeNotes((current) => ({
@@ -200,7 +220,9 @@ export default function LearningProfilePage() {
           body: JSON.stringify(patch),
         },
       );
-      setMistakes((current) => current.map((item) => item.id === mistakeId ? updated : item));
+      setMistakes((current) => dueOnlyMistakes && (updated.review_status === "mastered" || updated.review_status === "dismissed" || !updated.next_review_at || new Date(updated.next_review_at).getTime() > Date.now())
+        ? current.filter((item) => item.id !== mistakeId)
+        : current.map((item) => item.id === mistakeId ? updated : item));
       setMistakeNotes((current) => ({ ...current, [mistakeId]: updated.note }));
       setReviewDates((current) => ({
         ...current,
@@ -369,6 +391,10 @@ export default function LearningProfilePage() {
 
           <section id="mistakes" className="dashboardCard">
             <h2>错题归档</h2>
+            <div className="learningMistakeActions" role="group" aria-label="错题列表筛选">
+              <button type="button" className={!dueOnlyMistakes ? "secondaryButton" : "quietButton"} aria-pressed={!dueOnlyMistakes} onClick={() => void setMistakeQueueFilter(false)}>全部错题</button>
+              <button type="button" className={dueOnlyMistakes ? "secondaryButton" : "quietButton"} aria-pressed={dueOnlyMistakes} onClick={() => void setMistakeQueueFilter(true)}>仅看已到期</button>
+            </div>
             <p className="cardDescription">
               这里只保存你自己的已完成失败提交。可以记录复盘思路、安排下次复习，并在真正掌握后标记完成。
             </p>
@@ -451,7 +477,7 @@ export default function LearningProfilePage() {
               </ul>
             ) : null}
             {!mistakesLoading && !mistakes.length ? (
-              <p className="emptyState">还没有归档的错题。可以在提交详情中把需要复盘的失败提交加入错题本。</p>
+              <p className="emptyState">{dueOnlyMistakes ? "当前没有到期或逾期的待复习错题。" : "还没有归档的错题。可以在提交详情中把需要复盘的失败提交加入错题本。"}</p>
             ) : null}
             {hasMoreMistakes ? (
               <button

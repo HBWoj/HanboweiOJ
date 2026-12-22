@@ -378,3 +378,11 @@
 - PR #24 已关闭并合并，合并提交 `a294794c674983efbf939d6c6a363c43416f2d45`。后续工作在 `feat/mvp-post-merge-hardening` 分支进行。
 
 - 最新交接文档提交 `d3563f89` 的 CI run `50218029471` 全部 success，后端 474 passed、1 warning；当前无需再依赖旧的 PR #24 draft/open 状态记录。
+
+## 2026-12-22 到期复习与课程题库映射交接
+
+- 到期错题队列与课程配套题库映射已验证于 PR #68 对应分支；PR #68 仍 open/draft，尚未合并。
+- 课程题目映射查询使用数据库子查询选取每题最新已发布版本，只读取题目 ID、slug、标题、难度、标签和知识点 ID；最新版本更改知识点后，旧版本映射不再使题目显示在课程练习区。
+- 最新 CI run `50959296633`（run #1944）frontend、backend、container-images 全部 success，包含后端测试、Ruff、PostgreSQL Alembic 迁移、前端生产构建、镜像 non-root 和 Compose health checks。
+- PR #68 head 相对 base ahead 14、behind 36，GitHub 报告 mergeable=false。必须基于目标分支最新提交进行安全集成，保留目标分支后续比赛时序、Problem memory limit 等已有变更；不得强制合并或覆盖。
+- 教师题目草稿页已有 NOI 知识点选择，发布仍受测试包完整性验证、独立审核及 Runner 发布门禁控制。学生真实 C++17 代码执行仍需生产 Runner、独立隔离、资源限制、网络/文件系统约束、服务端防重放部署及对抗验收。
