@@ -371,7 +371,7 @@ def test_number_theory_lesson_covers_factors_and_prime_testing():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "d <= n / d" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("取整与模运算")
 
@@ -386,7 +386,7 @@ def test_algebra_geometry_lesson_covers_formulas_and_numeric_precision():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "base * height / 2.0" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("初等数论")
 
@@ -401,7 +401,7 @@ def test_gcd_lesson_covers_euclidean_algorithm_and_lcm():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "a%b" in lesson["sections"][2]["paragraphs"][1]
     assert lesson["sections"][2]["output"] == "6"
     assert lesson["sections"][3]["output"] == "6 36"
@@ -418,7 +418,7 @@ def test_sieve_lesson_covers_prime_marking_and_bounds():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert "p * p" in lesson["sections"][2]["code"]
     assert lesson["next_lesson"].startswith("线性筛")
 
@@ -1546,7 +1546,7 @@ def test_number_systems_lesson_covers_base_conversion_and_place_values():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert lesson["sections"][2]["output"] == "11010"
     assert lesson["sections"][3]["output"] == "42"
     assert "digits[n % base]" in lesson["sections"][2]["code"]
@@ -1563,7 +1563,7 @@ def test_floor_mod_lesson_covers_negative_division_and_modulo():
     assert len(lesson["common_mistakes"]) == 5
     assert len(lesson["exercises"]) == 3
     assert len(lesson["mastery_check"]) == 6
-    assert lesson["source"]["printed_pages"] == [16]
+    assert lesson["source"]["printed_pages"] == [17]
     assert lesson["sections"][0]["output"] == "2\n-2"
     assert lesson["sections"][2]["output"] == "3"
     assert lesson["sections"][4]["output"] == "-3"
