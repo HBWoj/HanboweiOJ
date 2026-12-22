@@ -67,6 +67,14 @@ export default function LessonDetailPage() {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
+    setLesson(null);
+    setCompletedAt(null);
+    setMatchedProblems([]);
+    setProgressError("");
+    setPracticeError("");
+
     apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`)
       .then((data) => {
         if (active) setLesson(data);
