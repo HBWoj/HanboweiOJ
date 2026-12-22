@@ -236,6 +236,7 @@ def test_lesson_problem_queue_returns_only_published_exact_knowledge_point_match
     finally:
         cleanup(engine, db)
 
+
 def test_lesson_problem_queue_keeps_last_published_mapping_when_newer_revision_is_draft():
     engine, db, _student, _other_student, client = setup_client()
     try:
@@ -293,6 +294,7 @@ def test_lesson_problem_queue_keeps_last_published_mapping_when_newer_revision_i
     finally:
         cleanup(engine, db)
 
+
 def test_lesson_problem_queue_returns_empty_when_lesson_has_no_knowledge_point(monkeypatch):
     engine, db, _student, _other_student, client = setup_client()
     try:
@@ -323,9 +325,7 @@ def test_lesson_problem_queue_returns_empty_when_lesson_has_no_knowledge_point(m
             lambda lesson_id: {"id": lesson_id, "title": "尚未完成知识点映射"},
         )
 
-        response = client.get(
-            "/api/v1/lessons/beginner.cpp.input_output.lesson-01/problems"
-        )
+        response = client.get("/api/v1/lessons/beginner.cpp.input_output.lesson-01/problems")
 
         assert response.status_code == 200
         assert response.json() == []
