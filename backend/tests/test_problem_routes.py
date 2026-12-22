@@ -699,6 +699,7 @@ def test_problem_memory_limit_is_bounded_by_api_and_database(monkeypatch):
     finally:
         cleanup(engine, db)
 
+
 def test_problem_revision_rejects_duplicate_knowledge_point_ids(monkeypatch):
     monkeypatch.setattr("app.problem_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _teacher, client = setup_client("teacher", "duplicateknowledgepointrevision")
