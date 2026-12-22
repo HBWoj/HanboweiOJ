@@ -235,3 +235,60 @@ def test_lesson_problem_queue_returns_only_published_exact_knowledge_point_match
         assert unknown.status_code == 404
     finally:
         cleanup(engine, db)
+
+def test_lesson_problem_queue_keeps_last_published_mapping_when_newer_revision_is_draft():
+    engine, db, _student, _other_student, client = setup_client()
+    try:
+        problem = Problem(
+            slug="lesson-published-before-draft",
+            title="已发布版本仍可用于课程练习",
+            status="published",
+        )
+        db.add(problem)
+        db.flush()
+        db.add_all(
+            [
+                ProblemVersion(
+                    problem_id=problem.id,
+                    version=1,
+                    statement_md="已审核发布的输入输出题。",
+                    input_format="输入一个整数。",
+                    output_format="输出该整数。",
+                    constraints_text="整数范围。",
+                    samples=[{"input": "8", "output": "8"}],
+                    knowledge_point_ids=["beginner.cpp.input_output"],
+                    tags=["已审核"],
+                    difficulty="入门",
+                    status="published",
+                ),
+                ProblemVersion(
+                    problem_id=problem.id,
+                    version=2,
+                    statement_md="尚未审核的新修订。",
+                    input_format="新的输入。",
+                    output_format="新的输出。",
+                    constraints_text="新的范围。",
+                    samples=[{"input": "9", "output": "9"}],
+                    knowledge_point_ids=["beginner.cpp.constants_variables"],
+                    tags=["待审核"],
+                    difficulty="提高",
+                    status="draft",
+                ),
+            ]
+        )
+        db.commit()
+
+        response = client.get("/api/v1/lessons/beginner.cpp.input_output.lesson-01/problems")
+
+        assert response.status_code == 200
+        assert response.json() == [
+            {
+                "id": str(problem.id),
+                "slug": "lesson-published-before-draft",
+                "title": "已发布版本仍可用于课程练习",
+                "difficulty": "入门",
+                "tags": ["已审核"],
+            }
+        ]
+    finally:
+        cleanup(engine, db)
