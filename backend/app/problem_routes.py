@@ -225,20 +225,17 @@ def list_problems(
 
     # Rank only versions visible to this actor, then return the latest visible
     # version and its knowledge-point mapping in one query (no N+1 lookups).
-    ranked_versions = (
-        select(
-            ProblemVersion.problem_id.label("problem_id"),
-            ProblemVersion.version.label("version"),
-            ProblemVersion.knowledge_point_ids.label("knowledge_point_ids"),
-            func.row_number()
-            .over(
-                partition_by=ProblemVersion.problem_id,
-                order_by=ProblemVersion.version.desc(),
-            )
-            .label("version_rank"),
+    ranked_versions = select(
+        ProblemVersion.problem_id.label("problem_id"),
+        ProblemVersion.version.label("version"),
+        ProblemVersion.knowledge_point_ids.label("knowledge_point_ids"),
+        func.row_number()
+        .over(
+            partition_by=ProblemVersion.problem_id,
+            order_by=ProblemVersion.version.desc(),
         )
-        .join(Problem, Problem.id == ProblemVersion.problem_id)
-    )
+        .label("version_rank"),
+    ).join(Problem, Problem.id == ProblemVersion.problem_id)
     if actor.role == "student":
         ranked_versions = ranked_versions.where(
             Problem.status == "published",
