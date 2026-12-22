@@ -292,3 +292,42 @@ def test_lesson_problem_queue_keeps_last_published_mapping_when_newer_revision_i
         ]
     finally:
         cleanup(engine, db)
+
+def test_lesson_problem_queue_returns_empty_when_lesson_has_no_knowledge_point(monkeypatch):
+    engine, db, _student, _other_student, client = setup_client()
+    try:
+        problem = Problem(
+            slug="lesson-unmapped-topic",
+            title="不应被错误关联的题目",
+            status="published",
+        )
+        db.add(problem)
+        db.flush()
+        db.add(
+            ProblemVersion(
+                problem_id=problem.id,
+                version=1,
+                statement_md="已发布题目。",
+                input_format="输入。",
+                output_format="输出。",
+                constraints_text="范围。",
+                samples=[{"input": "1", "output": "1"}],
+                knowledge_point_ids=["beginner.cpp.input_output"],
+                status="published",
+            )
+        )
+        db.commit()
+
+        monkeypatch.setattr(
+            "app.lesson_routes.get_lesson",
+            lambda lesson_id: {"id": lesson_id, "title": "尚未完成知识点映射"},
+        )
+
+        response = client.get(
+            "/api/v1/lessons/beginner.cpp.input_output.lesson-01/problems"
+        )
+
+        assert response.status_code == 200
+        assert response.json() == []
+    finally:
+        cleanup(engine, db)
