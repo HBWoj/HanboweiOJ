@@ -55,7 +55,9 @@ export default function LessonDetailPage() {
   const [loading, setLoading] = useState(true);
   const [completedAt, setCompletedAt] = useState<string | null>(null);
   const [matchedProblems, setMatchedProblems] = useState<LessonProblem[]>([]);
-  const [progressBusy, setProgressBusy] = useState(false);\n  const [progressError, setProgressError] = useState("");\n  const [practiceError, setPracticeError] = useState("");
+  const [progressBusy, setProgressBusy] = useState(false);
+  const [progressError, setProgressError] = useState("");
+  const [practiceError, setPracticeError] = useState("");
   const stageLabel =
     lesson?.stage === "beginner"
       ? "入门级"
