@@ -48,8 +48,12 @@ type Lesson = {
 
 export default function LessonDetailPage() {
   const params = useParams<{ lessonId: string }>();
-  const router = useRouter();
   const lessonId = decodeURIComponent(params.lessonId);
+  return <LessonDetailContent key={lessonId} lessonId={lessonId} />;
+}
+
+function LessonDetailContent({ lessonId }: { lessonId: string }) {
+  const router = useRouter();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -70,15 +74,6 @@ export default function LessonDetailPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
-    setLesson(null);
-    setCompletedAt(null);
-    setMatchedProblems([]);
-    setPracticeBusy(true);
-    setProgressError("");
-    setPracticeError("");
-
     apiRequest<Lesson>(`/api/v1/lessons/${encodeURIComponent(lessonId)}`)
       .then((data) => {
         if (active) setLesson(data);
