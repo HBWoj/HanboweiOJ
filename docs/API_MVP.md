@@ -7,7 +7,7 @@ All endpoints are under `/api/v1`. Authentication and role checks use the existi
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | POST | `/problems` | Teacher/Admin | Create a draft problem and version 1 |
-| GET | `/problems` | Authenticated | List published problems; teachers also see their drafts; admins see all |
+| GET | `/problems` | Authenticated | List visible problems; teachers also see their drafts; admins see all; includes latest visible version's `knowledge_point_ids`; teachers/admins also receive version and test-package review states, which are omitted for students |
 | GET | `/problems/{slug}` | Authenticated | Read the latest visible version |
 | POST | `/problems/{slug}/versions` | Owner Teacher/Admin | Create a new immutable draft revision |
 
