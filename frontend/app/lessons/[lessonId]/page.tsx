@@ -17,6 +17,14 @@ type LessonSection = {
   expected_files?: Record<string, string>;
 };
 
+type LessonProblem = {
+  id: string;
+  slug: string;
+  title: string;
+  difficulty: string | null;
+  tags: string[];
+};
+
 type LuoguProblem = {
   problem_id: string;
   title: string;
