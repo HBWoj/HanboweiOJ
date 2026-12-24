@@ -1,8 +1,10 @@
-# 2026-12-24：生产 Runner trust-zone 文档里程碑
+# 2026-12-24：生产 Runner trust-zone 与密钥轮换进展
 
 - PR #103 `docs: specify production Runner trust zones and sandbox acceptance` 已 squash 合并至 `main`，merge commit：`223fcefa16e4d98dd7dc0fd082b0cc585be58afc`。
-- CI run `51534743901`：backend、frontend、container-images 三个 Job 全部 success。
-- 新文档定义 API / judge controller / dedicated Runner gateway / supervisor / one-shot isolated VM 的信任边界，窄范围网络 allowlist、执行任务与结果的 digest/lease 绑定、fail-closed 生命周期、资源/网络/清理要求及生产验收证据。
-- **范围边界：这是设计与验收契约，不是生产执行实现。** 独立生产 Runner HTTP gateway、隔离执行主机/沙箱监督器、密钥轮换运维、真实主机资源/网络/逃逸对抗测试和端到端 C++17 评测仍未交付；生产代码执行继续关闭，不得在 API 或普通 worker 主机执行学生代码。
-- Issue #102 已关联此里程碑，保持开放直至生产实现与安全验收完成。
-- 下一优先项：Issue #101 课时包分配/FIFO/到期核销运行时实现；Runner 生产执行仍为正式版 P0 安全门槛。
+- PR #106 `feat: add key-id binding to Runner authentication` 已 squash 合并至 `main`，merge commit：`953499fc1d499815ae034faaad72b3dd83c6b4ec`；对应 CI run `51566013924` 全部成功。
+- PR #106 增加 `X-Runner-Key-Id`，将 key ID 纳入 HMAC canonical signed bytes、预期 ID 校验与 replay nonce 命名空间；worker/Compose 配置同步。它只是协议扩展，不是可运营的密钥环或生产网关。
+- PR #107 `feat: add bounded Runner keyring resolver` 正在进行：新增不可变内存 keyring，限制最多 8 个有效 key，严格解析 JSON、拒绝重复/非法 ID、弱密钥和未知/撤销 ID，并覆盖轮换重叠、撤销、配置错误与不可变性测试。
+- PR #107 首轮 CI 的 frontend、container-images 成功；backend 仅在 Ruff import 排序检查失败，尚未运行测试。已按日志修正测试文件 import 排序并提交，等待新一轮 CI。不得把首轮失败误报为代码测试失败。
+- **范围边界：PR #106/#107 都没有交付生产执行。** #107 的 keyring 尚未接入真实 HTTP gateway；trusted transport identity、持久化 replay store、独立执行主机/沙箱监督器、资源/网络限制、对抗性验证及端到端 C++17 评测仍未交付。
+- 学生代码不得在 API 或普通 worker 容器执行；生产代码执行保持关闭，`ALLOW_PROBLEM_PUBLICATION=false`。
+- Issue #102 保持开放，直到生产实现与安全验收完成。下一步：CI 通过后合并 #107；随后实现 keyring 到现有 HMAC verifier 的窄适配层及测试，再建设独立 Runner gateway 与隔离 supervisor。
