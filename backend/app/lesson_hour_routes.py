@@ -80,6 +80,11 @@ def grant_lesson_hour_package(
     if student is None or student.role != "student" or not student.is_active:
         raise HTTPException(status_code=404, detail="Student not found.")
 
+    # Serialize grants for this student before checking the idempotency key.
+    # This also protects first-time account creation when two identical requests
+    # arrive concurrently and no account row exists yet.
+    db.scalar(select(User.id).where(User.id == student.id).with_for_update())
+
     existing = db.scalar(
         select(LessonHourLedger).where(LessonHourLedger.idempotency_key == payload.idempotency_key)
     )
