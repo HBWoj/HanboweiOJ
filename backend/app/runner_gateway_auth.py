@@ -21,6 +21,7 @@ _TIMESTAMP_PATTERN = re.compile(r"^[0-9]{1,12}$")
 _NONCE_PATTERN = re.compile(r"^[0-9a-f]{32}$")
 _SIGNATURE_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _IDENTITY_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_KEY_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 # Test archives are capped at 64 MiB and base64 expands them by roughly one third.
 # Leave bounded room for JSON metadata and source code in the authenticated envelope.
@@ -68,6 +69,7 @@ def verify_runner_request(
     shared_secret: str,
     identity: str,
     nonce_store: NonceStore,
+    key_id: str = "default",
     now: float | None = None,
     allowed_clock_skew_seconds: int = 30,
     max_body_bytes: int = MAX_RUNNER_REQUEST_BYTES,
@@ -83,6 +85,8 @@ def verify_runner_request(
         raise ValueError("Runner shared secret must contain at least 32 UTF-8 bytes")
     if not isinstance(identity, str) or not _IDENTITY_PATTERN.fullmatch(identity):
         raise ValueError("Runner identity is invalid")
+    if not isinstance(key_id, str) or not _KEY_ID_PATTERN.fullmatch(key_id):
+        raise ValueError("Runner key identifier is invalid")
     if (
         isinstance(allowed_clock_skew_seconds, bool)
         or not isinstance(allowed_clock_skew_seconds, int)
@@ -120,11 +124,14 @@ def verify_runner_request(
             raise RunnerAuthenticationError("Runner authentication headers contain duplicates")
         normalized_headers[normalized_key] = value
 
+    supplied_key_id = normalized_headers.get("x-runner-key-id")
     timestamp = normalized_headers.get("x-runner-timestamp")
     nonce = normalized_headers.get("x-runner-nonce")
     signature = normalized_headers.get("x-runner-signature")
-    if not all(isinstance(value, str) for value in (timestamp, nonce, signature)):
+    if not all(isinstance(value, str) for value in (supplied_key_id, timestamp, nonce, signature)):
         raise RunnerAuthenticationError("Runner authentication headers are missing")
+    if supplied_key_id != key_id:
+        raise RunnerAuthenticationError("Runner key identifier is unknown or inactive")
     if not _TIMESTAMP_PATTERN.fullmatch(timestamp):
         raise RunnerAuthenticationError("Runner timestamp is invalid")
     if not _NONCE_PATTERN.fullmatch(nonce):
@@ -146,6 +153,7 @@ def verify_runner_request(
         (
             method.upper().encode("ascii"),
             path.encode("utf-8"),
+            key_id.encode("ascii"),
             timestamp.encode("ascii"),
             nonce.encode("ascii"),
             body,
@@ -162,7 +170,7 @@ def verify_runner_request(
     # Retain claims for the full period in which this timestamp can still be accepted.
     try:
         claimed = nonce_store.claim(
-            f"{identity}:{nonce}",
+            f"{identity}:{key_id}:{nonce}",
             ttl_seconds=(2 * allowed_clock_skew_seconds) + 1,
         )
     except Exception as exc:

@@ -43,6 +43,7 @@ class HTTPRunner:
         *,
         poll_interval_seconds: float = 1.0,
         max_wait_seconds: float = 300.0,
+        key_id: str = "default",
         client: httpx.Client | None = None,
     ) -> None:
         parsed = urlsplit(base_url)
@@ -70,8 +71,18 @@ class HTTPRunner:
         ):
             raise ValueError("Runner polling and deadline settings must be finite and positive")
 
+        if (
+            not isinstance(key_id, str)
+            or not key_id.isascii()
+            or not key_id
+            or len(key_id) > 64
+            or any(not (ch.isalnum() or ch in "._-") for ch in key_id)
+        ):
+            raise ValueError("Runner key identifier is invalid")
+
         self.base_url = base_url.rstrip("/")
         self._secret = shared_secret.encode("utf-8")
+        self.key_id = key_id
         self.poll_interval_seconds = poll_interval_seconds
         self.max_wait_seconds = max_wait_seconds
         self._owns_client = client is None
@@ -92,6 +103,7 @@ class HTTPRunner:
             (
                 method.upper().encode("ascii"),
                 path.encode("utf-8"),
+                self.key_id.encode("ascii"),
                 timestamp.encode("ascii"),
                 nonce.encode("ascii"),
                 body,
@@ -100,6 +112,7 @@ class HTTPRunner:
         signature = hmac.new(self._secret, signed, hashlib.sha256).hexdigest()
         return {
             "Content-Type": "application/json",
+            "X-Runner-Key-Id": self.key_id,
             "X-Runner-Timestamp": timestamp,
             "X-Runner-Nonce": nonce,
             "X-Runner-Signature": signature,

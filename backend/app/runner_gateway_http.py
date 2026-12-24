@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 
 _REQUIRED_HEADERS = {
+    b"x-runner-key-id": "X-Runner-Key-Id",
     b"x-runner-timestamp": "X-Runner-Timestamp",
     b"x-runner-nonce": "X-Runner-Nonce",
     b"x-runner-signature": "X-Runner-Signature",
@@ -114,6 +115,7 @@ async def authenticate_runner_http_request(
     shared_secret: str,
     identity: str,
     nonce_store: NonceStore,
+    key_id: str = "default",
     now: int | None = None,
     allowed_clock_skew_seconds: int = 30,
     max_body_bytes: int = MAX_RUNNER_REQUEST_BYTES,
@@ -155,6 +157,7 @@ async def authenticate_runner_http_request(
         shared_secret=shared_secret,
         identity=identity,
         nonce_store=nonce_store,
+        key_id=key_id,
         now=now,
         allowed_clock_skew_seconds=allowed_clock_skew_seconds,
         max_body_bytes=max_body_bytes,

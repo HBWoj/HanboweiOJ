@@ -68,12 +68,12 @@ The verifier must be idempotent and must not publish a problem version as a side
 
 ### 5.1 Required HMAC request verification and replay defense
 
-The existing HTTP client emits a timestamp, a 128-bit random nonce (32 lowercase hexadecimal characters), and an HMAC-SHA256 signature over the uppercase method, exact request path, timestamp, nonce, and exact request-body bytes. This is request authentication only until a remote gateway verifies every field and enforces one-time nonce use.
+The existing HTTP client emits a key identifier, timestamp, a 128-bit random nonce (32 lowercase hexadecimal characters), and an HMAC-SHA256 signature over the uppercase method, exact request path, key identifier, timestamp, nonce, and exact request-body bytes. The key identifier is carried in `X-Runner-Key-Id`, is restricted to a short ASCII token, and is included in the signed canonical byte sequence. This is request authentication only until a remote gateway verifies every field and enforces one-time nonce use.
 
 A production gateway must reject a request unless all of the following hold:
 
 1. The request arrives over authenticated TLS from an allowed network identity. TLS and network policy are additional controls; neither replaces the message signature.
-2. The key identifier resolves to an active service-specific secret. Keys must be independently provisioned for each environment and rotated with an overlap window; unknown, revoked or expired key identifiers fail closed. The current client protocol has no key-id header yet, so key rotation requires a versioned protocol change before deployment.
+2. The key identifier resolves to an active service-specific secret. Keys must be independently provisioned for each environment and rotated with an overlap window; unknown, revoked or expired key identifiers fail closed. The client now carries and signs `X-Runner-Key-Id`; the gateway must resolve this identifier against an environment-specific keyring and reject unknown, revoked, or expired identifiers before dispatch. Rotation overlap must be explicit and time-bounded.
 3. The timestamp is canonical decimal Unix seconds and falls inside a small configured clock-skew window. Reject malformed, stale and future timestamps; monitor clock synchronization on both sides.
 4. The nonce is exactly 32 lowercase hexadecimal characters. Calculate the expected HMAC over the exact documented byte sequence and compare it using a constant-time comparison. Do not parse and reserialize JSON before signature verification.
 5. After signature verification, atomically reserve the (key_id, nonce) pair in a shared replay store with a TTL longer than the accepted timestamp window. The reservation must use an atomic insert-if-absent operation (for Redis, SET key value NX EX ttl or an equivalent transaction). A duplicate reservation is a replay and must be rejected. All gateway replicas must share the same replay store.
@@ -81,7 +81,7 @@ A production gateway must reject a request unless all of the following hold:
 7. Apply strict body-size limits and request-schema validation after authentication, then independently check job ownership, current lease token, allowed state transition and idempotency. A valid signature alone does not authorize a job or result.
 8. Do not place secrets, signatures, nonces or raw request bodies in ordinary logs. Emit bounded audit events for authentication failures and replay detections without leaking credential material.
 
-The current client generates a fresh nonce per HTTP request, but this repository does not yet contain the corresponding gateway verifier or durable replay store. The nonce-generation tests therefore verify client behavior only; they are not evidence that replay attacks are prevented. Deploying the client against a gateway without these server-side controls is prohibited.
+The current client generates a fresh nonce per HTTP request and signs the configured key identifier. The verifier accepts only the expected active key identifier, binds it into the signature and scopes replay claims by identity plus key identifier. This remains a library capability; the repository does not yet contain the corresponding production gateway route or operational keyring. The nonce-generation tests therefore verify client behavior only; they are not evidence that replay attacks are prevented. Deploying the client against a gateway without these server-side controls is prohibited.
 
 ## 6. Result and student-facing disclosure
 
@@ -239,3 +239,11 @@ Do not put the controller, API and Runner on one unrestricted bridge and call th
 - A failure-injection test proves missing kernel/hypervisor features, missing network policy, unavailable replay store, failed cleanup and invalid credentials all fail closed.
 - Operations evidence includes node patching, image provenance, key rotation, audit logs, alerting, capacity limits, backup/restore and incident response.
 - Production execution remains disabled until the exact target kernel, hypervisor and deployment topology pass this evidence set.
+
+
+
+## 2026-12-24 Runner key-identifier protocol foundation
+
+The Runner client now sends `X-Runner-Key-Id` and includes that identifier in the HMAC canonical byte sequence. The reusable verifier requires the expected active key identifier, rejects unknown/mismatched identifiers before replay-store access, and namespaces nonce claims by authenticated identity plus key identifier. This provides the protocol hook needed for bounded key-rotation overlap and independent per-environment keyrings.
+
+Regression tests cover client emission, signature binding, mismatched/revoked identifiers, invalid identifier syntax, and nonce namespace separation. This is **not** a deployed keyring or production gateway: the worker currently uses the compatibility identifier `default` unless explicitly configured in a later deployment slice; no gateway endpoint, trusted transport identity, rotation operator workflow, or isolated execution supervisor is delivered by this change. Production execution remains disabled.
