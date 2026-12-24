@@ -25,7 +25,9 @@ class MemoryNonceStore:
         return True
 
 
-def sign(method: str, path: str, body: bytes, nonce: str) -> dict[str, str]:
+def sign(
+    method: str, path: str, body: bytes, nonce: str, key_id: str = "default"
+) -> dict[str, str]:
     import hashlib
     import hmac
 
@@ -33,7 +35,7 @@ def sign(method: str, path: str, body: bytes, nonce: str) -> dict[str, str]:
         (
             method.upper().encode("ascii"),
             path.encode("ascii"),
-            b"default",
+            key_id.encode("ascii"),
             str(NOW).encode("ascii"),
             nonce.encode("ascii"),
             body,
@@ -41,14 +43,19 @@ def sign(method: str, path: str, body: bytes, nonce: str) -> dict[str, str]:
     )
     signature = hmac.new(SECRET.encode(), signed, hashlib.sha256).hexdigest()
     return {
-        "X-Runner-Key-Id": "default",
+        "X-Runner-Key-Id": key_id,
         "X-Runner-Timestamp": str(NOW),
         "X-Runner-Nonce": nonce,
         "X-Runner-Signature": signature,
     }
 
 
-def make_client(store: MemoryNonceStore, *, max_body_bytes: int = 1024):
+def make_client(
+    store: MemoryNonceStore,
+    *,
+    max_body_bytes: int = 1024,
+    key_id: str = "default",
+):
     app = FastAPI()
 
     @app.post("/v1/jobs")
@@ -59,6 +66,7 @@ def make_client(store: MemoryNonceStore, *, max_body_bytes: int = 1024):
                 shared_secret=SECRET,
                 identity=IDENTITY,
                 nonce_store=store,
+                key_id=key_id,
                 now=NOW,
                 max_body_bytes=max_body_bytes,
             )
@@ -117,6 +125,26 @@ def test_asgi_adapter_verifies_raw_target_body_and_caches_body_for_endpoint():
     assert response.status_code == 200
     assert response.json() == {"identity": IDENTITY, "payload": {"job_id": "abc"}}
     assert store.calls == [(f"{IDENTITY}:default:0123456789abcdef0123456789abcdef", 61)]
+
+
+def test_asgi_adapter_accepts_an_explicit_rotated_key_identifier():
+    store = MemoryNonceStore()
+    client = make_client(store, key_id="worker-rotation-2")
+    body = b'{"job_id":"abc"}'
+    headers = sign(
+        "POST",
+        "/v1/jobs",
+        body,
+        "0123456789abcdef0123456789abcdef",
+        key_id="worker-rotation-2",
+    )
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 200
+    assert store.calls == [
+        (f"{IDENTITY}:worker-rotation-2:0123456789abcdef0123456789abcdef", 61)
+    ]
 
 
 def test_asgi_adapter_rejects_replayed_nonce():
