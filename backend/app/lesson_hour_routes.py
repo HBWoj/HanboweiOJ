@@ -312,13 +312,12 @@ def list_lesson_sessions(
     )
     result = []
     for session in sessions:
-        attendance = list(
-            db.scalars(
-                select(LessonAttendance)
-                .where(LessonAttendance.session_id == session.id)
-                .order_by(LessonAttendance.created_at)
-            )
-        )
+        attendance = db.execute(
+            select(LessonAttendance, User.display_name, User.username)
+            .join(User, User.id == LessonAttendance.student_id)
+            .where(LessonAttendance.session_id == session.id)
+            .order_by(User.display_name, User.username)
+        ).all()
         result.append(
             {
                 "id": str(session.id),
@@ -331,10 +330,12 @@ def list_lesson_sessions(
                     {
                         "id": str(item.id),
                         "student_id": str(item.student_id),
+                        "display_name": display_name,
+                        "username": username,
                         "status": item.status,
                         "consumed": item.ledger_id is not None,
                     }
-                    for item in attendance
+                    for item, display_name, username in attendance
                 ],
             }
         )
