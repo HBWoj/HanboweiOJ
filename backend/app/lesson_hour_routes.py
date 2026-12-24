@@ -19,10 +19,10 @@ from app.db import get_db
 from app.domain_models import (
     Classroom,
     ClassroomMembership,
+    LessonAttendance,
     LessonHourAccount,
     LessonHourLedger,
     LessonHourPackage,
-    LessonAttendance,
     LessonSession,
 )
 from app.models import User
