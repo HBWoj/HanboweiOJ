@@ -145,4 +145,4 @@ def test_trie_navigation_follows_segment_tree_lesson():
 
     assert lesson is not None
     assert lesson["previous_lesson_id"] == "intermediate.ds.segment_tree.lesson-01"
-    assert lesson["next_lesson_id"] is None
+    assert lesson["next_lesson_id"] == "intermediate.ds.balanced_trees.lesson-01"
