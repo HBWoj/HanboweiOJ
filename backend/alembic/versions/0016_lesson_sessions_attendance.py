@@ -25,11 +25,19 @@ def upgrade() -> None:
         sa.Column("unit_cost_minutes", sa.Integer(), nullable=False),
         sa.Column("status", sa.String(length=16), nullable=False, server_default="scheduled"),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.CheckConstraint("length(title) BETWEEN 1 AND 200", name="ck_lesson_sessions_title_length"),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.CheckConstraint(
+            "length(title) BETWEEN 1 AND 200", name="ck_lesson_sessions_title_length"
+        ),
         sa.CheckConstraint("ends_at > starts_at", name="ck_lesson_sessions_end_after_start"),
-        sa.CheckConstraint("unit_cost_minutes BETWEEN 1 AND 600", name="ck_lesson_sessions_unit_cost_range"),
-        sa.CheckConstraint("status IN ('scheduled', 'completed', 'cancelled')", name="ck_lesson_sessions_status"),
+        sa.CheckConstraint(
+            "unit_cost_minutes BETWEEN 1 AND 600", name="ck_lesson_sessions_unit_cost_range"
+        ),
+        sa.CheckConstraint(
+            "status IN ('scheduled', 'completed', 'cancelled')", name="ck_lesson_sessions_status"
+        ),
         sa.ForeignKeyConstraint(["classroom_id"], ["classrooms.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["created_by"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
@@ -56,7 +64,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["ledger_id"], ["lesson_hour_ledger.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["confirmed_by"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("session_id", "student_id", name="uq_lesson_attendance_session_student"),
+        sa.UniqueConstraint(
+            "session_id", "student_id", name="uq_lesson_attendance_session_student"
+        ),
         sa.UniqueConstraint("ledger_id", name="uq_lesson_attendance_ledger"),
     )
     op.create_index("ix_lesson_attendance_student", "lesson_attendance", ["student_id"])
