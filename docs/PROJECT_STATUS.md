@@ -537,3 +537,12 @@
 
 
 - PR #77 修复后的 HEAD `2efbb9f26b3d83e3e8573af403e118f69852b8fa` 对应 CI run #2111 已全部通过：backend 557 passed、1 warning；Ruff 检查与格式检查通过；PostgreSQL Alembic migration 验证通过；frontend 格式/类型/生产构建通过；container-images 的 non-root 与 Compose 健康检查通过。前一轮唯一导航断言失败已由本轮完整测试覆盖并通过。
+
+
+### 2026-12-24：提高级平衡树课程合入 main
+
+- PR #77 已 squash 合并至 `main`，merge commit `90770214d0fc2a2f36642e40090f7eaf2629a4a0`。
+- PR #77 最新 HEAD `fc6788ccbf968c1bbba3dafb389476be203bdf57` 的 CI run #2113 三个 Job 全部 success：backend 557 passed、1 warning；Ruff；PostgreSQL migration；frontend；container non-root 与 Compose 健康检查均通过。
+- 首轮测试中发现 Trie 导航旧断言与新增下一课冲突，已更新为指向平衡树课程；完整后端测试复跑通过。PR #72 合并后的 post-merge CI run #2095 也全部 success。
+- 新增提高级平衡树课程，对应 CCF-NOI-2025 第 21 页、难度系数 8；覆盖普通 BST 退化、旋转、AVL/Treap/Splay 的平衡思想差异，以及支持重复键值、插入/删除、子树大小、第 k 小和排名查询的完整 Treap C++17 实现。课程 8 章、3 道分层原创练习、8 类常见错误和掌握检查；洛谷映射保持空值。
+- 下一项图连通性课程已基于当前 main 建立分支 `feat/intermediate-graph-connectivity-mainline-v4`，避免 squash 后旧堆叠分支差异。正文涵盖连通分量、二分图、强连通分量和 Kosaraju，并增加奇环、自环、多分量与单向可达的边界测试。
