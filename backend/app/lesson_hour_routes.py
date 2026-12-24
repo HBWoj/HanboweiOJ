@@ -34,7 +34,6 @@ class LessonHourPackageCreate(BaseModel):
     units: int = Field(gt=0, le=100_000)
     source_type: str = Field(default="purchase_record", pattern="^(purchase_record|gift|adjustment)$")
     note: str = Field(default="", max_length=500)
-    expires_at: datetime | None = None
     idempotency_key: str = Field(min_length=8, max_length=100)
 
 
@@ -76,8 +75,6 @@ def grant_lesson_hour_package(
     student = db.get(User, student_id)
     if student is None or student.role != "student" or not student.is_active:
         raise HTTPException(status_code=404, detail="Student not found.")
-    if payload.expires_at is not None and payload.expires_at.utcoffset() is None:
-        raise HTTPException(status_code=422, detail="Expiration time must include a timezone.")
 
     existing = db.scalar(
         select(LessonHourLedger).where(LessonHourLedger.idempotency_key == payload.idempotency_key)
@@ -119,7 +116,6 @@ def grant_lesson_hour_package(
         total_units=payload.units,
         source_type=payload.source_type,
         note=payload.note,
-        expires_at=payload.expires_at,
         created_by=actor.id,
     )
     db.add(package)
