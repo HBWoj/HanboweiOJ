@@ -503,8 +503,8 @@ def reverse_lesson_attendance(
         account = db.get(LessonHourAccount, reversal.account_id) if reversal else None
         if reversal is None or account is None:
             raise HTTPException(
-            status_code=409, detail="Attendance reversal record is inconsistent."
-        )
+                status_code=409, detail="Attendance reversal record is inconsistent."
+            )
         return {
             "attendance_id": str(attendance.id),
             "status": attendance.status,
