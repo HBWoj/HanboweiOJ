@@ -64,6 +64,8 @@ def cleanup(engine, db):
 
 
 def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _admin, client = setup_client("admin", "houradmin")
     try:
@@ -80,6 +82,7 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
             "units": 12,
             "source_type": "purchase_record",
             "note": "线下登记",
+            "expires_at": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
             "idempotency_key": "order-lesson-hours-001",
         }
 
@@ -89,6 +92,11 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
         assert first.status_code == 201
         assert first.json()["balance_units"] == 12
         assert first.json()["replayed"] is False
+        granted_package = db.scalar(select(LessonHourPackage))
+        stored_expiry = granted_package.expires_at
+        if stored_expiry.tzinfo is None:
+            stored_expiry = stored_expiry.replace(tzinfo=UTC)
+        assert stored_expiry == datetime.fromisoformat(payload["expires_at"])
 
         replay = client.post(
             f"/api/v1/admin/students/{student.id}/lesson-hour-packages", json=payload
@@ -517,7 +525,147 @@ def test_expired_package_balance_cannot_be_consumed(monkeypatch):
             json={"status": "attended"},
         )
         assert response.status_code == 409
-        assert db.get(LessonHourAccount, account.id).balance_units == 20
-        assert list(db.scalars(select(LessonHourLedger))) == []
+        # Expiry is a contractual event and is committed before attendance
+        # consumption is attempted, even when the active balance is insufficient.
+        assert db.get(LessonHourAccount, account.id).balance_units == 0
+        attendance = db.scalar(select(LessonAttendance))
+        assert attendance.status == "pending"
+        expiry_entries = list(
+            db.scalars(select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry"))
+        )
+        assert len(expiry_entries) == 1
+        assert expiry_entries[0].delta_units == -20
+        expiry_allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == expiry_entries[0].id
+            )
+        )
+        assert expiry_allocation.delta_units == -20
+    finally:
+        cleanup(engine, db)
+
+
+def test_admin_expiry_settlement_is_append_only_and_idempotent(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "expiryadmin")
+    try:
+        student = User(
+            username="expirystudent",
+            display_name="Expiry Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        account = LessonHourAccount(student_id=student.id, balance_units=50)
+        db.add(account)
+        db.flush()
+        expired = add_package_balance(
+            db, account, admin, 30, datetime.now(UTC) - timedelta(seconds=1)
+        )
+        active = add_package_balance(db, account, admin, 20, datetime.now(UTC) + timedelta(days=10))
+        db.commit()
+
+        first = client.post(f"/api/v1/admin/students/{student.id}/lesson-hour-expiries/settle")
+        assert first.status_code == 200
+        assert first.json()["settled_minutes"] == 30
+        assert first.json()["balance_units"] == 20
+        expired_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id == expired.id
+            )
+        )
+        active_balance = db.scalar(
+            select(LessonHourPackageBalance).where(LessonHourPackageBalance.package_id == active.id)
+        )
+        assert expired_balance.remaining_units == 0
+        assert active_balance.remaining_units == 20
+        expiry_ledger = db.scalar(
+            select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry")
+        )
+        assert expiry_ledger.delta_units == -30
+        allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == expiry_ledger.id
+            )
+        )
+        assert allocation.package_id == expired.id
+        assert allocation.delta_units == -30
+
+        replay = client.post(f"/api/v1/admin/students/{student.id}/lesson-hour-expiries/settle")
+        assert replay.status_code == 200
+        assert replay.json()["settled_minutes"] == 0
+        assert replay.json()["balance_units"] == 20
+        assert (
+            len(
+                list(
+                    db.scalars(
+                        select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry")
+                    )
+                )
+            )
+            == 1
+        )
+    finally:
+        cleanup(engine, db)
+
+
+def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "expiryteacher")
+    try:
+        student = User(
+            username="expiryattendstudent",
+            display_name="Expiry Attend Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Expiry Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=50)
+        db.add(account)
+        db.flush()
+        add_package_balance(db, account, teacher, 20, datetime.now(UTC) - timedelta(seconds=1))
+        active = add_package_balance(
+            db, account, teacher, 30, datetime.now(UTC) + timedelta(days=10)
+        )
+        db.commit()
+
+        starts = datetime.now(UTC) + timedelta(days=1)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Expiry-aware lesson",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 20,
+            },
+        )
+        assert created.status_code == 201
+        response = client.post(
+            f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert response.status_code == 200
+        assert response.json()["balance_units"] == 10
+        active_balance = db.scalar(
+            select(LessonHourPackageBalance).where(LessonHourPackageBalance.package_id == active.id)
+        )
+        assert active_balance.remaining_units == 10
+        entries = list(
+            db.scalars(
+                select(LessonHourLedger).order_by(LessonHourLedger.balance_before_units.desc())
+            )
+        )
+        assert [entry.entry_type for entry in entries] == ["expiry", "consumption"]
+        assert [entry.delta_units for entry in entries] == [-20, -20]
     finally:
         cleanup(engine, db)

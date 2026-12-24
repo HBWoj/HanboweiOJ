@@ -38,6 +38,8 @@ type LessonHours = {
     title: string;
     total_units: number;
     source_type: string;
+    expires_at: string | null;
+    remaining_units: number;
     }>;
   ledger: Array<{
     id: string;
@@ -64,6 +66,7 @@ export default function LessonHoursPage() {
   const [hours, setHours] = useState("10");
   const [sourceType, setSourceType] = useState<"purchase_record" | "gift" | "adjustment">("purchase_record");
   const [note, setNote] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -167,6 +170,7 @@ export default function LessonHoursPage() {
             units: Math.round(parsedHours * 60),
             source_type: sourceType,
             note,
+            expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
             idempotency_key: crypto.randomUUID(),
           }),
         },
@@ -181,6 +185,28 @@ export default function LessonHoursPage() {
   }
 
 
+
+  async function handleSettleExpiries() {
+    if (!studentId.trim()) return;
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      const result = await apiRequest<{ settled_minutes: number; balance_units: number }>(
+        `/api/v1/admin/students/${encodeURIComponent(studentId.trim())}/lesson-hour-expiries/settle`,
+        { method: "POST", headers: { "X-CSRF-Token": csrfToken } },
+      );
+      setNotice(result.settled_minutes
+        ? `已核销到期课时 ${result.settled_minutes} 分钟。`
+        : "没有待核销的到期课时。");
+      await loadAccount(studentId.trim());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "到期课时核销失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleLoadSessions(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -325,6 +351,13 @@ export default function LessonHoursPage() {
                 </select>
                 <label htmlFor="packageNote">备注</label>
                 <textarea id="packageNote" value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={3} />
+                <label htmlFor="packageExpiresAt">到期时间（可选，按本地时间填写）</label>
+                <input
+                  id="packageExpiresAt"
+                  type="datetime-local"
+                  value={expiresAt}
+                  onChange={(event) => setExpiresAt(event.target.value)}
+                />
                 <button className="secondaryButton" type="submit" disabled={busy || !data}>
                   {busy ? "正在登记…" : "确认登记课时包"}
                 </button>
@@ -382,9 +415,34 @@ export default function LessonHoursPage() {
                 {data.packages.length ? data.packages.map((item) => (
                   <article className="problemCard" key={item.id}>
                     <h3>{item.title}</h3>
-                    <p>{displayUnits(item.total_units)} 小时 · {item.source_type === "gift" ? "赠送" : item.source_type === "adjustment" ? "人工调整" : "购买登记"}</p>
+                    <p>
+                      总计 {displayUnits(item.total_units)} 小时 · 剩余 {displayUnits(item.remaining_units)} 小时 ·{" "}
+                      {item.source_type === "gift"
+                        ? "赠送"
+                        : item.source_type === "adjustment"
+                          ? "人工调整"
+                          : "购买登记"}
+                    </p>
+                    <p className="cardDescription">
+                      {item.expires_at
+                        ? `到期：${new Intl.DateTimeFormat("zh-CN", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(item.expires_at))}`
+                        : "无到期时间"}
+                    </p>
                   </article>
                 )) : <p className="cardDescription">暂无课时包记录。</p>}
+                {user.role === "admin" ? (
+                  <button
+                    className="secondaryButton"
+                    type="button"
+                    disabled={busy || !data.account_id}
+                    onClick={() => void handleSettleExpiries()}
+                  >
+                    {busy ? "处理中…" : "核销已到期课时包"}
+                  </button>
+                ) : null}
               </section>
               <section className="dashboardCard">
                 <h2>课时流水</h2>
