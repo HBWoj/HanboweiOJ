@@ -111,6 +111,8 @@ def test_http_runner_authenticates_requests_and_polls_for_result():
     for request in requests:
         timestamp = request.headers["X-Runner-Timestamp"]
         nonce = request.headers["X-Runner-Nonce"]
+        key_id = request.headers["X-Runner-Key-Id"]
+        assert key_id == "default"
         assert timestamp.isascii() and timestamp.isdecimal()
         assert len(nonce) == 32 and all(char in "0123456789abcdef" for char in nonce)
         body = request.content if request.method == "POST" else b""
@@ -118,6 +120,7 @@ def test_http_runner_authenticates_requests_and_polls_for_result():
             (
                 request.method.encode(),
                 request.url.path.encode(),
+                key_id.encode(),
                 timestamp.encode(),
                 nonce.encode(),
                 body,
