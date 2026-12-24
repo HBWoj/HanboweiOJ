@@ -525,8 +525,22 @@ def test_expired_package_balance_cannot_be_consumed(monkeypatch):
             json={"status": "attended"},
         )
         assert response.status_code == 409
-        assert db.get(LessonHourAccount, account.id).balance_units == 20
-        assert list(db.scalars(select(LessonHourLedger))) == []
+        # Expiry is a contractual event and is committed before attendance
+        # consumption is attempted, even when the active balance is insufficient.
+        assert db.get(LessonHourAccount, account.id).balance_units == 0
+        attendance = db.scalar(select(LessonAttendance))
+        assert attendance.status == "pending"
+        expiry_entries = list(
+            db.scalars(select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry"))
+        )
+        assert len(expiry_entries) == 1
+        assert expiry_entries[0].delta_units == -20
+        expiry_allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == expiry_entries[0].id
+            )
+        )
+        assert expiry_allocation.delta_units == -20
     finally:
         cleanup(engine, db)
 
