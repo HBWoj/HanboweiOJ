@@ -142,9 +142,7 @@ def test_asgi_adapter_accepts_an_explicit_rotated_key_identifier():
     response = client.post("/v1/jobs", content=body, headers=headers)
 
     assert response.status_code == 200
-    assert store.calls == [
-        (f"{IDENTITY}:worker-rotation-2:0123456789abcdef0123456789abcdef", 61)
-    ]
+    assert store.calls == [(f"{IDENTITY}:worker-rotation-2:0123456789abcdef0123456789abcdef", 61)]
 
 
 def test_asgi_adapter_rejects_replayed_nonce():
