@@ -50,8 +50,8 @@ from app.lesson_content_intermediate_priority_queue_heap import (
     INTERMEDIATE_PRIORITY_QUEUE_HEAP_LESSONS,
 )
 from app.lesson_content_intermediate_segment_tree import INTERMEDIATE_SEGMENT_TREE_LESSONS
-from app.lesson_content_intermediate_trie import INTERMEDIATE_TRIE_LESSONS
 from app.lesson_content_intermediate_sparse_table import INTERMEDIATE_SPARSE_TABLE_LESSONS
+from app.lesson_content_intermediate_trie import INTERMEDIATE_TRIE_LESSONS
 from app.lesson_content_intermediate_stl_iterators import INTERMEDIATE_STL_ITERATOR_LESSONS
 from app.lesson_content_interval_dp import INTERVAL_DP_LESSONS
 from app.lesson_content_knapsack import KNAPSACK_LESSONS
