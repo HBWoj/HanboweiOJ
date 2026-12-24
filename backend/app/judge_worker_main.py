@@ -127,6 +127,7 @@ def main() -> None:
     storage_root = Path(_required_environment("TEST_PACKAGE_STORAGE_ROOT"))
     runner_url = _required_environment("RUNNER_BASE_URL")
     runner_secret = _required_environment("RUNNER_SHARED_SECRET")
+    runner_key_id = _required_environment("RUNNER_KEY_ID")
     idle_poll_seconds = _float_environment("JUDGE_WORKER_IDLE_POLL_SECONDS", 1.0, minimum=0.1)
     runner_poll_seconds = _float_environment("RUNNER_POLL_INTERVAL_SECONDS", 1.0, minimum=0.05)
     runner_max_wait_seconds = _float_environment("RUNNER_MAX_WAIT_SECONDS", 300.0, minimum=1.0)
@@ -137,6 +138,7 @@ def main() -> None:
     runner = HTTPRunner(
         runner_url,
         runner_secret,
+        key_id=runner_key_id,
         poll_interval_seconds=runner_poll_seconds,
         max_wait_seconds=runner_max_wait_seconds,
     )
