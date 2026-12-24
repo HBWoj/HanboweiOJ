@@ -648,13 +648,17 @@ class LessonHourPackage(Base):
     __tablename__ = "lesson_hour_packages"
     __table_args__ = (
         CheckConstraint("total_units > 0", name="ck_lesson_hour_packages_units_positive"),
-        CheckConstraint("length(source_type) BETWEEN 1 AND 24", name="ck_lesson_hour_packages_source"),
+        CheckConstraint(
+            "length(source_type) BETWEEN 1 AND 24", name="ck_lesson_hour_packages_source"
+        ),
         Index("ix_lesson_hour_packages_account_created", "account_id", "created_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     account_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"), nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"),
+        nullable=False,
     )
     title: Mapped[str] = mapped_column(String(120), nullable=False)
     total_units: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -675,7 +679,9 @@ class LessonHourLedger(Base):
     __tablename__ = "lesson_hour_ledger"
     __table_args__ = (
         CheckConstraint("delta_units != 0", name="ck_lesson_hour_ledger_delta_nonzero"),
-        CheckConstraint("balance_before_units >= 0", name="ck_lesson_hour_ledger_before_nonnegative"),
+        CheckConstraint(
+            "balance_before_units >= 0", name="ck_lesson_hour_ledger_before_nonnegative"
+        ),
         CheckConstraint("balance_after_units >= 0", name="ck_lesson_hour_ledger_after_nonnegative"),
         CheckConstraint(
             "balance_after_units = balance_before_units + delta_units",
@@ -690,7 +696,9 @@ class LessonHourLedger(Base):
         Uuid(as_uuid=True), ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"), nullable=False
     )
     package_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("lesson_hour_packages.id", ondelete="RESTRICT"), nullable=True
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_packages.id", ondelete="RESTRICT"),
+        nullable=True,
     )
     delta_units: Mapped[int] = mapped_column(Integer, nullable=False)
     balance_before_units: Mapped[int] = mapped_column(Integer, nullable=False)
