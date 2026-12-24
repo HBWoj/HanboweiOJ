@@ -151,7 +151,10 @@ def grant_lesson_hour_package(
     if payload.expires_at is not None and (
         payload.expires_at.tzinfo is None or payload.expires_at <= datetime.now(UTC)
     ):
-        raise HTTPException(status_code=422, detail="Package expiry must be a future timezone-aware timestamp.")
+        raise HTTPException(
+            status_code=422,
+            detail="Package expiry must be a future timezone-aware timestamp.",
+        )
     student = db.get(User, student_id)
     if student is None or student.role != "student" or not student.is_active:
         raise HTTPException(status_code=404, detail="Student not found.")

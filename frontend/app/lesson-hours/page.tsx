@@ -186,8 +186,6 @@ export default function LessonHoursPage() {
 
 
 
-
-
   async function handleSettleExpiries() {
     if (!studentId.trim()) return;
     setError("");
@@ -354,7 +352,12 @@ export default function LessonHoursPage() {
                 <label htmlFor="packageNote">备注</label>
                 <textarea id="packageNote" value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={3} />
                 <label htmlFor="packageExpiresAt">到期时间（可选，按本地时间填写）</label>
-                <input id="packageExpiresAt" type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} />
+                <input
+                  id="packageExpiresAt"
+                  type="datetime-local"
+                  value={expiresAt}
+                  onChange={(event) => setExpiresAt(event.target.value)}
+                />
                 <button className="secondaryButton" type="submit" disabled={busy || !data}>
                   {busy ? "正在登记…" : "确认登记课时包"}
                 </button>
@@ -412,12 +415,31 @@ export default function LessonHoursPage() {
                 {data.packages.length ? data.packages.map((item) => (
                   <article className="problemCard" key={item.id}>
                     <h3>{item.title}</h3>
-                    <p>总计 {displayUnits(item.total_units)} 小时 · 剩余 {displayUnits(item.remaining_units)} 小时 · {item.source_type === "gift" ? "赠送" : item.source_type === "adjustment" ? "人工调整" : "购买登记"}</p>
-                    <p className="cardDescription">{item.expires_at ? `到期：${new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.expires_at))}` : "无到期时间"}</p>
+                    <p>
+                      总计 {displayUnits(item.total_units)} 小时 · 剩余 {displayUnits(item.remaining_units)} 小时 ·{" "}
+                      {item.source_type === "gift"
+                        ? "赠送"
+                        : item.source_type === "adjustment"
+                          ? "人工调整"
+                          : "购买登记"}
+                    </p>
+                    <p className="cardDescription">
+                      {item.expires_at
+                        ? `到期：${new Intl.DateTimeFormat("zh-CN", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(item.expires_at))}`
+                        : "无到期时间"}
+                    </p>
                   </article>
                 )) : <p className="cardDescription">暂无课时包记录。</p>}
                 {user.role === "admin" ? (
-                  <button className="secondaryButton" type="button" disabled={busy || !data.account_id} onClick={() => void handleSettleExpiries()}>
+                  <button
+                    className="secondaryButton"
+                    type="button"
+                    disabled={busy || !data.account_id}
+                    onClick={() => void handleSettleExpiries()}
+                  >
                     {busy ? "处理中…" : "核销已到期课时包"}
                   </button>
                 ) : null}
