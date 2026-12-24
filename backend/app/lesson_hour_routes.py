@@ -91,6 +91,8 @@ def grant_lesson_hour_package(
             or existing.entry_type != payload.source_type
             or existing_package is None
             or existing_package.title != payload.title
+            or existing_package.total_units != payload.units
+            or existing_package.source_type != payload.source_type
             or existing_package.note != payload.note
             or db.scalar(
                 select(LessonHourAccount.student_id).where(
@@ -99,10 +101,15 @@ def grant_lesson_hour_package(
             ) != student.id
         ):
             raise HTTPException(status_code=409, detail="Idempotency key was already used.")
+        current_balance = db.scalar(
+            select(LessonHourAccount.balance_units).where(
+                LessonHourAccount.id == existing.account_id
+            )
+        )
         return {
             "account_id": str(existing.account_id),
             "package_id": str(existing.package_id),
-            "balance_units": existing.balance_after_units,
+            "balance_units": current_balance,
             "unit": LESSON_HOUR_UNIT,
             "replayed": True,
         }
