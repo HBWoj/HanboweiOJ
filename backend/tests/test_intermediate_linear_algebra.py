@@ -139,4 +139,7 @@ def test_linear_algebra_navigation_follows_dp_optimization_lesson():
     lesson = get_lesson(LESSON_ID)
 
     assert lesson is not None
-    assert lesson["previous_lesson_id"] == "intermediate.algorithm.dp_optimization.lesson-01"
+    assert (
+        lesson["previous_lesson_id"]
+        == "intermediate.algorithm.dp_optimization.lesson-01"
+    )
