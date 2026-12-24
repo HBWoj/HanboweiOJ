@@ -15,7 +15,7 @@ VERIFIED_LUOGU_PROBLEMS = {
             "difficulty_basis": "本站教学分层判断；不冒充洛谷官方难度标记",
             "recommendation_reason": (
                 "题目要求读入两个可能为负数的整数并输出它们的和，直接练习 cin 的连续读取、"
-                "cout 的结果输出和严格遵守评测输出格式；数据范围保证 int 可安全保存两个输入值及其和。"
+                "cout 的结果输出、计算表达式 a + b 和严格遵守评测输出格式；数据范围保证 int 可安全保存两个输入值及其和。"
             ),
             "learning_goals": [
                 "使用 cin >> a >> b 连续读取两个以空格分隔的整数。",
