@@ -523,3 +523,14 @@
 - main 合并提交 `f0ca576be7fb63d525fff0e3ac2be14cd29302a4` 的 post-merge CI run #2045 全部 success：后端 548 passed、1 warning；前端和容器作业全部通过。
 - 课程练习映射仍按已发布题目版本与 NOI knowledge_point_id 精确匹配；未逐题核验的洛谷题号继续留空，不得声称所有课程知识点已有合格练习。
 - 生产 Runner 服务端、独立沙箱监督器、资源/网络/文件系统限制和对抗测试尚未完成；学生代码执行保持关闭，`ALLOW_PROBLEM_PUBLICATION=false` 保持不变。CI 通过不等于 Windows 本机或真实课堂验收。
+
+
+### 2026-12-24：提高级 Trie 与平衡树课程持续开发（进行中）
+
+- PR #72（[feat: add intermediate Trie lesson](https://github.com/HBWoj/HanboweiOJ/pull/72)）新增提高级 Trie 课程，对应 CCF-NOI-2025 第 21 页、难度系数 6；包含 8 个章节、C++17 示例、重复计数、完整单词/前缀查询、vector 扩容安全、分层练习与掌握检查。未逐题核验洛谷题目，映射保持为空。
+- PR #72 的首轮 CI 已发现并修复导入排序问题；随后格式检查发现 Trie 课程中一个 C++ 示例的 Python 字符串字面量格式不符合 Ruff formatter，已调整为三引号形式。最新分支提交为 `70ffed335b65ba65e0316be58830031e4e733191`；对应 CI run #2073 已触发，最终结果待确认。此前失败的旧 run 不作为当前提交的验收结果。
+- PR #73（[feat: add intermediate balanced tree lesson](https://github.com/HBWoj/HanboweiOJ/pull/73)）为堆叠 PR，base 为 PR #72 分支，必须在 #72 合并后再合并。新增提高级平衡树课程，对应大纲第 21 页、难度系数 8；覆盖普通 BST 退化、旋转、AVL/Treap/Splay 区别、Treap 插入/删除、重复键值、子树大小、第 k 小与排名查询。
+- 平衡树课程包含 8 个章节、3 道原创分层练习、8 类常见错误和掌握检查；提供完整 C++17 Treap 程序，使用 `count` 维护重复值、`size` 维护子树元素数，并明确其操作复杂度为随机化期望 O(log n)，不误称最坏 O(log n)。样例已按操作序列逐步核对并修正第 k 小输出。
+- PR #73 增加结构/大纲/导航测试，并逐个编译课程代码示例和运行样例。当前 PR #73 HEAD 为 `c39aa7f7ed70c0511aa733b7b5160fcaf6c376ae`；CI 待完成。
+- 为减少重复审查，后续按“单次定位失败 → 修复同一根因 → 由 CI 完成整套门禁 → 将最终结果写入本文件”的方式推进；不重复执行已通过且未受变更影响的检查。
+- 课程数量与发布口径：Trie 和平衡树均尚未合入 main，不能计入 main 已发布课程数；PR 合并及 post-merge CI 成功后再更新正式数量。
