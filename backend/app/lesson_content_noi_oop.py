@@ -112,7 +112,7 @@ NOI_OBJECT_ORIENTED_PROGRAMMING_LESSONS = [
                     "组合表达 has-a；继承表达可替代的 is-a；多态通过基类接口实现运行时分派。override、虚析构函数和智能指针共同帮助代码更可靠。",
                     "设计优先级是语义正确、接口清楚、所有权明确、实现可测试。面向对象不是目的，解决问题才是目的。",
                 ],
-            }
+            },
         ],
         "common_mistakes": [
             {
