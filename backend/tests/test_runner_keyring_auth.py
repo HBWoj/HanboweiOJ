@@ -1,8 +1,10 @@
 import pytest
-
 from app.runner_gateway_auth import RunnerAuthenticationError
 from app.runner_keyring import RunnerKeyring
 from app.runner_keyring_auth import verify_runner_request_with_keyring
+
+import hashlib
+import hmac
 
 SECRET_CURRENT = "runner-current-secret-with-at-least-32-bytes"
 SECRET_NEXT = "runner-next-secret-with-at-least-32-bytes"
@@ -24,9 +26,6 @@ class MemoryNonceStore:
 
 
 def signed_headers(key_id, secret, nonce):
-    import hashlib
-    import hmac
-
     timestamp = str(NOW)
     signed = b".".join(
         (
