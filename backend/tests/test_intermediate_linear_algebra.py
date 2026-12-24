@@ -93,7 +93,7 @@ def test_linear_algebra_examples_compile_and_match_samples_with_cpp17(tmp_path):
         if index == 1:
             edge_cases = [
                 ("1\n7\n-3\n", "-21"),
-                ("4\n1 0 0 1\n2 3 4 5\n", "30"),
+                ("4\n1 0 0 1\n2 3 4 5\n", "7"),
             ]
         elif index == 2:
             edge_cases = [
@@ -103,7 +103,7 @@ def test_linear_algebra_examples_compile_and_match_samples_with_cpp17(tmp_path):
         elif index == 3:
             edge_cases = [
                 ("1 2\n-1 4\n3 5\n", "2 9"),
-                ("2 1\n-8\n3\n4\n", "-5\n-4"),
+                ("2 1\n-8\n3\n4\n-7\n", "-4\n-4"),
             ]
         elif index == 4:
             edge_cases = [
