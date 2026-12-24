@@ -7,6 +7,16 @@ import type { FormEvent } from "react";
 
 import { apiRequest, getCsrfToken, type CurrentUser } from "../../lib/api";
 
+type LessonSessionSummary = {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  unit_cost_minutes: number;
+  status: string;
+  attendance: Array<{ id: string; student_id: string; status: string; consumed: boolean }>;
+};
+
 type LessonHours = {
   student_id: string;
   account_id: string | null;
@@ -47,12 +57,25 @@ export default function LessonHoursPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [classroomId, setClassroomId] = useState("");
+  const [sessions, setSessions] = useState<LessonSessionSummary[]>([]);
+  const [sessionTitle, setSessionTitle] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [durationMinutes, setDurationMinutes] = useState("60");
+  const [costMinutes, setCostMinutes] = useState("60");
 
   const loadAccount = useCallback(async (id: string) => {
     const result = await apiRequest<LessonHours>(
       `/api/v1/students/${encodeURIComponent(id)}/lesson-hours`,
     );
     setData(result);
+  }, []);
+
+  const loadSessions = useCallback(async (id: string) => {
+    const result = await apiRequest<LessonSessionSummary[]>(
+      `/api/v1/teacher/classrooms/${encodeURIComponent(id)}/lesson-sessions`,
+    );
+    setSessions(result);
   }, []);
 
   useEffect(() => {
@@ -137,6 +160,83 @@ export default function LessonHoursPage() {
     }
   }
 
+
+
+  async function handleLoadSessions(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await loadSessions(classroomId.trim());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "课次信息暂时无法加载。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCreateSession(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const duration = Number(durationMinutes);
+    const cost = Number(costMinutes);
+    if (!Number.isInteger(duration) || duration < 1 || duration > 600 ||
+        !Number.isInteger(cost) || cost < 1 || cost > 600) {
+      setError("课次时长和消课分钟数必须为 1 至 600 的整数。");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      const start = new Date(startsAt);
+      const end = new Date(start.getTime() + duration * 60_000);
+      await apiRequest(
+        `/api/v1/teacher/classrooms/${encodeURIComponent(classroomId.trim())}/lesson-sessions`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({
+            title: sessionTitle.trim(),
+            starts_at: start.toISOString(),
+            ends_at: end.toISOString(),
+            unit_cost_minutes: cost,
+          }),
+        },
+      );
+      setNotice("课次已创建，当前班级有效学员已生成待确认出勤记录。");
+      setSessionTitle("");
+      await loadSessions(classroomId.trim());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "创建课次失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAttendance(sessionId: string, studentIdValue: string, status: "attended" | "excused" | "absent") {
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest(
+        `/api/v1/teacher/lesson-sessions/${encodeURIComponent(sessionId)}/attendance/${encodeURIComponent(studentIdValue)}`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({ status }),
+        },
+      );
+      setNotice(status === "attended" ? "已确认出勤并按课次规则扣减课时。" : "出勤状态已记录，未扣减课时。");
+      await loadSessions(classroomId.trim());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "更新出勤状态失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="dashboardShell">
       <header className="dashboardTopbar">
@@ -196,6 +296,48 @@ export default function LessonHoursPage() {
                 </button>
               </form>
               {!data ? <p className="cardDescription">请先查询学员账户，再登记课时包。</p> : null}
+            </section>
+          ) : null}
+
+
+          {user.role !== "student" ? (
+            <section className="dashboardCard">
+              <p className="eyebrow">CLASS SESSIONS</p>
+              <h2>排课与出勤</h2>
+              <form className="compactForm" onSubmit={handleLoadSessions}>
+                <label htmlFor="classroomId">班级 ID</label>
+                <input id="classroomId" value={classroomId} onChange={(event) => setClassroomId(event.target.value)} required />
+                <button className="quietButton" type="submit" disabled={busy}>加载班级课次</button>
+              </form>
+              <form className="compactForm" onSubmit={handleCreateSession}>
+                <label htmlFor="sessionTitle">课次名称</label>
+                <input id="sessionTitle" value={sessionTitle} onChange={(event) => setSessionTitle(event.target.value)} maxLength={200} required />
+                <label htmlFor="startsAt">开始时间</label>
+                <input id="startsAt" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required />
+                <label htmlFor="durationMinutes">课次时长（分钟）</label>
+                <input id="durationMinutes" type="number" min="1" max="600" step="1" value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} required />
+                <label htmlFor="costMinutes">本次出勤消课（分钟）</label>
+                <input id="costMinutes" type="number" min="1" max="600" step="1" value={costMinutes} onChange={(event) => setCostMinutes(event.target.value)} required />
+                <button className="secondaryButton" type="submit" disabled={busy || !classroomId.trim()}>创建课次</button>
+              </form>
+              {sessions.map((session) => (
+                <article className="problemCard" key={session.id}>
+                  <h3>{session.title}</h3>
+                  <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))} · 每名出勤学员扣减 {session.unit_cost_minutes} 分钟</p>
+                  {session.attendance.map((item) => (
+                    <div className="learningActions" key={item.id}>
+                      <span>{item.student_id.slice(0, 8)} · {item.status}{item.consumed ? " · 已消课" : ""}</span>
+                      {item.status === "pending" ? (
+                        <>
+                          <button className="quietButton" type="button" disabled={busy} onClick={() => void handleAttendance(session.id, item.student_id, "attended")}>确认出勤并消课</button>
+                          <button className="quietButton" type="button" disabled={busy} onClick={() => void handleAttendance(session.id, item.student_id, "excused")}>请假</button>
+                          <button className="quietButton" type="button" disabled={busy} onClick={() => void handleAttendance(session.id, item.student_id, "absent")}>缺勤</button>
+                        </>
+                      ) : null}
+                    </div>
+                  ))}
+                </article>
+              ))}
             </section>
           ) : null}
 
