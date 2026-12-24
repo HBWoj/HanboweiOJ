@@ -34,6 +34,7 @@ def test_noi_oop_examples_compile_and_match_samples_with_cpp17(tmp_path):
     compiler = shutil.which("g++")
     if compiler is None:
         import pytest
+
         pytest.skip("g++ is not installed in this environment")
     lesson = get_lesson(LESSON_ID)
     assert lesson is not None
