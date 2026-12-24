@@ -94,16 +94,20 @@ def test_probability_examples_compile_and_match_samples_with_cpp17(tmp_path):
             edge_cases = [
                 ("1 1", "1.0000"),
                 ("7 0", "0.0000"),
+                ("0 1", ""),
             ]
         elif index == 3:
             edge_cases = [
                 ("1\n5 1.0\n", "5.0000 0.0000"),
                 ("2\n0 0.5\n2 0.5\n", "1.0000 1.0000"),
+                ("2\n0 0.4\n1 0.4\n", ""),
             ]
         elif index == 5:
             edge_cases = [
                 ("1 1 0", "1.0000"),
                 ("0.5 0.8 0.2", "0.8000"),
+                ("0 0 0", ""),
+                ("0.5 1.1 0.2", ""),
             ]
         else:
             edge_cases = []
