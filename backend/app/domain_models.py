@@ -693,7 +693,9 @@ class LessonHourLedger(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     account_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"), nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"),
+        nullable=False,
     )
     package_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
