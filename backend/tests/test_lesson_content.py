@@ -2231,6 +2231,7 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
 
     assert len(problem_ids) == len(set(problem_ids))
 
+
 def test_p1001_is_verified_for_input_output_lesson():
     lesson = get_lesson("beginner.cpp.input_output.lesson-01")
 
