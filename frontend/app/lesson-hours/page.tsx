@@ -17,6 +17,17 @@ type LessonSessionSummary = {
   attendance: Array<{ id: string; student_id: string; display_name: string; username: string; status: string; consumed: boolean }>;
 };
 
+type StudentLessonSession = {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  status: string;
+  attendance_status: string;
+  unit_cost_minutes: number;
+  consumed: boolean;
+};
+
 type LessonHours = {
   student_id: string;
   account_id: string | null;
@@ -59,6 +70,7 @@ export default function LessonHoursPage() {
   const [notice, setNotice] = useState("");
   const [classroomId, setClassroomId] = useState("");
   const [sessions, setSessions] = useState<LessonSessionSummary[]>([]);
+  const [studentSessions, setStudentSessions] = useState<StudentLessonSession[]>([]);
   const [sessionTitle, setSessionTitle] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("60");
@@ -87,10 +99,18 @@ export default function LessonHoursPage() {
         setUser(current);
         if (current.role === "student") {
           setStudentId(current.id);
-          const result = await apiRequest<LessonHours>(
-            `/api/v1/students/${encodeURIComponent(current.id)}/lesson-hours`,
-          );
-          if (active) setData(result);
+          const [result, schedule] = await Promise.all([
+            apiRequest<LessonHours>(
+              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-hours`,
+            ),
+            apiRequest<StudentLessonSession[]>(
+              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-sessions`,
+            ),
+          ]);
+          if (active) {
+            setData(result);
+            setStudentSessions(schedule);
+          }
         }
       } catch (caught) {
         if (!active) return;
@@ -262,6 +282,20 @@ export default function LessonHoursPage() {
                 <input id="studentId" value={studentId} onChange={(event) => setStudentId(event.target.value)} required />
                 <button className="secondaryButton" type="submit" disabled={busy}>查询账户</button>
               </form>
+            </section>
+          ) : null}
+
+
+          {user.role === "student" ? (
+            <section className="dashboardCard">
+              <h2>我的课程安排与出勤</h2>
+              {studentSessions.length ? studentSessions.map((session) => (
+                <article className="problemCard" key={session.id}>
+                  <h3>{session.title}</h3>
+                  <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))}</p>
+                  <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : ""}</p>
+                </article>
+              )) : <p className="cardDescription">暂时没有课程安排。</p>}
             </section>
           ) : null}
 
