@@ -439,3 +439,32 @@ def update_lesson_attendance(
         "consumed_minutes": 0,
         "replayed": False,
     }
+
+
+@router.get("/api/v1/students/{student_id}/lesson-sessions")
+def list_student_lesson_sessions(
+    student_id: UUID,
+    actor: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[dict]:
+    student = _visible_student(db, actor, student_id)
+    rows = db.execute(
+        select(LessonAttendance, LessonSession)
+        .join(LessonSession, LessonSession.id == LessonAttendance.session_id)
+        .where(LessonAttendance.student_id == student.id)
+        .order_by(LessonSession.starts_at.desc())
+        .limit(200)
+    ).all()
+    return [
+        {
+            "id": str(session.id),
+            "title": session.title,
+            "starts_at": session.starts_at,
+            "ends_at": session.ends_at,
+            "status": session.status,
+            "attendance_status": attendance.status,
+            "unit_cost_minutes": session.unit_cost_minutes,
+            "consumed": attendance.ledger_id is not None,
+        }
+        for attendance, session in rows
+    ]
