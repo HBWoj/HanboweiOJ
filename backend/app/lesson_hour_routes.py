@@ -71,10 +71,6 @@ def _visible_student(db: Session, actor: User, student_id: UUID) -> User:
     raise HTTPException(status_code=404, detail="Student not found.")
 
 
-@router.post(
-    "/api/v1/admin/students/{student_id}/lesson-hour-packages",
-    status_code=status.HTTP_201_CREATED,
-)
 def _settle_expired_packages(
     db: Session, account: LessonHourAccount, actor: User, now: datetime | None = None
 ) -> int:
@@ -136,6 +132,10 @@ def _settle_expired_packages(
     return settled_units
 
 
+@router.post(
+    "/api/v1/admin/students/{student_id}/lesson-hour-packages",
+    status_code=status.HTTP_201_CREATED,
+)
 def grant_lesson_hour_package(
     student_id: UUID,
     payload: LessonHourPackageCreate,
