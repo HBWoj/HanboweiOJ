@@ -8,7 +8,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0018_lesson_hour_package_allocations"
+revision = "0018_lesson_pkg_alloc"
 down_revision = "0017_lesson_attendance_reversals"
 branch_labels = None
 depends_on = None
