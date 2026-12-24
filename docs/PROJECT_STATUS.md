@@ -583,3 +583,10 @@
 - 提高级 KMP 课程 PR #83 已 squash 合并，合并提交 `10533b8003043cb35bb760d48038b0d775900311`。CI run #2154 全部通过：后端 573 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
 - KMP 课程对齐 CCF-NOI-2025 第 22 页、难度系数 6；覆盖 border、前缀函数、失配回退、重叠匹配与 O(n+m) 复杂度，测试验证重复前缀、重叠匹配、模式串过长和无匹配。
 - 当前分支 `feat/intermediate-manacher-mainline-v1` 开发 Manacher 课程，对齐已有知识点 `intermediate.algorithm.manacher`（第 22 页、难度 7）。覆盖奇偶半径 d1/d2、最右回文区间、镜像复用、最长回文子串和回文子串计数；洛谷映射待逐题核验。
+
+
+### 2026-12-24：Manacher 课程合入，动态规划优化课程开发
+
+- 提高级 Manacher 课程 PR #84 已 squash 合并，合并提交 `b623fb9a1c8ed9b9a05f91a2d954f5b872a124cc`。CI run #2162 全部通过：后端 577 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
+- Manacher 课程对齐 CCF-NOI-2025 第 22 页、难度系数 7；覆盖奇偶半径 d1/d2、最右回文区间、镜像复用、最长回文子串和回文子串计数。对半径和最长答案做了短字符串穷举核验，C++ 示例由 CI 编译运行。
+- 当前分支 `feat/intermediate-dp-optimization-mainline-v1` 开发动态规划优化课程，对齐已有知识点 `intermediate.algorithm.dp_optimization`（第 23 页、难度 7）。覆盖 bitmask 状态压缩、Hamilton 路径 DP、有界背包单调队列优化、滚动数组与前缀和；避免重复讲授基础 0/1 背包一维压缩。
