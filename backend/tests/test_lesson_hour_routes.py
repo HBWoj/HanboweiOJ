@@ -8,6 +8,7 @@ from app.db import Base, get_db
 from app.domain_models import (
     Classroom,
     ClassroomMembership,
+    LessonAttendance,
     LessonHourAccount,
     LessonHourLedger,
     LessonHourPackage,
