@@ -549,13 +549,13 @@ def test_admin_expiry_settlement_is_append_only_and_idempotent(monkeypatch):
         account = LessonHourAccount(student_id=student.id, balance_units=50)
         db.add(account)
         db.flush()
-        expired = add_package_balance(db, account, admin, 30, datetime.now(UTC) - timedelta(seconds=1))
+        expired = add_package_balance(
+            db, account, admin, 30, datetime.now(UTC) - timedelta(seconds=1)
+        )
         active = add_package_balance(db, account, admin, 20, datetime.now(UTC) + timedelta(days=10))
         db.commit()
 
-        first = client.post(
-            f"/api/v1/admin/students/{student.id}/lesson-hour-expiries/settle"
-        )
+        first = client.post(f"/api/v1/admin/students/{student.id}/lesson-hour-expiries/settle")
         assert first.status_code == 200
         assert first.json()["settled_minutes"] == 30
         assert first.json()["balance_units"] == 20
@@ -565,9 +565,7 @@ def test_admin_expiry_settlement_is_append_only_and_idempotent(monkeypatch):
             )
         )
         active_balance = db.scalar(
-            select(LessonHourPackageBalance).where(
-                LessonHourPackageBalance.package_id == active.id
-            )
+            select(LessonHourPackageBalance).where(LessonHourPackageBalance.package_id == active.id)
         )
         assert expired_balance.remaining_units == 0
         assert active_balance.remaining_units == 20
@@ -583,15 +581,20 @@ def test_admin_expiry_settlement_is_append_only_and_idempotent(monkeypatch):
         assert allocation.package_id == expired.id
         assert allocation.delta_units == -30
 
-        replay = client.post(
-            f"/api/v1/admin/students/{student.id}/lesson-hour-expiries/settle"
-        )
+        replay = client.post(f"/api/v1/admin/students/{student.id}/lesson-hour-expiries/settle")
         assert replay.status_code == 200
         assert replay.json()["settled_minutes"] == 0
         assert replay.json()["balance_units"] == 20
-        assert len(list(db.scalars(select(LessonHourLedger).where(
-            LessonHourLedger.entry_type == "expiry"
-        )))) == 1
+        assert (
+            len(
+                list(
+                    db.scalars(
+                        select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry")
+                    )
+                )
+            )
+            == 1
+        )
     finally:
         cleanup(engine, db)
 
@@ -618,7 +621,9 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         db.add(account)
         db.flush()
         add_package_balance(db, account, teacher, 20, datetime.now(UTC) - timedelta(seconds=1))
-        active = add_package_balance(db, account, teacher, 30, datetime.now(UTC) + timedelta(days=10))
+        active = add_package_balance(
+            db, account, teacher, 30, datetime.now(UTC) + timedelta(days=10)
+        )
         db.commit()
 
         starts = datetime.now(UTC) + timedelta(days=1)
@@ -639,13 +644,13 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         assert response.status_code == 200
         assert response.json()["balance_units"] == 10
         active_balance = db.scalar(
-            select(LessonHourPackageBalance).where(
-                LessonHourPackageBalance.package_id == active.id
-            )
+            select(LessonHourPackageBalance).where(LessonHourPackageBalance.package_id == active.id)
         )
         assert active_balance.remaining_units == 10
         entries = list(
-            db.scalars(select(LessonHourLedger).order_by(LessonHourLedger.balance_before_units.desc()))
+            db.scalars(
+                select(LessonHourLedger).order_by(LessonHourLedger.balance_before_units.desc())
+            )
         )
         assert [entry.entry_type for entry in entries] == ["expiry", "consumption"]
         assert [entry.delta_units for entry in entries] == [-20, -20]
