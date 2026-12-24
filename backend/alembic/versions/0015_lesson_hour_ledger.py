@@ -78,6 +78,7 @@ def upgrade() -> None:
         RETURNS trigger AS $
         BEGIN
             RAISE EXCEPTION 'lesson hour ledger is append-only';
+            RETURN NULL;
         END;
         $ LANGUAGE plpgsql
         """
