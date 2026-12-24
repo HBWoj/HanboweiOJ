@@ -2,6 +2,7 @@ import hashlib
 import hmac
 
 import pytest
+
 from app.runner_gateway_auth import RunnerAuthenticationError
 from app.runner_keyring import RunnerKeyring
 from app.runner_keyring_auth import verify_runner_request_with_keyring
