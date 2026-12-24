@@ -465,11 +465,7 @@ def test_consumption_allocates_earliest_expiring_packages_first(monkeypatch):
         }
         assert balances == {earlier.id: 0, later.id: 10, no_expiry.id: 10}
         allocations = list(
-            db.scalars(
-                select(LessonHourLedgerAllocation).order_by(
-                    LessonHourLedgerAllocation.id
-                )
-            )
+            db.scalars(select(LessonHourLedgerAllocation).order_by(LessonHourLedgerAllocation.id))
         )
         assert {(item.package_id, item.delta_units) for item in allocations} == {
             (earlier.id, -20),

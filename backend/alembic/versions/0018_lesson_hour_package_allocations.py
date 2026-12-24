@@ -26,9 +26,7 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "remaining_units >= 0", name="ck_lesson_hour_package_balances_nonnegative"
         ),
-        sa.ForeignKeyConstraint(
-            ["package_id"], ["lesson_hour_packages.id"], ondelete="RESTRICT"
-        ),
+        sa.ForeignKeyConstraint(["package_id"], ["lesson_hour_packages.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("package_id"),
     )
@@ -42,13 +40,9 @@ def upgrade() -> None:
         sa.Column(
             "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
         ),
-        sa.CheckConstraint(
-            "delta_units != 0", name="ck_lesson_hour_allocations_delta_nonzero"
-        ),
+        sa.CheckConstraint("delta_units != 0", name="ck_lesson_hour_allocations_delta_nonzero"),
         sa.ForeignKeyConstraint(["ledger_id"], ["lesson_hour_ledger.id"], ondelete="RESTRICT"),
-        sa.ForeignKeyConstraint(
-            ["package_id"], ["lesson_hour_packages.id"], ondelete="RESTRICT"
-        ),
+        sa.ForeignKeyConstraint(["package_id"], ["lesson_hour_packages.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(
             ["reverses_allocation_id"],
             ["lesson_hour_ledger_allocations.id"],
@@ -58,9 +52,7 @@ def upgrade() -> None:
         sa.UniqueConstraint(
             "ledger_id", "package_id", name="uq_lesson_hour_allocation_ledger_package"
         ),
-        sa.UniqueConstraint(
-            "reverses_allocation_id", name="uq_lesson_hour_allocation_reversal"
-        ),
+        sa.UniqueConstraint("reverses_allocation_id", name="uq_lesson_hour_allocation_reversal"),
     )
     op.create_index(
         "ix_lesson_hour_allocations_package",
@@ -131,12 +123,9 @@ def downgrade() -> None:
         "ON lesson_hour_ledger_allocations"
     )
     op.execute("DROP FUNCTION IF EXISTS reject_lesson_hour_allocation_mutation()")
-    op.drop_index(
-        "ix_lesson_hour_allocations_package", table_name="lesson_hour_ledger_allocations"
-    )
+    op.drop_index("ix_lesson_hour_allocations_package", table_name="lesson_hour_ledger_allocations")
     op.drop_table("lesson_hour_ledger_allocations")
     op.drop_table("lesson_hour_package_balances")
     op.execute(
-        "DELETE FROM lesson_hour_packages "
-        "WHERE note = '__migration_0018_legacy_opening_balance__'"
+        "DELETE FROM lesson_hour_packages WHERE note = '__migration_0018_legacy_opening_balance__'"
     )

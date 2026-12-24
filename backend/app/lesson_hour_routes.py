@@ -449,7 +449,9 @@ def update_lesson_attendance(
         package_rows = list(
             db.execute(
                 select(LessonHourPackageBalance, LessonHourPackage)
-                .join(LessonHourPackage, LessonHourPackage.id == LessonHourPackageBalance.package_id)
+                .join(
+                    LessonHourPackage, LessonHourPackage.id == LessonHourPackageBalance.package_id
+                )
                 .where(
                     LessonHourPackage.account_id == account.id,
                     LessonHourPackageBalance.remaining_units > 0,
@@ -638,9 +640,7 @@ def reverse_lesson_attendance(
                 .with_for_update()
             )
             if package_balance is None:
-                raise HTTPException(
-                    status_code=409, detail="Original package balance is missing."
-                )
+                raise HTTPException(status_code=409, detail="Original package balance is missing.")
             restored_units = -allocation.delta_units
             package_balance.remaining_units += restored_units
             db.add(

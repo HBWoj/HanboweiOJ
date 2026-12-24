@@ -700,7 +700,9 @@ class LessonHourLedgerAllocation(Base):
     __tablename__ = "lesson_hour_ledger_allocations"
     __table_args__ = (
         CheckConstraint("delta_units != 0", name="ck_lesson_hour_allocations_delta_nonzero"),
-        UniqueConstraint("ledger_id", "package_id", name="uq_lesson_hour_allocation_ledger_package"),
+        UniqueConstraint(
+            "ledger_id", "package_id", name="uq_lesson_hour_allocation_ledger_package"
+        ),
         UniqueConstraint("reverses_allocation_id", name="uq_lesson_hour_allocation_reversal"),
         Index("ix_lesson_hour_allocations_package", "package_id", "created_at"),
     )
