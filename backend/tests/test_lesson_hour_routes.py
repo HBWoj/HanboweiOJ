@@ -636,7 +636,9 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
             )
         )
         assert active_balance.remaining_units == 10
-        entries = list(db.scalars(select(LessonHourLedger).order_by(LessonHourLedger.created_at)))
+        entries = list(
+            db.scalars(select(LessonHourLedger).order_by(LessonHourLedger.balance_before_units.desc()))
+        )
         assert [entry.entry_type for entry in entries] == ["expiry", "consumption"]
         assert [entry.delta_units for entry in entries] == [-20, -20]
     finally:

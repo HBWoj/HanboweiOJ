@@ -97,10 +97,15 @@ def _settle_expired_packages(
 
     settled_units = 0
     for package_balance, package in rows:
+        expiry = package.expires_at
+        # SQLite test databases return timezone-aware columns as naive UTC values;
+        # PostgreSQL preserves the timezone. Normalize only the former for comparison.
+        if expiry is not None and expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=UTC)
         if (
             package_balance.remaining_units <= 0
-            or package.expires_at is None
-            or package.expires_at > settled_at
+            or expiry is None
+            or expiry > settled_at
         ):
             continue
         expired_units = package_balance.remaining_units
