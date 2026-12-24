@@ -11,7 +11,9 @@ from app.domain_models import (
     LessonAttendance,
     LessonHourAccount,
     LessonHourLedger,
+    LessonHourLedgerAllocation,
     LessonHourPackage,
+    LessonHourPackageBalance,
 )
 from app.main import app
 from app.models import User
@@ -36,6 +38,22 @@ def setup_client(role: str, username: str):
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_authenticated_user] = lambda: actor
     return engine, db, actor, TestClient(app)
+
+
+def add_package_balance(db, account, actor, units: int):
+    package = LessonHourPackage(
+        account_id=account.id,
+        title="Test package",
+        total_units=units,
+        source_type="gift",
+        note="test fixture",
+        created_by=actor.id,
+    )
+    db.add(package)
+    db.flush()
+    db.add(LessonHourPackageBalance(package_id=package.id, remaining_units=units))
+    db.flush()
+    return package
 
 
 def cleanup(engine, db):
@@ -184,6 +202,8 @@ def test_attended_session_consumes_once_and_absence_does_not(monkeypatch):
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
         account = LessonHourAccount(student_id=student.id, balance_units=60)
         db.add(account)
+        db.flush()
+        add_package_balance(db, account, teacher, 60)
         db.commit()
 
         starts = datetime(2027, 1, 5, 9, 0, tzinfo=UTC)
@@ -241,6 +261,8 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
         account = LessonHourAccount(student_id=student.id, balance_units=90)
         db.add(account)
+        db.flush()
+        package = add_package_balance(db, account, admin, 90)
         db.commit()
 
         starts = datetime(2027, 1, 7, 9, 0, tzinfo=UTC)
@@ -261,6 +283,21 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         )
         assert consumed.status_code == 200
         assert db.get(LessonHourAccount, account.id).balance_units == 60
+        package_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id == package.id
+            )
+        )
+        assert package_balance.remaining_units == 60
+        original_consumption = db.scalar(
+            select(LessonHourLedger).where(LessonHourLedger.entry_type == "consumption")
+        )
+        original_allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == original_consumption.id
+            )
+        )
+        assert original_allocation.delta_units == -30
 
         original_confirmation = db.get(LessonAttendance, attendance_id)
         original_confirmed_by = original_confirmation.confirmed_by
@@ -298,6 +335,14 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         assert entries[0].delta_units == -30
         assert entries[1].delta_units == 30
         assert entries[1].entry_type == "reversal"
+        assert package_balance.remaining_units == 90
+        reversal_allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == entries[1].id
+            )
+        )
+        assert reversal_allocation.delta_units == 30
+        assert reversal_allocation.reverses_allocation_id == original_allocation.id
     finally:
         cleanup(engine, db)
 
@@ -335,7 +380,10 @@ def test_insufficient_balance_does_not_confirm_attendance(monkeypatch):
         db.add(classroom)
         db.flush()
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
-        db.add(LessonHourAccount(student_id=student.id, balance_units=10))
+        account = LessonHourAccount(student_id=student.id, balance_units=10)
+        db.add(account)
+        db.flush()
+        add_package_balance(db, account, teacher, 10)
         db.commit()
 
         starts = datetime(2027, 1, 6, 9, 0, tzinfo=UTC)
