@@ -602,4 +602,4 @@
 - 新增 `noi.cpp.oop.lesson-01`，对应 CCF-NOI-2025 第 26 页、难度系数 8；围绕职责、对象不变量、封装、构造/析构、RAII、const、组合、继承、override、抽象类、多态、虚析构函数、对象切片和智能指针组织 8 个教学章节。
 - 配套 3 个完整 C++17 示例（封装账户、组合球队、Shape 运行时多态），3 道分层设计练习、11 类常见错误及 14 项掌握检查。
 - 已加入课程注册表；洛谷题目映射保持空值，待逐题核验。编译运行测试随 PR CI 执行。
-- 当前分支 `feat/noi-object-oriented-programming`，等待 CI 验证。
+- 当前分支 `feat/noi-object-oriented-programming`，等待 CI 验证。 首轮 CI 的 Python lint 通过、format 检查发现教学数据末尾逗号与测试函数空行不符合 Ruff 规范，已按检查差异修正；最新提交等待 CI。
