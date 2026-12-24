@@ -39,6 +39,8 @@ class RunnerKeyring:
         """Parse a JSON object while rejecting duplicate keys and non-string values."""
         if not isinstance(raw, str) or not raw:
             raise ValueError("Runner keyring JSON is required")
+        if len(raw.encode("utf-8")) > 16 * 1024:
+            raise ValueError("Runner keyring JSON exceeds the 16 KiB limit")
 
         def reject_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
             result: dict[str, object] = {}
@@ -50,7 +52,7 @@ class RunnerKeyring:
 
         try:
             parsed = json.loads(raw, object_pairs_hook=reject_duplicates)
-        except (TypeError, ValueError) as exc:
+        except json.JSONDecodeError as exc:
             raise ValueError("Runner keyring JSON is invalid") from exc
         if not isinstance(parsed, dict) or any(
             not isinstance(key, str) or not isinstance(value, str)
