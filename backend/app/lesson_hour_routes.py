@@ -246,6 +246,9 @@ def create_lesson_session(
     if payload.ends_at <= payload.starts_at:
         raise HTTPException(status_code=422, detail="Session end must be after its start.")
 
+    # Serialize scheduling requests for this teacher so concurrent creates cannot
+    # both pass the overlap check and reserve the same time slot.
+    db.scalar(select(User.id).where(User.id == classroom.teacher_id).with_for_update())
     conflict = db.scalar(
         select(LessonSession.id)
         .join(Classroom, Classroom.id == LessonSession.classroom_id)
