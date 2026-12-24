@@ -221,6 +221,74 @@ def test_attended_session_consumes_once_and_absence_does_not(monkeypatch):
         cleanup(engine, db)
 
 
+def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "hourrefundadmin")
+    try:
+        student = User(
+            username="refundstudent",
+            display_name="Refund Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=admin.id, name="Refund Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=90)
+        db.add(account)
+        db.commit()
+
+        starts = datetime(2027, 1, 7, 9, 0, tzinfo=UTC)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Correction lesson",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert created.status_code == 201
+        attendance_id = db.scalar(select(LessonAttendance)).id
+        consumed = client.post(
+            f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert consumed.status_code == 200
+        assert db.get(LessonHourAccount, account.id).balance_units == 60
+
+        reversal = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
+            json={"reason": "管理员核实后撤销误记出勤"},
+        )
+        assert reversal.status_code == 200
+        assert reversal.json()["refunded_minutes"] == 30
+        assert reversal.json()["balance_units"] == 90
+        assert reversal.json()["replayed"] is False
+
+        replay = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
+            json={"reason": "重复请求"},
+        )
+        assert replay.status_code == 200
+        assert replay.json()["replayed"] is True
+        assert replay.json()["balance_units"] == 90
+        assert db.get(LessonAttendance, attendance_id).status == "cancelled"
+
+        entries = list(db.scalars(select(LessonHourLedger).order_by(LessonHourLedger.created_at)))
+        assert len(entries) == 2
+        assert entries[0].delta_units == -30
+        assert entries[1].delta_units == 30
+        assert entries[1].entry_type == "reversal"
+    finally:
+        cleanup(engine, db)
+
+
 def test_insufficient_balance_does_not_confirm_attendance(monkeypatch):
     from datetime import UTC, datetime, timedelta
 
