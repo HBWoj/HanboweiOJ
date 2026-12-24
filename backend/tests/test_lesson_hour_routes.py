@@ -280,9 +280,7 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         assert replay.json()["balance_units"] == 90
         assert db.get(LessonAttendance, attendance_id).status == "cancelled"
 
-        student_sessions = client.get(
-            f"/api/v1/students/{student.id}/lesson-sessions"
-        )
+        student_sessions = client.get(f"/api/v1/students/{student.id}/lesson-sessions")
         assert student_sessions.status_code == 200
         assert student_sessions.json()[0]["consumed"] is False
         assert student_sessions.json()[0]["reversed"] is True
