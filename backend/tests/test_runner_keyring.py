@@ -1,4 +1,5 @@
 import pytest
+
 from app.runner_gateway_auth import RunnerAuthenticationError
 from app.runner_keyring import RunnerKeyring
 
