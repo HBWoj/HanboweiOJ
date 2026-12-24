@@ -603,3 +603,11 @@
 - 配套 3 个完整 C++17 示例（封装账户、组合球队、Shape 运行时多态），3 道分层设计练习、11 类常见错误及 14 项掌握检查。
 - 已加入课程注册表；洛谷题目映射保持空值，待逐题核验。编译运行测试随 PR CI 执行。
 - 当前分支 `feat/noi-object-oriented-programming`，等待 CI 验证。 首轮 CI 的 Python lint 通过、format 检查发现教学数据末尾逗号与测试函数空行不符合 Ruff 规范，已按检查差异修正；最新提交等待 CI。
+
+### 2026-12-24：正式版范围扩展与课程进展
+
+- 用户确认 HanboweiOJ 唯一最终交付目标为正式可用版；正式版规划目标仍为 2027-01-31，属于计划目标而非上线保证，安全与正确性验收不得因日期压缩。
+- 新增正式版需求：学员课时管理。设计基线见 `docs/LESSON_HOUR_MANAGEMENT_DESIGN.md`，涵盖学员课时账户、课时包、追加式流水、排课、签到、消课、请假/缺勤/补课规则、统计与审计。首版不接在线支付；课时账本与学习进度严格分离。当前仅完成需求与领域设计文档，功能尚未实现。
+- PR #89（NOI 级面向对象程序设计课程）已 squash 合并，merge commit `965d13784e5685e6cae695d3dc8973eb618feaf1`；其 pull_request CI run #2250（run ID `51498582559`）backend、frontend、container-images 全部 success。
+- PR #90（提高级线性代数与概率论课程）首次后端测试 586 passed、1 failed；唯一失败定位为贝叶斯示例调用 `std::isfinite` 却缺少 `<cmath>`。已在分支 `feat/intermediate-math-foundations` 补入头文件，修复提交 `bf931208a4abe8277bcd4ac8580ba381dbed9530`，CI run #2252 正在运行；未通过前不合并。
+- 学生代码仍不得在 API 或普通 worker 主机执行；生产 Runner、独立隔离执行环境、资源限制与对抗验收仍是正式开放评测的硬门槛。
