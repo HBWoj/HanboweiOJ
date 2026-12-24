@@ -706,3 +706,12 @@
 - 课程当前统计口径为入门级 76 节、提高级 18 节、NOI 级 1 节，共 95 节；这不是大纲完整覆盖证明。详见 `docs/LESSON_COVERAGE_AUDIT.md` 的 2026-12-24 最新更正。
 - 正式 C++17 判题仍未通过生产安全验收：独立 Runner 服务、独立隔离执行主机/监督器、资源和网络限制对抗测试、凭据运维与端到端验收均未完成。继续 fail closed，禁止 API/普通 worker 执行学生代码。
 - 后续优先：实现课时包分配与 FIFO 核销运行时能力（先完成历史数据安全迁移方案和事务/并发测试，再开放到期字段）；完善补课关联与机构规则；推进独立隔离 Runner 的生产实现和威胁模型验收。
+
+
+### 2026-12-24：生产 Runner 部署边界核查
+
+- 已对照 main 的 `compose.yaml` 与 Runner 认证/客户端代码，补充 `docs/ISOLATED_JUDGE_RUNNER_DESIGN.md` 第 10 节。
+- 当前 `judge-worker` 仅是受限的可信控制器：read-only root、drop capabilities、no-new-privileges、PID/内存/CPU限制及只读测试包挂载已配置；这些不构成学生代码沙箱。
+- `judge_control` 目前是普通 bridge，未启用内部网络隔离，且 DB/API 也接入该网络；没有 Runner gateway 或 sandbox supervisor 服务。worker 的 HTTPS client 与密钥环境变量仅表示客户端配置，不代表远端 Runner 已部署。
+- 不应直接将共享网络改成 internal，以免破坏到独立 Runner 的受控 HTTPS 连接。生产方案必须设计独立 trust zone、窄范围 allowlist/private transport，并在执行节点对学生程序实施网络禁用。
+- 正式执行开放前仍需独立 Runner 主机、sandbox supervisor、key-id/密钥轮换、固定工具链镜像、节点网络策略及真实主机上的资源/网络/清理/防重放/租约围栏对抗验收。继续 fail closed。
