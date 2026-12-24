@@ -287,6 +287,14 @@ def get_student_lesson_hours(
             .limit(100)
         )
     )
+    package_balances = {
+        item.package_id: item.remaining_units
+        for item in db.scalars(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id.in_([package.id for package in packages])
+            )
+        )
+    } if packages else {}
     return {
         "student_id": str(student.id),
         "account_id": str(account.id),
@@ -299,6 +307,7 @@ def get_student_lesson_hours(
                 "total_units": item.total_units,
                 "source_type": item.source_type,
                 "expires_at": item.expires_at,
+                "remaining_units": package_balances.get(item.id, 0),
             }
             for item in packages
         ],
