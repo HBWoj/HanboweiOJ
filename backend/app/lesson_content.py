@@ -75,6 +75,7 @@ from app.lesson_content_multidimensional_arrays import MULTIDIMENSIONAL_ARRAY_LE
 from app.lesson_content_nested_loops import NESTED_LOOP_LESSONS
 from app.lesson_content_networks import NETWORK_LESSONS
 from app.lesson_content_noi_history import NOI_HISTORY_LESSONS
+from app.lesson_content_noi_oop import NOI_OBJECT_ORIENTED_PROGRAMMING_LESSONS
 from app.lesson_content_number_systems import NUMBER_SYSTEM_LESSONS
 from app.lesson_content_number_theory import NUMBER_THEORY_LESSONS
 from app.lesson_content_numeric import NUMERIC_LESSONS
@@ -349,6 +350,7 @@ LESSONS.extend(SIEVE_LESSONS)
 LESSONS.extend(COMBINATORICS_LESSONS)
 LESSONS.extend(PASCAL_LESSONS)
 LESSONS.extend(ASCII_LESSONS)
+LESSONS.extend(NOI_OBJECT_ORIENTED_PROGRAMMING_LESSONS)
 LESSONS.extend(INTERMEDIATE_STL_ITERATOR_LESSONS)
 LESSONS.extend(INTERMEDIATE_ASSOCIATIVE_STL_LESSONS)
 LESSONS.extend(INTERMEDIATE_DEQUE_PRIORITY_QUEUE_LESSONS)
