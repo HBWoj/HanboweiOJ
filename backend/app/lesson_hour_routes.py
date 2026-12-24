@@ -546,8 +546,8 @@ def reverse_lesson_attendance(
     account.balance_units = after
     attendance.reversal_ledger_id = reversal.id
     attendance.status = "cancelled"
-    attendance.confirmed_by = actor.id
-    attendance.confirmed_at = datetime.now(UTC)
+    attendance.reversed_by = actor.id
+    attendance.reversed_at = datetime.now(UTC)
     db.commit()
     return {
         "attendance_id": str(attendance.id),
