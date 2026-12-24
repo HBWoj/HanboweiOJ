@@ -531,3 +531,6 @@
 - 合并前最新 HEAD `40ccb05337f78ffc2508305aa93a3b4fd888446b` 的 CI run #2077 三个 Job 全部 success：backend、frontend、container-images。此前格式门禁发现的问题均已修复；以该成功 HEAD 为验收依据。
 - 新增提高级 Trie 课程：2025 CCF-NOI 大纲第 21 页、难度系数 6；8 个章节，覆盖 Trie 节点与边、插入、完整单词/前缀查询、重复计数、字符集边界、vector 扩容安全与复杂度；未核验洛谷映射保持空值。
 - 下一项平衡树课程已在当前 main 上重新建立分支 `feat/intermediate-balanced-trees-mainline-v3`，避免 squash 合并后堆叠分支祖先关系不一致。该课程覆盖 AVL/Treap/Splay 思想，并提供可执行 Treap 实现和子树大小统计测试；尚未合并。
+
+
+- PR #77 首轮完整后端测试结果为 556 passed、1 failed；唯一失败是 Trie 课程原测试把 `next_lesson_id` 固定断言为 `None`，新增平衡树后导航应指向下一课。已将回归断言更新为 `intermediate.ds.balanced_trees.lesson-01`，不涉及业务逻辑缺陷；修复提交 `1342ddd635e6e3a949c355a50a7d71b810fd443c`，等待最新 CI 重跑。
