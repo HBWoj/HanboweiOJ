@@ -65,7 +65,7 @@ INTERMEDIATE_DP_OPTIMIZATION_LESSONS = [
                     "给定 n 个顶点的完全有向带权图，从顶点 0 出发，要求每个顶点恰好访问一次，求路径总权值最小值。状态可以定义为 dp[mask][last]：已经访问的顶点集合是 mask，当前停在 last 时的最小路径代价。",
                     "初始状态为 dp[1<<0][0]=0，表示只访问了起点 0。若要从 last 转移到 next，必须保证 next 尚未在 mask 中；新状态是 mask|(1<<next)，代价增加 w[last][next]。",
                     "最终答案是所有 dp[(1<<n)-1][last] 的最小值。每个状态最多枚举 n 个 next，状态数约为 n*2^n，因此时间复杂度 O(n^2 2^n)，空间复杂度 O(n2^n)。",
-                    "这个算法只适合 n 较小的情况。示例限制 n≤18，避免状态数组占用过多内存。若 n 增大，不能只靠更快的电脑解决指数级增长问题，必须寻找不同的数学性质或算法。",
+                    "这个算法只适合 n 较小的情况。示例程序要求 1≤n≤18，并在读取 n 后检查范围；超出范围或输入失败时直接结束，避免非法下标、位移和不受控的内存分配。若 n 增大，不能只靠更快的电脑解决指数级增长问题，必须寻找不同的数学性质或算法。",
                 ],
                 "code": """#include <algorithm>
 #include <iostream>
@@ -74,7 +74,9 @@ INTERMEDIATE_DP_OPTIMIZATION_LESSONS = [
 
 int main() {
     int n;
-    std::cin >> n;
+    if (!(std::cin >> n) || n < 1 || n > 18) {
+        return 0;
+    }
     std::vector<std::vector<long long>> weight(
         n, std::vector<long long>(n, 0)
     );
@@ -121,7 +123,7 @@ int main() {
             {
                 "heading": "四、转移优化：从有界背包推导单调队列",
                 "paragraphs": [
-                    "有界背包有 n 种物品，第 i 种物品重量为 w、价值为 v、最多可选 c 件。设 old[j] 是处理当前物品前，容量不超过 j 时的最大价值。朴素转移为 new[j]=max(old[j-k*w]+k*v)，其中 0≤k≤c 且 k*w≤j。",
+                    "有界背包有 n 种物品，第 i 种物品重量为 w、价值为 v、最多可选 c 件。示例程序要求 n≥0、capacity≥0、weight>0、count≥0，并在读取时检查这些条件，避免负容量分配、零重量取模除零和负数量破坏窗口定义。设 old[j] 是处理当前物品前，容量不超过 j 时的最大价值。朴素转移为 new[j]=max(old[j-k*w]+k*v)，其中 0≤k≤c 且 k*w≤j。",
                     "朴素方法对每个容量 j 枚举 k，单个物品最坏需要 O(Wc)。为了减少重复枚举，把容量按余数 r=j mod w 分组。同一组容量依次为 r、r+w、r+2w……，只在这一组内发生转移。",
                     "令 j=r+x*w，并把前驱容量写成 r+y*w。转移式变为 new[r+x*w]=x*v+max(old[r+y*w]-y*v)，其中 y 的范围是 [x-c,x]。这就是一个长度最多 c+1 的滑动窗口最大值。",
                     "使用单调递减队列维护 old[r+y*w]-y*v 的最大值。队首始终是窗口内最大值；每个 y 最多入队和出队一次，因此每个余数组线性处理，单个物品总计 O(W)，全部物品 O(nW)。",
@@ -133,13 +135,17 @@ int main() {
 
 int main() {
     int n, capacity;
-    std::cin >> n >> capacity;
+    if (!(std::cin >> n >> capacity) || n < 0 || capacity < 0) {
+        return 0;
+    }
     std::vector<long long> dp(capacity + 1, 0);
 
     for (int item = 0; item < n; ++item) {
         int weight, count;
         long long value;
-        std::cin >> weight >> value >> count;
+        if (!(std::cin >> weight >> value >> count) || weight <= 0 || count < 0) {
+            return 0;
+        }
         std::vector<long long> old = dp;
 
         for (int r = 0; r < weight && r <= capacity; ++r) {

@@ -590,3 +590,9 @@
 - 提高级 Manacher 课程 PR #84 已 squash 合并，合并提交 `b623fb9a1c8ed9b9a05f91a2d954f5b872a124cc`。CI run #2162 全部通过：后端 577 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
 - Manacher 课程对齐 CCF-NOI-2025 第 22 页、难度系数 7；覆盖奇偶半径 d1/d2、最右回文区间、镜像复用、最长回文子串和回文子串计数。对半径和最长答案做了短字符串穷举核验，C++ 示例由 CI 编译运行。
 - 当前分支 `feat/intermediate-dp-optimization-mainline-v1` 开发动态规划优化课程，对齐已有知识点 `intermediate.algorithm.dp_optimization`（第 23 页、难度 7）。覆盖 bitmask 状态压缩、Hamilton 路径 DP、有界背包单调队列优化、滚动数组与前缀和；避免重复讲授基础 0/1 背包一维压缩。
+
+### 2026-12-24：动态规划优化课程合入后边界修复
+
+- PR #85 已于 `a037fa5d51e2c7f05ea78d40133643c0c106633d` 合并；复核 Hamilton 负边权用例时逐条计算两条合法路径：0→1→2 的代价为 -2+3=1，0→2→1 的代价为 4+(-1)=3，因此原期望值 1 正确。此前临时改成 -3 的断言已撤销。
+- 在 main 后续修复分支中更正该断言，并为 Hamilton 示例增加 1≤n≤18 输入守卫，避免 n=0 越界和超范围位移/内存分配；正文同步明确约束。 有界背包示例也校验 n≥0、capacity≥0、weight>0、count≥0，避免负容量分配、零重量除零和负数量；相应边界测试已补充。
+- 当前修复包含 Hamilton 输入范围守卫、有界背包输入守卫（n≥0、capacity≥0、weight>0、count≥0）及无效输入回归；最新测试断言恢复为正确值 1。待 PR CI 验证后合并。

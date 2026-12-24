@@ -114,6 +114,9 @@ def test_dp_optimization_examples_compile_and_match_samples_with_cpp17(tmp_path)
                 ("1 3\n5 10 2", "0"),
                 ("1 5\n1 -2 5", "0"),
                 ("1 0\n1 3 4", "0"),
+                ("1 5\n0 3 2", ""),
+                ("1 5\n2 3 -1", ""),
+                ("-1 5", ""),
             ]
             for extra_input, expected in edge_cases:
                 extra = subprocess.run(
