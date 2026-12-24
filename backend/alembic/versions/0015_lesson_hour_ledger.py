@@ -4,8 +4,8 @@ Revision ID: 0015_lesson_hour_ledger
 Revises: 0014_contest_scoring_version
 """
 
-import sqlalchemy as sa
 from alembic import op
+import sqlalchemy as sa
 
 revision = "0015_lesson_hour_ledger"
 down_revision = "0014_contest_scoring_version"
