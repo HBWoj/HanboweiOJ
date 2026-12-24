@@ -38,7 +38,5 @@ def downgrade() -> None:
     op.drop_constraint(
         "fk_lesson_attendance_reversal_ledger", "lesson_attendance", type_="foreignkey"
     )
-    op.drop_constraint(
-        "uq_lesson_attendance_reversal_ledger", "lesson_attendance", type_="unique"
-    )
+    op.drop_constraint("uq_lesson_attendance_reversal_ledger", "lesson_attendance", type_="unique")
     op.drop_column("lesson_attendance", "reversal_ledger_id")
