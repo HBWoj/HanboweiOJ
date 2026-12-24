@@ -30,6 +30,7 @@ def test_noi_oop_lesson_matches_syllabus_and_is_published():
 
 def test_noi_oop_examples_compile_and_match_samples_with_cpp17(tmp_path):
     from app.lesson_content import get_lesson
+
     compiler = shutil.which("g++")
     if compiler is None:
         import pytest
@@ -46,16 +47,31 @@ def test_noi_oop_examples_compile_and_match_samples_with_cpp17(tmp_path):
         binary_path = tmp_path / f"noi_oop_section_{index}"
         source_path.write_text(source, encoding="utf-8")
         compiled = subprocess.run(
-            [compiler, "-std=c++17", "-Wall", "-Wextra", "-pedantic",
-             str(source_path), "-o", str(binary_path)],
-            capture_output=True, check=False, text=True, timeout=30,
+            [
+                compiler,
+                "-std=c++17",
+                "-Wall",
+                "-Wextra",
+                "-pedantic",
+                str(source_path),
+                "-o",
+                str(binary_path),
+            ],
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=30,
         )
         assert compiled.returncode == 0, (
             f"Section {index + 1} failed to compile:\n{compiled.stderr}"
         )
         result = subprocess.run(
-            [str(binary_path)], input=section.get("input", ""),
-            capture_output=True, check=False, text=True, timeout=5,
+            [str(binary_path)],
+            input=section.get("input", ""),
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=5,
         )
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip() == section["output"].strip()
