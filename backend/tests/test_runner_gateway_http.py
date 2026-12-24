@@ -376,4 +376,4 @@ def test_asgi_adapter_accepts_chunked_streaming_body_without_content_length():
 
     assert request.state.runner_identity == IDENTITY
     assert asyncio.run(request.json()) == {"job_id": "chunked"}
-    assert store.calls == [(f"{IDENTITY}:{nonce}", 61)]
+    assert store.calls == [(f"{IDENTITY}:default:{nonce}", 61)]
