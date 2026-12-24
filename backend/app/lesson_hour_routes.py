@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import case, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,7 +22,9 @@ from app.domain_models import (
     LessonAttendance,
     LessonHourAccount,
     LessonHourLedger,
+    LessonHourLedgerAllocation,
     LessonHourPackage,
+    LessonHourPackageBalance,
     LessonSession,
 )
 from app.models import User
@@ -148,6 +150,7 @@ def grant_lesson_hour_package(
     )
     db.add(package)
     db.flush()
+    db.add(LessonHourPackageBalance(package_id=package.id, remaining_units=payload.units))
     ledger = LessonHourLedger(
         account_id=account.id,
         package_id=package.id,
@@ -443,6 +446,47 @@ def update_lesson_attendance(
             raise HTTPException(status_code=409, detail="Insufficient lesson-hour balance.")
         before = account.balance_units
         after = before - session.unit_cost_minutes
+        package_rows = list(
+            db.execute(
+                select(LessonHourPackageBalance, LessonHourPackage)
+                .join(
+                    LessonHourPackage, LessonHourPackage.id == LessonHourPackageBalance.package_id
+                )
+                .where(
+                    LessonHourPackage.account_id == account.id,
+                    LessonHourPackageBalance.remaining_units > 0,
+                    or_(
+                        LessonHourPackage.expires_at.is_(None),
+                        LessonHourPackage.expires_at > datetime.now(UTC),
+                    ),
+                )
+                .order_by(
+                    case((LessonHourPackage.expires_at.is_(None), 1), else_=0),
+                    LessonHourPackage.expires_at,
+                    LessonHourPackage.created_at,
+                    LessonHourPackage.id,
+                )
+                .with_for_update()
+            ).all()
+        )
+        available_by_package = sum(balance.remaining_units for balance, _package in package_rows)
+        if available_by_package != account.balance_units:
+            raise HTTPException(
+                status_code=409,
+                detail="Package balances do not reconcile with the account balance.",
+            )
+        remaining_to_allocate = session.unit_cost_minutes
+        allocations_to_write = []
+        for package_balance, package in package_rows:
+            if remaining_to_allocate == 0:
+                break
+            allocated = min(package_balance.remaining_units, remaining_to_allocate)
+            if allocated:
+                package_balance.remaining_units -= allocated
+                allocations_to_write.append((package.id, allocated))
+                remaining_to_allocate -= allocated
+        if remaining_to_allocate:
+            raise HTTPException(status_code=409, detail="Insufficient allocatable package balance.")
         ledger = LessonHourLedger(
             account_id=account.id,
             delta_units=-session.unit_cost_minutes,
@@ -455,6 +499,16 @@ def update_lesson_attendance(
         )
         db.add(ledger)
         db.flush()
+        db.add_all(
+            [
+                LessonHourLedgerAllocation(
+                    ledger_id=ledger.id,
+                    package_id=package_id,
+                    delta_units=-allocated,
+                )
+                for package_id, allocated in allocations_to_write
+            ]
+        )
         account.balance_units = after
         attendance.ledger_id = ledger.id
         attendance.status = "attended"
@@ -530,9 +584,43 @@ def reverse_lesson_attendance(
     refund_minutes = -original.delta_units
     before = account.balance_units
     after = before + refund_minutes
+    original_allocations = list(
+        db.scalars(
+            select(LessonHourLedgerAllocation)
+            .where(LessonHourLedgerAllocation.ledger_id == original.id)
+            .order_by(LessonHourLedgerAllocation.id)
+        )
+    )
+    if original_allocations and (
+        any(item.delta_units >= 0 for item in original_allocations)
+        or sum(-item.delta_units for item in original_allocations) != refund_minutes
+    ):
+        raise HTTPException(
+            status_code=409, detail="Original package allocations are inconsistent."
+        )
+    recovery_package = None
+    if not original_allocations:
+        # Pre-migration consumption cannot be attributed to a historical package.
+        # Restore it into a clearly marked, non-expiring recovery package rather than
+        # inventing a FIFO source package.
+        recovery_package = LessonHourPackage(
+            account_id=account.id,
+            title="Historical attendance reversal recovery",
+            total_units=refund_minutes,
+            source_type="reversal_recovery",
+            note=f"Legacy consumption reversal for attendance {attendance.id}",
+            created_by=actor.id,
+        )
+        db.add(recovery_package)
+        db.flush()
+        recovery_balance = LessonHourPackageBalance(
+            package_id=recovery_package.id,
+            remaining_units=refund_minutes,
+        )
+        db.add(recovery_balance)
     reversal = LessonHourLedger(
         account_id=account.id,
-        package_id=None,
+        package_id=recovery_package.id if recovery_package else None,
         delta_units=refund_minutes,
         balance_before_units=before,
         balance_after_units=after,
@@ -543,6 +631,33 @@ def reverse_lesson_attendance(
     )
     db.add(reversal)
     db.flush()
+    if recovery_package is not None:
+        db.add(
+            LessonHourLedgerAllocation(
+                ledger_id=reversal.id,
+                package_id=recovery_package.id,
+                delta_units=refund_minutes,
+            )
+        )
+    else:
+        for allocation in original_allocations:
+            package_balance = db.scalar(
+                select(LessonHourPackageBalance)
+                .where(LessonHourPackageBalance.package_id == allocation.package_id)
+                .with_for_update()
+            )
+            if package_balance is None:
+                raise HTTPException(status_code=409, detail="Original package balance is missing.")
+            restored_units = -allocation.delta_units
+            package_balance.remaining_units += restored_units
+            db.add(
+                LessonHourLedgerAllocation(
+                    ledger_id=reversal.id,
+                    package_id=allocation.package_id,
+                    delta_units=restored_units,
+                    reverses_allocation_id=allocation.id,
+                )
+            )
     account.balance_units = after
     attendance.reversal_ledger_id = reversal.id
     attendance.status = "cancelled"

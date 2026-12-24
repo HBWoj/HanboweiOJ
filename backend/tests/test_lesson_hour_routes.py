@@ -11,7 +11,9 @@ from app.domain_models import (
     LessonAttendance,
     LessonHourAccount,
     LessonHourLedger,
+    LessonHourLedgerAllocation,
     LessonHourPackage,
+    LessonHourPackageBalance,
 )
 from app.main import app
 from app.models import User
@@ -36,6 +38,23 @@ def setup_client(role: str, username: str):
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_authenticated_user] = lambda: actor
     return engine, db, actor, TestClient(app)
+
+
+def add_package_balance(db, account, actor, units: int, expires_at=None):
+    package = LessonHourPackage(
+        account_id=account.id,
+        title="Test package",
+        total_units=units,
+        source_type="gift",
+        note="test fixture",
+        expires_at=expires_at,
+        created_by=actor.id,
+    )
+    db.add(package)
+    db.flush()
+    db.add(LessonHourPackageBalance(package_id=package.id, remaining_units=units))
+    db.flush()
+    return package
 
 
 def cleanup(engine, db):
@@ -184,6 +203,8 @@ def test_attended_session_consumes_once_and_absence_does_not(monkeypatch):
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
         account = LessonHourAccount(student_id=student.id, balance_units=60)
         db.add(account)
+        db.flush()
+        add_package_balance(db, account, teacher, 60)
         db.commit()
 
         starts = datetime(2027, 1, 5, 9, 0, tzinfo=UTC)
@@ -241,6 +262,8 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
         account = LessonHourAccount(student_id=student.id, balance_units=90)
         db.add(account)
+        db.flush()
+        package = add_package_balance(db, account, admin, 90)
         db.commit()
 
         starts = datetime(2027, 1, 7, 9, 0, tzinfo=UTC)
@@ -261,6 +284,21 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         )
         assert consumed.status_code == 200
         assert db.get(LessonHourAccount, account.id).balance_units == 60
+        package_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id == package.id
+            )
+        )
+        assert package_balance.remaining_units == 60
+        original_consumption = db.scalar(
+            select(LessonHourLedger).where(LessonHourLedger.entry_type == "consumption")
+        )
+        original_allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == original_consumption.id
+            )
+        )
+        assert original_allocation.delta_units == -30
 
         original_confirmation = db.get(LessonAttendance, attendance_id)
         original_confirmed_by = original_confirmation.confirmed_by
@@ -298,6 +336,14 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         assert entries[0].delta_units == -30
         assert entries[1].delta_units == 30
         assert entries[1].entry_type == "reversal"
+        assert package_balance.remaining_units == 90
+        reversal_allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == entries[1].id
+            )
+        )
+        assert reversal_allocation.delta_units == 30
+        assert reversal_allocation.reverses_allocation_id == original_allocation.id
     finally:
         cleanup(engine, db)
 
@@ -335,7 +381,10 @@ def test_insufficient_balance_does_not_confirm_attendance(monkeypatch):
         db.add(classroom)
         db.flush()
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
-        db.add(LessonHourAccount(student_id=student.id, balance_units=10))
+        account = LessonHourAccount(student_id=student.id, balance_units=10)
+        db.add(account)
+        db.flush()
+        add_package_balance(db, account, teacher, 10)
         db.commit()
 
         starts = datetime(2027, 1, 6, 9, 0, tzinfo=UTC)
@@ -358,6 +407,117 @@ def test_insufficient_balance_does_not_confirm_attendance(monkeypatch):
         assert attendance.status == "pending"
         assert attendance.ledger_id is None
         assert db.scalar(select(LessonHourAccount.balance_units)) == 10
+        assert list(db.scalars(select(LessonHourLedger))) == []
+    finally:
+        cleanup(engine, db)
+
+
+def test_consumption_allocates_earliest_expiring_packages_first(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "fifoteacher")
+    try:
+        student = User(
+            username="fifostudent",
+            display_name="FIFO Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="FIFO Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=50)
+        db.add(account)
+        db.flush()
+        now = datetime.now(UTC)
+        later = add_package_balance(db, account, teacher, 20, now + timedelta(days=20))
+        earlier = add_package_balance(db, account, teacher, 20, now + timedelta(days=10))
+        no_expiry = add_package_balance(db, account, teacher, 10)
+        db.commit()
+
+        starts = now + timedelta(days=30)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "FIFO lesson",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert created.status_code == 201
+        response = client.post(
+            f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert response.status_code == 200
+        balances = {
+            package.id: db.scalar(
+                select(LessonHourPackageBalance.remaining_units).where(
+                    LessonHourPackageBalance.package_id == package.id
+                )
+            )
+            for package in (earlier, later, no_expiry)
+        }
+        assert balances == {earlier.id: 0, later.id: 10, no_expiry.id: 10}
+        allocations = list(
+            db.scalars(select(LessonHourLedgerAllocation).order_by(LessonHourLedgerAllocation.id))
+        )
+        assert {(item.package_id, item.delta_units) for item in allocations} == {
+            (earlier.id, -20),
+            (later.id, -10),
+        }
+        assert db.get(LessonHourAccount, account.id).balance_units == 20
+    finally:
+        cleanup(engine, db)
+
+
+def test_expired_package_balance_cannot_be_consumed(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "expiredpackageteacher")
+    try:
+        student = User(
+            username="expiredpackagestudent",
+            display_name="Expired Package Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Expired Package Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=20)
+        db.add(account)
+        db.flush()
+        now = datetime.now(UTC)
+        add_package_balance(db, account, teacher, 20, now - timedelta(seconds=1))
+        db.commit()
+
+        starts = now + timedelta(days=1)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Expired package lesson",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 10,
+            },
+        )
+        assert created.status_code == 201
+        response = client.post(
+            f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert response.status_code == 409
+        assert db.get(LessonHourAccount, account.id).balance_units == 20
         assert list(db.scalars(select(LessonHourLedger))) == []
     finally:
         cleanup(engine, db)
