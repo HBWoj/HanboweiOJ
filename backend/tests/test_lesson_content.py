@@ -2230,3 +2230,16 @@ def test_luogu_mapping_catalog_has_unique_ids_and_known_lesson_references():
             assert problem["verified_at"].strip()
 
     assert len(problem_ids) == len(set(problem_ids))
+
+
+def test_p1001_is_verified_for_input_output_lesson():
+    lesson = get_lesson("beginner.cpp.input_output.lesson-01")
+
+    assert lesson is not None
+    assert [problem["problem_id"] for problem in lesson["luogu_problems"]] == ["P1001"]
+    problem = lesson["luogu_problems"][0]
+    assert problem["title"] == "A+B Problem"
+    assert problem["practice_level"] == "基础巩固"
+    assert "负数" in problem["recommendation_reason"]
+    assert "a + b" in problem["recommendation_reason"]
+    assert problem["verification_status"] == "verified"
