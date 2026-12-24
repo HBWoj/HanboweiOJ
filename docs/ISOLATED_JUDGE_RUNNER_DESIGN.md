@@ -157,3 +157,23 @@ Automated tests cover a valid signed request with query-string binding, nonce re
 The ASGI adapter rejects multiple Content-Length fields, non-decimal or malformed values, and declared lengths above its configured ceiling before reading the body stream. It still counts the actual bytes received and stops as soon as the configured ceiling is exceeded; this is necessary because Content-Length may be omitted or understate the body. Regression tests use raw ASGI scopes to cover missing and understated Content-Length, oversized streamed content, and successful bounded body authentication without a declared length.
 
 These application checks do not replace an ingress/reverse-proxy limit that rejects oversized bodies before buffering. The production deployment must configure and test that transport-level limit, ensure the proxy and ASGI server agree on request framing, and reject ambiguous HTTP framing at the edge. The adapter remains library-only and does not authorize code execution.
+
+
+## 10. Current Compose deployment gap audit (2026-12-24)
+
+The current repository `compose.yaml` is a development/control-plane deployment, not a production sandbox topology. The following observations are verified against the current main branch and are release blockers rather than implied completed controls:
+
+- `judge-worker` is behind the optional `judge-worker` Compose profile. It has `read_only: true`, `no-new-privileges`, all capabilities dropped, a bounded PID count, 512 MiB memory limit, one CPU, a small `/tmp` tmpfs, and a read-only test-package volume. These are useful controller hardening measures, not isolation for hostile student programs.
+- The `judge_control` network is a normal bridge and is not marked `internal`. The database and API are also attached to it. The worker therefore does not yet have an independently enforced egress-deny boundary. Do not simply mark this shared network internal: the worker's configured Runner URL is HTTPS and may require controlled connectivity to a separately hosted Runner. Introduce a dedicated, narrowly allowlisted egress path or a private transport to the Runner, while keeping the execution node's sandbox network-disabled.
+- No Runner gateway or sandbox supervisor service is defined in this Compose file. `RUNNER_BASE_URL` and `RUNNER_SHARED_SECRET` configure an outbound client only; they do not create or attest a remote Runner.
+- The worker mounts test-package storage read-only and uses a dedicated database login role. Production still needs independently provisioned secrets, TLS/service identity, key identifiers and rotation, node-level network policy, pinned immutable toolchain/runtime images, durable replay protection, operational monitoring and tested disaster recovery.
+- The Compose resource limits on the controller must not be mistaken for per-submission CPU, memory, process, file, output or wall-clock enforcement. Those limits belong to the sandbox supervisor and must be verified at the execution boundary.
+
+### Required next deployment slice
+
+1. Specify the production trust-zone diagram and the exact allowed worker-to-gateway destinations/ports; no broad internet egress from the execution host.
+2. Provision a separate Runner node/VM and implement the gateway plus supervisor there. The API and ordinary worker containers remain incapable of local compilation/execution.
+3. Add key-id-aware, environment-specific credential provisioning and rotation to the versioned request protocol before production rollout.
+4. Pin the compiler toolchain and sandbox runtime by immutable digest; reject startup if required kernel/runtime features or resource controls are unavailable.
+5. Add deployment acceptance tests proving network denial from the sandbox, bounded resource use, process-tree teardown, workspace cleanup, stale-lease rejection and replay rejection.
+6. Keep production execution disabled until all gates above pass on the actual target host/kernel.
