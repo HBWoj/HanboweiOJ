@@ -17,8 +17,7 @@ type LessonHours = {
     title: string;
     total_units: number;
     source_type: string;
-    expires_at: string | null;
-  }>;
+    }>;
   ledger: Array<{
     id: string;
     delta_units: number;
@@ -35,11 +34,6 @@ function displayUnits(minutes: number) {
   return Number.isInteger(hours) ? String(hours) : hours.toFixed(2);
 }
 
-function dateLabel(value: string | null) {
-  if (!value) return "长期有效";
-  return new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium" }).format(new Date(value));
-}
-
 export default function LessonHoursPage() {
   const router = useRouter();
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -49,7 +43,6 @@ export default function LessonHoursPage() {
   const [hours, setHours] = useState("10");
   const [sourceType, setSourceType] = useState<"purchase_record" | "gift" | "adjustment">("purchase_record");
   const [note, setNote] = useState("");
-  const [expiresAt, setExpiresAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -131,7 +124,6 @@ export default function LessonHoursPage() {
             units: Math.round(parsedHours * 60),
             source_type: sourceType,
             note,
-            expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
             idempotency_key: crypto.randomUUID(),
           }),
         },
@@ -199,8 +191,6 @@ export default function LessonHoursPage() {
                 </select>
                 <label htmlFor="packageNote">备注</label>
                 <textarea id="packageNote" value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={3} />
-                <label htmlFor="expiresAt">到期时间（可选）</label>
-                <input id="expiresAt" type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} />
                 <button className="secondaryButton" type="submit" disabled={busy || !data}>
                   {busy ? "正在登记…" : "确认登记课时包"}
                 </button>
@@ -217,7 +207,6 @@ export default function LessonHoursPage() {
                   <article className="problemCard" key={item.id}>
                     <h3>{item.title}</h3>
                     <p>{displayUnits(item.total_units)} 小时 · {item.source_type === "gift" ? "赠送" : item.source_type === "adjustment" ? "人工调整" : "购买登记"}</p>
-                    <p className="cardDescription">到期：{dateLabel(item.expires_at)}</p>
                   </article>
                 )) : <p className="cardDescription">暂无课时包记录。</p>}
               </section>
