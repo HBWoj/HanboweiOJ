@@ -65,7 +65,7 @@ INTERMEDIATE_DP_OPTIMIZATION_LESSONS = [
                     "给定 n 个顶点的完全有向带权图，从顶点 0 出发，要求每个顶点恰好访问一次，求路径总权值最小值。状态可以定义为 dp[mask][last]：已经访问的顶点集合是 mask，当前停在 last 时的最小路径代价。",
                     "初始状态为 dp[1<<0][0]=0，表示只访问了起点 0。若要从 last 转移到 next，必须保证 next 尚未在 mask 中；新状态是 mask|(1<<next)，代价增加 w[last][next]。",
                     "最终答案是所有 dp[(1<<n)-1][last] 的最小值。每个状态最多枚举 n 个 next，状态数约为 n*2^n，因此时间复杂度 O(n^2 2^n)，空间复杂度 O(n2^n)。",
-                    "这个算法只适合 n 较小的情况。示例限制 n≤18，避免状态数组占用过多内存。若 n 增大，不能只靠更快的电脑解决指数级增长问题，必须寻找不同的数学性质或算法。",
+                    "这个算法只适合 n 较小的情况。示例程序要求 1≤n≤18，并在读取 n 后检查范围；超出范围或输入失败时直接结束，避免非法下标、位移和不受控的内存分配。若 n 增大，不能只靠更快的电脑解决指数级增长问题，必须寻找不同的数学性质或算法。",
                 ],
                 "code": """#include <algorithm>
 #include <iostream>
@@ -74,7 +74,9 @@ INTERMEDIATE_DP_OPTIMIZATION_LESSONS = [
 
 int main() {
     int n;
-    std::cin >> n;
+    if (!(std::cin >> n) || n < 1 || n > 18) {
+        return 0;
+    }
     std::vector<std::vector<long long>> weight(
         n, std::vector<long long>(n, 0)
     );
