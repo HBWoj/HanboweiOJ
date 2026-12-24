@@ -77,9 +77,35 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
         assert replay.status_code == 201
         assert replay.json()["balance_units"] == 12
         assert replay.json()["replayed"] is True
-        assert db.scalar(select(LessonHourAccount)).balance_units == 12
-        assert len(list(db.scalars(select(LessonHourPackage)))) == 1
-        assert len(list(db.scalars(select(LessonHourLedger)))) == 1
+
+        second_payload = {
+            **payload,
+            "title": "补充课时",
+            "units": 5,
+            "idempotency_key": "order-lesson-hours-002",
+        }
+        second = client.post(
+            f"/api/v1/admin/students/{student.id}/lesson-hour-packages",
+            json=second_payload,
+        )
+        assert second.status_code == 201
+        assert second.json()["balance_units"] == 17
+
+        replay_after_spend = client.post(
+            f"/api/v1/admin/students/{student.id}/lesson-hour-packages", json=payload
+        )
+        assert replay_after_spend.status_code == 201
+        assert replay_after_spend.json()["balance_units"] == 17
+        assert replay_after_spend.json()["replayed"] is True
+
+        conflicting_replay = client.post(
+            f"/api/v1/admin/students/{student.id}/lesson-hour-packages",
+            json={**payload, "title": "Different package"},
+        )
+        assert conflicting_replay.status_code == 409
+        assert db.scalar(select(LessonHourAccount)).balance_units == 17
+        assert len(list(db.scalars(select(LessonHourPackage)))) == 2
+        assert len(list(db.scalars(select(LessonHourLedger)))) == 2
     finally:
         cleanup(engine, db)
 
