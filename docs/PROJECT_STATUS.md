@@ -715,3 +715,11 @@
 - `judge_control` 目前是普通 bridge，未启用内部网络隔离，且 DB/API 也接入该网络；没有 Runner gateway 或 sandbox supervisor 服务。worker 的 HTTPS client 与密钥环境变量仅表示客户端配置，不代表远端 Runner 已部署。
 - 不应直接将共享网络改成 internal，以免破坏到独立 Runner 的受控 HTTPS 连接。生产方案必须设计独立 trust zone、窄范围 allowlist/private transport，并在执行节点对学生程序实施网络禁用。
 - 正式执行开放前仍需独立 Runner 主机、sandbox supervisor、key-id/密钥轮换、固定工具链镜像、节点网络策略及真实主机上的资源/网络/清理/防重放/租约围栏对抗验收。继续 fail closed。
+
+
+### 2026-12-24：课程练习映射覆盖快照
+
+- 对 main 的 `backend/app/lesson_problem_mappings.py` 做一次结构化统计：当前登记 11 个课程 ID，均至少有 1 条映射；合计 20 条映射、20 个不同洛谷题号。
+- 已映射课程：入门级输入输出、数组、字符串、分支、基本类型、运算符、循环、排序、贪心、二分查找、嵌套循环。
+- 当前发布课程统计仍为 95 节（76/18/1）。映射文件覆盖 11 个课程 ID，不能推断其余课程已完成配套练习，也不能把 20 条映射等同于20项已完成人工教学验收。
+- 下一步应从课程注册表自动生成完整映射覆盖矩阵，逐条审校题目与知识点、题目难度和练习梯度，避免手工维护统计数字。
