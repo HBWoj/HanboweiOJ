@@ -40,6 +40,7 @@ class LessonHourPackageCreate(BaseModel):
         default="purchase_record", pattern="^(purchase_record|gift|adjustment)$"
     )
     note: str = Field(default="", max_length=500)
+    expires_at: datetime | None = None
     idempotency_key: str = Field(min_length=8, max_length=100)
 
 
@@ -74,6 +75,66 @@ def _visible_student(db: Session, actor: User, student_id: UUID) -> User:
     "/api/v1/admin/students/{student_id}/lesson-hour-packages",
     status_code=status.HTTP_201_CREATED,
 )
+def _settle_expired_packages(
+    db: Session, account: LessonHourAccount, actor: User, now: datetime | None = None
+) -> int:
+    """Settle every expired package in one account-locked, append-only transaction."""
+    settled_at = now or datetime.now(UTC)
+    rows = list(
+        db.execute(
+            select(LessonHourPackageBalance, LessonHourPackage)
+            .join(LessonHourPackage, LessonHourPackage.id == LessonHourPackageBalance.package_id)
+            .where(LessonHourPackage.account_id == account.id)
+            .order_by(LessonHourPackage.id)
+            .with_for_update()
+        ).all()
+    )
+    if sum(balance.remaining_units for balance, _package in rows) != account.balance_units:
+        raise HTTPException(
+            status_code=409,
+            detail="Package balances do not reconcile with the account balance.",
+        )
+
+    settled_units = 0
+    for package_balance, package in rows:
+        if (
+            package_balance.remaining_units <= 0
+            or package.expires_at is None
+            or package.expires_at > settled_at
+        ):
+            continue
+        expired_units = package_balance.remaining_units
+        before = account.balance_units
+        after = before - expired_units
+        if after < 0:
+            raise HTTPException(status_code=409, detail="Expired package balance is inconsistent.")
+        ledger = LessonHourLedger(
+            account_id=account.id,
+            package_id=package.id,
+            delta_units=-expired_units,
+            balance_before_units=before,
+            balance_after_units=after,
+            entry_type="expiry",
+            reason=f"课时包到期核销：{package.title}",
+            idempotency_key=f"expiry:{package.id}",
+            actor_id=actor.id,
+        )
+        db.add(ledger)
+        db.flush()
+        db.add(
+            LessonHourLedgerAllocation(
+                ledger_id=ledger.id,
+                package_id=package.id,
+                delta_units=-expired_units,
+            )
+        )
+        package_balance.remaining_units = 0
+        account.balance_units = after
+        settled_units += expired_units
+    db.flush()
+    return settled_units
+
+
 def grant_lesson_hour_package(
     student_id: UUID,
     payload: LessonHourPackageCreate,
@@ -82,6 +143,10 @@ def grant_lesson_hour_package(
     actor: Annotated[User, Depends(require_roles("admin"))],
 ) -> dict:
     _require_origin_and_csrf(request)
+    if payload.expires_at is not None and (
+        payload.expires_at.tzinfo is None or payload.expires_at <= datetime.now(UTC)
+    ):
+        raise HTTPException(status_code=422, detail="Package expiry must be a future timezone-aware timestamp.")
     student = db.get(User, student_id)
     if student is None or student.role != "student" or not student.is_active:
         raise HTTPException(status_code=404, detail="Student not found.")
@@ -107,6 +172,7 @@ def grant_lesson_hour_package(
             or existing_package.total_units != payload.units
             or existing_package.source_type != payload.source_type
             or existing_package.note != payload.note
+            or existing_package.expires_at != payload.expires_at
             or db.scalar(
                 select(LessonHourAccount.student_id).where(
                     LessonHourAccount.id == existing.account_id
@@ -146,6 +212,7 @@ def grant_lesson_hour_package(
         total_units=payload.units,
         source_type=payload.source_type,
         note=payload.note,
+        expires_at=payload.expires_at,
         created_by=actor.id,
     )
     db.add(package)
@@ -442,6 +509,18 @@ def update_lesson_attendance(
             .where(LessonHourAccount.student_id == student_id)
             .with_for_update()
         )
+        if account is None:
+            raise HTTPException(status_code=409, detail="Insufficient lesson-hour balance.")
+        settled = _settle_expired_packages(db, account, actor)
+        if settled:
+            # Expiry is a contractual balance event and must persist even when the
+            # attendance attempt below is rejected for insufficient remaining hours.
+            db.commit()
+            account = db.scalar(
+                select(LessonHourAccount)
+                .where(LessonHourAccount.id == account.id)
+                .with_for_update()
+            )
         if account is None or account.balance_units < session.unit_cost_minutes:
             raise HTTPException(status_code=409, detail="Insufficient lesson-hour balance.")
         before = account.balance_units
@@ -670,6 +749,33 @@ def reverse_lesson_attendance(
         "refunded_minutes": refund_minutes,
         "balance_units": after,
         "replayed": False,
+    }
+
+
+@router.post("/api/v1/admin/students/{student_id}/lesson-hour-expiries/settle")
+def settle_student_lesson_hour_expiries(
+    student_id: UUID,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin"))],
+) -> dict:
+    """Manually settle expired package balances; safe to retry."""
+    _require_origin_and_csrf(request)
+    account = db.scalar(
+        select(LessonHourAccount)
+        .where(LessonHourAccount.student_id == student_id)
+        .with_for_update()
+    )
+    if account is None:
+        raise HTTPException(status_code=404, detail="Lesson-hour account not found.")
+    settled_units = _settle_expired_packages(db, account, actor)
+    db.commit()
+    db.refresh(account)
+    return {
+        "student_id": str(student_id),
+        "settled_minutes": settled_units,
+        "balance_units": account.balance_units,
+        "replayed": settled_units == 0,
     }
 
 
