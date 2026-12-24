@@ -151,7 +151,8 @@ int main() {
                     "在只有 A 与其补事件两种原因的情形下，P(A|B)=P(B|A)P(A)/[P(B|A)P(A)+P(B|非A)P(非A)]。其中 P(A) 是先验概率，P(B|A) 是 A 发生时观察到 B 的概率，计算出的 P(A|B) 是后验概率。",
                     "检测类问题尤其容易混淆灵敏度与阳性预测值。灵敏度是 P(检测阳性|确有目标事件)，而阳性预测值是 P(确有目标事件|检测阳性)。二者方向相反，不能直接画等号。",
                 ],
-                "code": """#include <iomanip>
+                "code": """#include <cmath>
+#include <iomanip>
 #include <iostream>
 
 int main() {
