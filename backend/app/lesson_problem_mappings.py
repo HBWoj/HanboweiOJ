@@ -5,6 +5,30 @@ Problem statements, samples and editorials are not copied.
 """
 
 VERIFIED_LUOGU_PROBLEMS = {
+    "beginner.cpp.input_output.lesson-01": [
+        {
+            "problem_id": "P1001",
+            "title": "A+B Problem",
+            "url": "https://www.luogu.com.cn/problem/P1001",
+            "practice_level": "基础巩固",
+            "difficulty": "基础",
+            "difficulty_basis": "本站教学分层判断；不冒充洛谷官方难度标记",
+            "recommendation_reason": (
+                "题目要求读入两个可能为负数的整数并输出它们的和，直接练习 cin 的连续读取、"
+                "cout 的结果输出和严格遵守评测输出格式；数据范围保证 int 可安全保存两个输入值及其和。"
+            ),
+            "learning_goals": [
+                "使用 cin >> a >> b 连续读取两个以空格分隔的整数。",
+                "理解输入数据允许为负数，不能把变量初始化为只处理正数的逻辑。",
+                "根据题目数据范围选择 int，并说明两个输入数之和仍在 int 范围内。",
+                "使用 cout 输出 a + b，不输出提示语或其他多余内容。",
+                "检查正数、负数、零和较大绝对值输入。",
+            ],
+            "verification_status": "verified",
+            "verification_source": "洛谷官方题目页核验 P1001/A+B Problem 标题、两个空格分隔整数的输入、输出 a+b、允许负数及 -10^9≤a,b≤10^9 数据范围",
+            "verified_at": "2026-12-24",
+        }
+    ],
     "beginner.cpp.arrays.lesson-01": [
         {
             "problem_id": "P1046",
