@@ -776,6 +776,11 @@ class LessonAttendance(Base):
     ledger_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("lesson_hour_ledger.id", ondelete="RESTRICT"), nullable=True
     )
+    reversal_ledger_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_ledger.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
     )
