@@ -71,7 +71,13 @@ class HTTPRunner:
         ):
             raise ValueError("Runner polling and deadline settings must be finite and positive")
 
-        if not isinstance(key_id, str) or not key_id.isascii() or not key_id or len(key_id) > 64 or any(not (ch.isalnum() or ch in "._-") for ch in key_id):
+        if (
+            not isinstance(key_id, str)
+            or not key_id.isascii()
+            or not key_id
+            or len(key_id) > 64
+            or any(not (ch.isalnum() or ch in "._-") for ch in key_id)
+        ):
             raise ValueError("Runner key identifier is invalid")
 
         self.base_url = base_url.rstrip("/")
