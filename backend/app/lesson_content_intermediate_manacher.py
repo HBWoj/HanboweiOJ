@@ -198,7 +198,8 @@ int main() {
                     "因此，所有回文子串出现次数（按起点和终点区分，相同内容出现在不同位置要分别计数）等于所有 d1[i] 与 d2[i] 的总和。",
                     "总数可能达到 n(n+1)/2，超过 int 的范围，因此使用 long long 累加。注意这里统计的是出现次数，不是不同内容的回文字符串种类数；不同种类的去重统计需要其他数据结构或方法。",
                 ],
-                "code": """#include <iostream>
+                "code": """#include <algorithm>
+#include <iostream>
 #include <string>
 #include <vector>
 
