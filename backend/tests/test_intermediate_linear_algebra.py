@@ -36,7 +36,7 @@ def test_linear_algebra_lesson_navigation_follows_dp_optimization():
 
     assert lesson is not None
     assert lesson["previous_lesson_id"] == "intermediate.algorithm.dp_optimization.lesson-01"
-    assert lesson["next_lesson_id"] is None
+    assert lesson["next_lesson_id"] == "intermediate.math.probability.lesson-01"
 
 
 def test_linear_algebra_examples_compile_and_match_samples_with_cpp17(tmp_path):
