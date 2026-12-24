@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 
 _REQUIRED_HEADERS = {
+    b"x-runner-key-id": "X-Runner-Key-Id",
     b"x-runner-timestamp": "X-Runner-Timestamp",
     b"x-runner-nonce": "X-Runner-Nonce",
     b"x-runner-signature": "X-Runner-Signature",
