@@ -651,3 +651,19 @@
 - 并发安全补强：课时登记先锁定学生记录，再执行幂等检查与账户写入，避免同一学生首次建账时并发重复入账；账本 PostgreSQL 触发器使用合法 dollar-quoted 函数体。
 - 明确未完成：课时包到期分摊核销、补课关联、退课/撤销补偿流水、机构级请假/缺勤规则、报表导出和学生课表视图。当前请假/缺勤不自动扣课；不得将其描述为已配置机构规则。
 - 生产 C++17 评测仍未开放：当前仅有 Runner 客户端、HMAC/防重放认证原语和 worker 控制面；尚无独立生产 Runner HTTP 服务与满足威胁模型的沙箱监督器。禁止在 API 或普通 worker 主机执行学生代码。
+
+
+### 2026-12-24：P0领域实现基线复核（更新 Issue #23）
+
+对照当前 `main` 源码复核，Issue #23 中 2026-12-03 的“尚未形成可运行实现”描述已过时，当前集成状态如下：
+
+- **题库领域**：已有 Problem、ProblemVersion、TestPackage、TestPackageReview 模型；题目 API、测试包审核状态及题目发布边界已建立。题目包格式规范位于 `docs/PROBLEM_FORMAT.md`。
+- **提交与判题控制面**：已有 Submission、SubmissionTestResult、JudgeJob 模型；提交 API、提交状态转换、队列、worker claim token、重试/幂等控制及 worker 入口已纳入主线。学生代码仍未在普通 API/worker 主机执行。
+- **班级与作业**：已有 Classroom、ClassroomMembership、Assignment 模型及课堂/作业路由；班级学习视图、作业提交路径已存在。
+- **比赛**：已有 Contest、ContestProblem、ContestParticipant、ContestProblemScore 模型和比赛 API；独立计分模块覆盖 OI/ACM 计分配置与版本化，相关自动化测试已存在。
+- **学习分析**：已有错题记录、课程进度模型及班级学习视图；分析准确性仍须持续以真实提交数据验证。
+- **部署**：Compose 已包含 API、Web、PostgreSQL、Redis、judge-worker 服务；judge-worker 不是可信隔离执行环境。
+- **尚未通过生产验收的核心门槛**：独立生产 Runner HTTP 服务、独立隔离执行主机/沙箱监督器、网络与资源限制对抗验收、Runner 凭据运维、生产级端到端 C++17 评测。现有 `runner_gateway_http.py` 是请求认证/解析适配原语，不是可对外提供任务执行的生产 Runner 服务。必须继续 fail closed，不得在 API 或普通 worker 中执行不可信学生代码。
+- **课时管理**：PR #94 已合并，首阶段账户/课时包/不可变流水/排课/签到消课已进入主线；管理员补偿流水撤销能力在 PR #95 中等待完整 CI，未合并前不计入主线完成项。
+
+后续执行顺序：先完成 PR #95 的 CI 与审查；随后优先推进生产隔离 Runner 的独立部署与威胁模型验收，再完成课时补偿/补课规则和课程—练习题核验。此基线取代 Issue #23 中旧的“只有设计文档、没有领域模型”描述；Issue #23 保持开放，直到正式判题安全验收及相关领域验收全部完成。
