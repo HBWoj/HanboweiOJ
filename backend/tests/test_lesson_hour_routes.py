@@ -474,3 +474,51 @@ def test_consumption_allocates_earliest_expiring_packages_first(monkeypatch):
         assert db.get(LessonHourAccount, account.id).balance_units == 20
     finally:
         cleanup(engine, db)
+
+
+
+def test_expired_package_balance_cannot_be_consumed(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "expiredpackageteacher")
+    try:
+        student = User(
+            username="expiredpackagestudent",
+            display_name="Expired Package Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Expired Package Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=20)
+        db.add(account)
+        db.flush()
+        now = datetime.now(UTC)
+        add_package_balance(db, account, teacher, 20, now - timedelta(seconds=1))
+        db.commit()
+
+        starts = now + timedelta(days=1)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Expired package lesson",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 10,
+            },
+        )
+        assert created.status_code == 201
+        response = client.post(
+            f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert response.status_code == 409
+        assert db.get(LessonHourAccount, account.id).balance_units == 20
+        assert list(db.scalars(select(LessonHourLedger))) == []
+    finally:
+        cleanup(engine, db)

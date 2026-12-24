@@ -591,6 +591,11 @@ def reverse_lesson_attendance(
             .order_by(LessonHourLedgerAllocation.id)
         )
     )
+    if original_allocations and (
+        any(item.delta_units >= 0 for item in original_allocations)
+        or sum(-item.delta_units for item in original_allocations) != refund_minutes
+    ):
+        raise HTTPException(status_code=409, detail="Original package allocations are inconsistent.")
     recovery_package = None
     if not original_allocations:
         # Pre-migration consumption cannot be attributed to a historical package.
