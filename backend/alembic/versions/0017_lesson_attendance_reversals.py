@@ -51,9 +51,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        "fk_lesson_attendance_reversed_by", "lesson_attendance", type_="foreignkey"
-    )
+    op.drop_constraint("fk_lesson_attendance_reversed_by", "lesson_attendance", type_="foreignkey")
     op.drop_column("lesson_attendance", "reversed_at")
     op.drop_column("lesson_attendance", "reversed_by")
     op.drop_constraint(
