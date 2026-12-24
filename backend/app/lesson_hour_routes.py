@@ -1,4 +1,7 @@
-"""Auditable student lesson-hour accounts and package grants."""
+"""Auditable student lesson-hour accounts and package grants.
+
+All balance units are integer minutes; presentation layers may display hours.
+"""
 
 from datetime import datetime
 from typing import Annotated
@@ -23,6 +26,7 @@ from app.domain_models import (
 from app.models import User
 
 router = APIRouter(tags=["lesson-hours"])
+LESSON_HOUR_UNIT = "minute"
 
 
 class LessonHourPackageCreate(BaseModel):
@@ -93,6 +97,7 @@ def grant_lesson_hour_package(
             "account_id": str(existing.account_id),
             "package_id": str(existing.package_id),
             "balance_units": existing.balance_after_units,
+            "unit": LESSON_HOUR_UNIT,
             "replayed": True,
         }
 
@@ -142,6 +147,7 @@ def grant_lesson_hour_package(
         "account_id": str(account.id),
         "package_id": str(package.id),
         "balance_units": account.balance_units,
+        "unit": LESSON_HOUR_UNIT,
         "replayed": False,
     }
 
@@ -158,6 +164,7 @@ def get_student_lesson_hours(
     )
     if account is None:
         return {"student_id": str(student.id), "account_id": None, "balance_units": 0,
+                "unit": LESSON_HOUR_UNIT,
                 "packages": [], "ledger": []}
 
     packages = list(
@@ -179,6 +186,7 @@ def get_student_lesson_hours(
         "student_id": str(student.id),
         "account_id": str(account.id),
         "balance_units": account.balance_units,
+        "unit": LESSON_HOUR_UNIT,
         "packages": [
             {"id": str(item.id), "title": item.title, "total_units": item.total_units,
              "source_type": item.source_type, "expires_at": item.expires_at}
