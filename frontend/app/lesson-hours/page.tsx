@@ -14,7 +14,7 @@ type LessonSessionSummary = {
   ends_at: string;
   unit_cost_minutes: number;
   status: string;
-  attendance: Array<{ id: string; student_id: string; status: string; consumed: boolean }>;
+  attendance: Array<{ id: string; student_id: string; display_name: string; username: string; status: string; consumed: boolean }>;
 };
 
 type LessonHours = {
@@ -326,7 +326,7 @@ export default function LessonHoursPage() {
                   <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))} · 每名出勤学员扣减 {session.unit_cost_minutes} 分钟</p>
                   {session.attendance.map((item) => (
                     <div className="learningActions" key={item.id}>
-                      <span>{item.student_id.slice(0, 8)} · {item.status}{item.consumed ? " · 已消课" : ""}</span>
+                      <span>{item.display_name}（{item.username}） · {item.status}{item.consumed ? " · 已消课" : ""}</span>
                       {item.status === "pending" ? (
                         <>
                           <button className="quietButton" type="button" disabled={busy} onClick={() => void handleAttendance(session.id, item.student_id, "attended")}>确认出勤并消课</button>
