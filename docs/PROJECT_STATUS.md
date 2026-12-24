@@ -569,3 +569,10 @@
 - 提高级最短路课程 PR #81 已 squash 合并，合并提交 `57d21a09621d089bd6c50043492f007d7ff12614`。CI run #2140 全部通过：后端 565 passed、1 warning；Ruff 检查与格式检查、Alembic migration、前端构建和容器 non-root/Compose 健康检查全部通过。
 - 最短路课程对齐 CCF-NOI-2025 第 22 页、难度系数 6；完整覆盖松弛、堆优化 Dijkstra、Bellman-Ford、SPFA、负权环、路径还原和算法选型。测试包含零权边、过期堆状态、可达/不可达负权环；SPFA 最坏 O(VE) 已明确说明。
 - 当前分支 `feat/intermediate-mst-mainline-v1` 开发同页最小生成树课程，对齐已有知识点 `intermediate.graph.mst`（难度 6）。覆盖生成树、割性质、Kruskal+并查集、Prim+小根堆、负权边、不连通图和复杂度；洛谷映射待逐题核验，暂不填入。
+
+
+### 2026-12-24：最小生成树课程合入，KMP 课程开发
+
+- 提高级最小生成树课程 PR #82 已 squash 合并，合并提交 `508a81df89285ab53b5c89a5da8c48db977ded33`。CI run #2147 全部通过：后端 569 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
+- 最小生成树课程对齐 CCF-NOI-2025 第 22 页、难度系数 6；覆盖生成树、割性质、Kruskal+并查集、Prim+小根堆、负权边、不连通图和复杂度。测试覆盖负权边、不连通图及单顶点图。
+- 当前分支 `feat/intermediate-kmp-mainline-v1` 开发 KMP 字符串匹配课程，对齐已有知识点 `intermediate.algorithm.kmp`（第 22 页、难度 6）。重点为 border、前缀函数、失配回退、重叠匹配、O(n+m) 复杂度和 0/1-based 位置处理；洛谷映射待逐题核验。
