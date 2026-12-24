@@ -48,6 +48,9 @@ from app.lesson_content_intermediate_deque_priority_queue import (
 from app.lesson_content_intermediate_dp_optimization import (
     INTERMEDIATE_DP_OPTIMIZATION_LESSONS,
 )
+from app.lesson_content_intermediate_linear_algebra import (
+    INTERMEDIATE_LINEAR_ALGEBRA_LESSONS,
+)
 from app.lesson_content_intermediate_dsu import INTERMEDIATE_DSU_LESSONS
 from app.lesson_content_intermediate_graph_connectivity import (
     INTERMEDIATE_GRAPH_CONNECTIVITY_LESSONS,
@@ -365,6 +368,7 @@ LESSONS.extend(INTERMEDIATE_MST_LESSONS)
 LESSONS.extend(INTERMEDIATE_KMP_LESSONS)
 LESSONS.extend(INTERMEDIATE_MANACHER_LESSONS)
 LESSONS.extend(INTERMEDIATE_DP_OPTIMIZATION_LESSONS)
+LESSONS.extend(INTERMEDIATE_LINEAR_ALGEBRA_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
