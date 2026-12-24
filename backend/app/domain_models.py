@@ -758,6 +758,7 @@ class LessonAttendance(Base):
     __table_args__ = (
         UniqueConstraint("session_id", "student_id", name="uq_lesson_attendance_session_student"),
         UniqueConstraint("ledger_id", name="uq_lesson_attendance_ledger"),
+        UniqueConstraint("reversal_ledger_id", name="uq_lesson_attendance_reversal_ledger"),
         CheckConstraint(
             "status IN ('pending', 'attended', 'excused', 'absent', 'cancelled')",
             name="ck_lesson_attendance_status",
@@ -775,6 +776,11 @@ class LessonAttendance(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
     ledger_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("lesson_hour_ledger.id", ondelete="RESTRICT"), nullable=True
+    )
+    reversal_ledger_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_ledger.id", ondelete="RESTRICT"),
+        nullable=True,
     )
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
