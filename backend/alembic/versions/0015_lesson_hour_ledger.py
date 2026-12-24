@@ -43,7 +43,9 @@ def upgrade() -> None:
         sa.Column("note", sa.Text(), nullable=False, server_default=""),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.CheckConstraint("total_units > 0", name="ck_lesson_hour_packages_units_positive"),
         sa.CheckConstraint(
             "length(source_type) BETWEEN 1 AND 24", name="ck_lesson_hour_packages_source"
@@ -69,7 +71,9 @@ def upgrade() -> None:
         sa.Column("reason", sa.String(500), nullable=False),
         sa.Column("idempotency_key", sa.String(100), nullable=False),
         sa.Column("actor_id", sa.Uuid(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.CheckConstraint("delta_units != 0", name="ck_lesson_hour_ledger_delta_nonzero"),
         sa.CheckConstraint(
             "balance_before_units >= 0", name="ck_lesson_hour_ledger_before_nonnegative"
