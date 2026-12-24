@@ -82,9 +82,16 @@ def grant_lesson_hour_package(
         select(LessonHourLedger).where(LessonHourLedger.idempotency_key == payload.idempotency_key)
     )
     if existing is not None:
+        existing_package = (
+            db.get(LessonHourPackage, existing.package_id) if existing.package_id else None
+        )
         if (
             existing.actor_id != actor.id
             or existing.delta_units != payload.units
+            or existing.entry_type != payload.source_type
+            or existing_package is None
+            or existing_package.title != payload.title
+            or existing_package.note != payload.note
             or db.scalar(
                 select(LessonHourAccount.student_id).where(
                     LessonHourAccount.id == existing.account_id
