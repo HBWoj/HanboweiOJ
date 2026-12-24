@@ -523,3 +523,11 @@
 - main 合并提交 `f0ca576be7fb63d525fff0e3ac2be14cd29302a4` 的 post-merge CI run #2045 全部 success：后端 548 passed、1 warning；前端和容器作业全部通过。
 - 课程练习映射仍按已发布题目版本与 NOI knowledge_point_id 精确匹配；未逐题核验的洛谷题号继续留空，不得声称所有课程知识点已有合格练习。
 - 生产 Runner 服务端、独立沙箱监督器、资源/网络/文件系统限制和对抗测试尚未完成；学生代码执行保持关闭，`ALLOW_PROBLEM_PUBLICATION=false` 保持不变。CI 通过不等于 Windows 本机或真实课堂验收。
+
+
+### 2026-12-24：提高级 Trie 课程合入 main
+
+- PR #72 已 squash 合并至 `main`，merge commit `d5b2d464969c649da596deaa1ab927a52dfc5b3a`。
+- 合并前最新 HEAD `40ccb05337f78ffc2508305aa93a3b4fd888446b` 的 CI run #2077 三个 Job 全部 success：backend、frontend、container-images。此前格式门禁发现的问题均已修复；以该成功 HEAD 为验收依据。
+- 新增提高级 Trie 课程：2025 CCF-NOI 大纲第 21 页、难度系数 6；8 个章节，覆盖 Trie 节点与边、插入、完整单词/前缀查询、重复计数、字符集边界、vector 扩容安全与复杂度；未核验洛谷映射保持空值。
+- 下一项平衡树课程已在当前 main 上重新建立分支 `feat/intermediate-balanced-trees-mainline-v3`，避免 squash 合并后堆叠分支祖先关系不一致。该课程覆盖 AVL/Treap/Splay 思想，并提供可执行 Treap 实现和子树大小统计测试；尚未合并。
