@@ -102,11 +102,7 @@ def _settle_expired_packages(
         # PostgreSQL preserves the timezone. Normalize only the former for comparison.
         if expiry is not None and expiry.tzinfo is None:
             expiry = expiry.replace(tzinfo=UTC)
-        if (
-            package_balance.remaining_units <= 0
-            or expiry is None
-            or expiry > settled_at
-        ):
+        if package_balance.remaining_units <= 0 or expiry is None or expiry > settled_at:
             continue
         expired_units = package_balance.remaining_units
         before = account.balance_units
