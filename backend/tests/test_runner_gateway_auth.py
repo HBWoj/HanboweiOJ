@@ -114,9 +114,7 @@ def test_key_identifier_is_bound_to_signature_and_nonce_namespace():
 
     verify(headers, store, key_id="worker-2026-12")
 
-    assert store.calls == [
-        (f"{IDENTITY}:worker-2026-12:0123456789abcdef0123456789abcdef", 61)
-    ]
+    assert store.calls == [(f"{IDENTITY}:worker-2026-12:0123456789abcdef0123456789abcdef", 61)]
     with pytest.raises(RunnerAuthenticationError, match="key identifier"):
         verify(headers, MemoryNonceStore(), key_id="revoked-key")
 
