@@ -68,8 +68,8 @@ int main() {
     if (total <= 0 || favorable < 0 || favorable > total) {
         return 0;
     }
-    double probability = static_cast<double>(favorable) /
-                        static_cast<double>(total);
+    long double probability = static_cast<long double>(favorable) /
+                              static_cast<long double>(total);
     std::cout << std::fixed << std::setprecision(4)
               << probability << '\\n';
     return 0;
@@ -107,8 +107,11 @@ int main() {
     std::vector<long double> value(n), probability(n);
     long double sum_probability = 0;
     for (int i = 0; i < n; ++i) {
-        std::cin >> value[i] >> probability[i];
-        if (probability[i] < 0 || probability[i] > 1) return 0;
+        if (!(std::cin >> value[i] >> probability[i]) ||
+            !std::isfinite(value[i]) || !std::isfinite(probability[i]) ||
+            probability[i] < 0 || probability[i] > 1) {
+            return 0;
+        }
         sum_probability += probability[i];
     }
     if (std::fabs(sum_probability - 1.0L) > 1e-12L) return 0;
@@ -153,7 +156,11 @@ int main() {
 
 int main() {
     long double prior, positive_if_true, positive_if_false;
-    std::cin >> prior >> positive_if_true >> positive_if_false;
+    if (!(std::cin >> prior >> positive_if_true >> positive_if_false) ||
+        !std::isfinite(prior) || !std::isfinite(positive_if_true) ||
+        !std::isfinite(positive_if_false)) {
+        return 0;
+    }
     if (prior < 0 || prior > 1 ||
         positive_if_true < 0 || positive_if_true > 1 ||
         positive_if_false < 0 || positive_if_false > 1) {
