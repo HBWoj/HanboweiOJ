@@ -576,3 +576,10 @@
 - 提高级最小生成树课程 PR #82 已 squash 合并，合并提交 `508a81df89285ab53b5c89a5da8c48db977ded33`。CI run #2147 全部通过：后端 569 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
 - 最小生成树课程对齐 CCF-NOI-2025 第 22 页、难度系数 6；覆盖生成树、割性质、Kruskal+并查集、Prim+小根堆、负权边、不连通图和复杂度。测试覆盖负权边、不连通图及单顶点图。
 - 当前分支 `feat/intermediate-kmp-mainline-v1` 开发 KMP 字符串匹配课程，对齐已有知识点 `intermediate.algorithm.kmp`（第 22 页、难度 6）。重点为 border、前缀函数、失配回退、重叠匹配、O(n+m) 复杂度和 0/1-based 位置处理；洛谷映射待逐题核验。
+
+
+### 2026-12-24：KMP 课程合入，Manacher 课程开发
+
+- 提高级 KMP 课程 PR #83 已 squash 合并，合并提交 `10533b8003043cb35bb760d48038b0d775900311`。CI run #2154 全部通过：后端 573 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
+- KMP 课程对齐 CCF-NOI-2025 第 22 页、难度系数 6；覆盖 border、前缀函数、失配回退、重叠匹配与 O(n+m) 复杂度，测试验证重复前缀、重叠匹配、模式串过长和无匹配。
+- 当前分支 `feat/intermediate-manacher-mainline-v1` 开发 Manacher 课程，对齐已有知识点 `intermediate.algorithm.manacher`（第 22 页、难度 7）。覆盖奇偶半径 d1/d2、最右回文区间、镜像复用、最长回文子串和回文子串计数；洛谷映射待逐题核验。
