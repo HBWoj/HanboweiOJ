@@ -3,6 +3,7 @@
 All balance units are integer minutes; presentation layers may display hours.
 """
 
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -21,6 +22,8 @@ from app.domain_models import (
     LessonHourAccount,
     LessonHourLedger,
     LessonHourPackage,
+    LessonAttendance,
+    LessonSession,
 )
 from app.models import User
 
@@ -195,4 +198,243 @@ def get_student_lesson_hours(
              "created_at": item.created_at}
             for item in ledger
         ],
+    }
+
+
+class LessonSessionCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    starts_at: datetime
+    ends_at: datetime
+    unit_cost_minutes: int = Field(gt=0, le=600)
+
+
+class AttendanceUpdate(BaseModel):
+    status: str = Field(pattern="^(attended|excused|absent|cancelled)$")
+
+
+def _authorized_classroom(db: Session, actor: User, classroom_id: UUID) -> Classroom:
+    classroom = db.get(Classroom, classroom_id)
+    if (
+        classroom is None
+        or classroom.status != "active"
+        or (actor.role != "admin" and classroom.teacher_id != actor.id)
+    ):
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+    return classroom
+
+
+@router.post(
+    "/api/v1/teacher/classrooms/{classroom_id}/lesson-sessions",
+    status_code=status.HTTP_201_CREATED,
+)
+def create_lesson_session(
+    classroom_id: UUID,
+    payload: LessonSessionCreate,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> dict:
+    _require_origin_and_csrf(request)
+    classroom = _authorized_classroom(db, actor, classroom_id)
+    if (
+        payload.starts_at.tzinfo is None
+        or payload.starts_at.utcoffset() is None
+        or payload.ends_at.tzinfo is None
+        or payload.ends_at.utcoffset() is None
+    ):
+        raise HTTPException(status_code=422, detail="Session times must include a timezone.")
+    if payload.ends_at <= payload.starts_at:
+        raise HTTPException(status_code=422, detail="Session end must be after its start.")
+
+    conflict = db.scalar(
+        select(LessonSession.id)
+        .join(Classroom, Classroom.id == LessonSession.classroom_id)
+        .where(
+            Classroom.teacher_id == classroom.teacher_id,
+            LessonSession.status != "cancelled",
+            LessonSession.starts_at < payload.ends_at,
+            LessonSession.ends_at > payload.starts_at,
+        )
+        .limit(1)
+    )
+    if conflict is not None:
+        raise HTTPException(status_code=409, detail="Teacher already has a session in this time range.")
+
+    session = LessonSession(
+        classroom_id=classroom.id,
+        title=payload.title,
+        starts_at=payload.starts_at.astimezone(UTC),
+        ends_at=payload.ends_at.astimezone(UTC),
+        unit_cost_minutes=payload.unit_cost_minutes,
+        created_by=actor.id,
+    )
+    db.add(session)
+    db.flush()
+    members = list(
+        db.scalars(
+            select(ClassroomMembership.student_id).where(
+                ClassroomMembership.classroom_id == classroom.id,
+                ClassroomMembership.status == "active",
+            )
+        )
+    )
+    db.add_all(
+        [
+            LessonAttendance(session_id=session.id, student_id=student_id, status="pending")
+            for student_id in members
+        ]
+    )
+    db.commit()
+    return {
+        "id": str(session.id),
+        "classroom_id": str(classroom.id),
+        "title": session.title,
+        "starts_at": session.starts_at,
+        "ends_at": session.ends_at,
+        "unit_cost_minutes": session.unit_cost_minutes,
+        "attendance_count": len(members),
+    }
+
+
+@router.get("/api/v1/teacher/classrooms/{classroom_id}/lesson-sessions")
+def list_lesson_sessions(
+    classroom_id: UUID,
+    actor: Annotated[User, Depends(get_authenticated_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[dict]:
+    classroom = _authorized_classroom(db, actor, classroom_id)
+    sessions = list(
+        db.scalars(
+            select(LessonSession)
+            .where(LessonSession.classroom_id == classroom.id)
+            .order_by(LessonSession.starts_at.desc())
+        )
+    )
+    result = []
+    for session in sessions:
+        attendance = list(
+            db.scalars(
+                select(LessonAttendance)
+                .where(LessonAttendance.session_id == session.id)
+                .order_by(LessonAttendance.created_at)
+            )
+        )
+        result.append(
+            {
+                "id": str(session.id),
+                "title": session.title,
+                "starts_at": session.starts_at,
+                "ends_at": session.ends_at,
+                "unit_cost_minutes": session.unit_cost_minutes,
+                "status": session.status,
+                "attendance": [
+                    {
+                        "id": str(item.id),
+                        "student_id": str(item.student_id),
+                        "status": item.status,
+                        "consumed": item.ledger_id is not None,
+                    }
+                    for item in attendance
+                ],
+            }
+        )
+    return result
+
+
+@router.post("/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student_id}")
+def update_lesson_attendance(
+    session_id: UUID,
+    student_id: UUID,
+    payload: AttendanceUpdate,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> dict:
+    _require_origin_and_csrf(request)
+    session = db.scalar(
+        select(LessonSession)
+        .join(Classroom, Classroom.id == LessonSession.classroom_id)
+        .where(LessonSession.id == session_id)
+    )
+    if (
+        session is None
+        or session.status == "cancelled"
+    ):
+        raise HTTPException(status_code=404, detail="Lesson session not found.")
+    _authorized_classroom(db, actor, session.classroom_id)
+
+    attendance = db.scalar(
+        select(LessonAttendance)
+        .where(
+            LessonAttendance.session_id == session.id,
+            LessonAttendance.student_id == student_id,
+        )
+        .with_for_update()
+    )
+    if attendance is None:
+        raise HTTPException(status_code=404, detail="Attendance record not found.")
+
+    if attendance.ledger_id is not None:
+        if payload.status == "attended" and attendance.status == "attended":
+            return {
+                "attendance_id": str(attendance.id),
+                "status": attendance.status,
+                "consumed_minutes": session.unit_cost_minutes,
+                "balance_units": db.scalar(
+                    select(LessonHourAccount.balance_units).where(
+                        LessonHourAccount.student_id == student_id
+                    )
+                ),
+                "replayed": True,
+            }
+        raise HTTPException(
+            status_code=409,
+            detail="This attendance has already consumed lesson hours; use a compensating ledger entry to correct it.",
+        )
+
+    if payload.status == "attended":
+        account = db.scalar(
+            select(LessonHourAccount)
+            .where(LessonHourAccount.student_id == student_id)
+            .with_for_update()
+        )
+        if account is None or account.balance_units < session.unit_cost_minutes:
+            raise HTTPException(status_code=409, detail="Insufficient lesson-hour balance.")
+        before = account.balance_units
+        after = before - session.unit_cost_minutes
+        ledger = LessonHourLedger(
+            account_id=account.id,
+            delta_units=-session.unit_cost_minutes,
+            balance_before_units=before,
+            balance_after_units=after,
+            entry_type="consumption",
+            reason=f"课次消课：{session.title}",
+            idempotency_key=f"attendance:{attendance.id}",
+            actor_id=actor.id,
+        )
+        db.add(ledger)
+        db.flush()
+        account.balance_units = after
+        attendance.ledger_id = ledger.id
+        attendance.status = "attended"
+        attendance.confirmed_by = actor.id
+        attendance.confirmed_at = datetime.now(UTC)
+        db.commit()
+        return {
+            "attendance_id": str(attendance.id),
+            "status": attendance.status,
+            "consumed_minutes": session.unit_cost_minutes,
+            "balance_units": after,
+            "replayed": False,
+        }
+
+    attendance.status = payload.status
+    attendance.confirmed_by = actor.id
+    attendance.confirmed_at = datetime.now(UTC)
+    db.commit()
+    return {
+        "attendance_id": str(attendance.id),
+        "status": attendance.status,
+        "consumed_minutes": 0,
+        "replayed": False,
     }
