@@ -611,3 +611,10 @@
 - PR #89（NOI 级面向对象程序设计课程）已 squash 合并，merge commit `965d13784e5685e6cae695d3dc8973eb618feaf1`；其 pull_request CI run #2250（run ID `51498582559`）backend、frontend、container-images 全部 success。
 - PR #90（提高级线性代数与概率论课程）首次后端测试 586 passed、1 failed；唯一失败定位为贝叶斯示例调用 `std::isfinite` 却缺少 `<cmath>`。已在分支 `feat/intermediate-math-foundations` 补入头文件，修复提交 `bf931208a4abe8277bcd4ac8580ba381dbed9530`，CI run #2252 正在运行；未通过前不合并。
 - 学生代码仍不得在 API 或普通 worker 主机执行；生产 Runner、独立隔离执行环境、资源限制与对抗验收仍是正式开放评测的硬门槛。
+
+
+### 2026-12-24：提高级数学基础课程移植到最新主线
+
+- 因 PR #90 的基础提交早于 PR #89/#91，已将其线性代数与概率论课程、配套测试及注册表变更移植到最新 main，避免旧分支合并冲突。
+- 概率论示例已包含 `<cmath>`，修复此前 CI 定位的 `std::isfinite` 编译缺失。
+- 新分支 `feat/intermediate-math-foundations-mainline`，等待新主线 PR 的完整 CI；旧 PR #90 暂不作为可合并交付。
