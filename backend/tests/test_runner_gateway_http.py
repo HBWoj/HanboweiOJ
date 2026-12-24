@@ -33,6 +33,7 @@ def sign(method: str, path: str, body: bytes, nonce: str) -> dict[str, str]:
         (
             method.upper().encode("ascii"),
             path.encode("ascii"),
+            b"default",
             str(NOW).encode("ascii"),
             nonce.encode("ascii"),
             body,
@@ -40,6 +41,7 @@ def sign(method: str, path: str, body: bytes, nonce: str) -> dict[str, str]:
     )
     signature = hmac.new(SECRET.encode(), signed, hashlib.sha256).hexdigest()
     return {
+        "X-Runner-Key-Id": "default",
         "X-Runner-Timestamp": str(NOW),
         "X-Runner-Nonce": nonce,
         "X-Runner-Signature": signature,
@@ -114,7 +116,7 @@ def test_asgi_adapter_verifies_raw_target_body_and_caches_body_for_endpoint():
 
     assert response.status_code == 200
     assert response.json() == {"identity": IDENTITY, "payload": {"job_id": "abc"}}
-    assert store.calls == [(f"{IDENTITY}:0123456789abcdef0123456789abcdef", 61)]
+    assert store.calls == [(f"{IDENTITY}:default:0123456789abcdef0123456789abcdef", 61)]
 
 
 def test_asgi_adapter_rejects_replayed_nonce():
