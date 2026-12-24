@@ -104,9 +104,7 @@ def test_shortest_paths_examples_compile_and_match_samples_with_cpp17(tmp_path):
                     text=True,
                     timeout=3,
                 )
-                assert extra.returncode == 0, (
-                    f"input={extra_input!r}: {extra.stderr}"
-                )
+                assert extra.returncode == 0, f"input={extra_input!r}: {extra.stderr}"
                 assert extra.stdout.strip() == expected
 
         if index == 3:
@@ -129,9 +127,7 @@ def test_shortest_paths_examples_compile_and_match_samples_with_cpp17(tmp_path):
                     text=True,
                     timeout=3,
                 )
-                assert extra.returncode == 0, (
-                    f"input={extra_input!r}: {extra.stderr}"
-                )
+                assert extra.returncode == 0, f"input={extra_input!r}: {extra.stderr}"
                 assert extra.stdout.strip() == expected
 
         if index == 4:
