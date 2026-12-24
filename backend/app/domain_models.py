@@ -618,3 +618,166 @@ class LessonProgress(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class LessonHourAccount(Base):
+    """Per-student lesson-hour balance, maintained atomically with its append-only ledger."""
+
+    __tablename__ = "lesson_hour_accounts"
+    __table_args__ = (
+        CheckConstraint("balance_units >= 0", name="ck_lesson_hour_accounts_balance_nonnegative"),
+        UniqueConstraint("student_id", name="uq_lesson_hour_accounts_student"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    balance_units: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class LessonHourPackage(Base):
+    """An auditable grant or purchase registration; payment processing is out of scope."""
+
+    __tablename__ = "lesson_hour_packages"
+    __table_args__ = (
+        CheckConstraint("total_units > 0", name="ck_lesson_hour_packages_units_positive"),
+        CheckConstraint(
+            "length(source_type) BETWEEN 1 AND 24", name="ck_lesson_hour_packages_source"
+        ),
+        Index("ix_lesson_hour_packages_account_created", "account_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    total_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class LessonHourLedger(Base):
+    """Append-only lesson-hour movement; corrections must be compensating entries."""
+
+    __tablename__ = "lesson_hour_ledger"
+    __table_args__ = (
+        CheckConstraint("delta_units != 0", name="ck_lesson_hour_ledger_delta_nonzero"),
+        CheckConstraint(
+            "balance_before_units >= 0", name="ck_lesson_hour_ledger_before_nonnegative"
+        ),
+        CheckConstraint("balance_after_units >= 0", name="ck_lesson_hour_ledger_after_nonnegative"),
+        CheckConstraint(
+            "balance_after_units = balance_before_units + delta_units",
+            name="ck_lesson_hour_ledger_balance_math",
+        ),
+        UniqueConstraint("idempotency_key", name="uq_lesson_hour_ledger_idempotency"),
+        Index("ix_lesson_hour_ledger_account_created", "account_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"), nullable=False
+    )
+    package_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_packages.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    delta_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    balance_before_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    balance_after_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    entry_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    actor_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class LessonSession(Base):
+    """A scheduled class session with a fixed, auditable lesson-hour cost."""
+
+    __tablename__ = "lesson_sessions"
+    __table_args__ = (
+        CheckConstraint("length(title) BETWEEN 1 AND 200", name="ck_lesson_sessions_title_length"),
+        CheckConstraint("ends_at > starts_at", name="ck_lesson_sessions_end_after_start"),
+        CheckConstraint(
+            "unit_cost_minutes BETWEEN 1 AND 600",
+            name="ck_lesson_sessions_unit_cost_range",
+        ),
+        CheckConstraint(
+            "status IN ('scheduled', 'completed', 'cancelled')",
+            name="ck_lesson_sessions_status",
+        ),
+        Index("ix_lesson_sessions_classroom_starts", "classroom_id", "starts_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    classroom_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("classrooms.id", ondelete="RESTRICT"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    unit_cost_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="scheduled")
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class LessonAttendance(Base):
+    """Per-student attendance and the unique ledger entry created by confirmed attendance."""
+
+    __tablename__ = "lesson_attendance"
+    __table_args__ = (
+        UniqueConstraint("session_id", "student_id", name="uq_lesson_attendance_session_student"),
+        UniqueConstraint("ledger_id", name="uq_lesson_attendance_ledger"),
+        CheckConstraint(
+            "status IN ('pending', 'attended', 'excused', 'absent', 'cancelled')",
+            name="ck_lesson_attendance_status",
+        ),
+        Index("ix_lesson_attendance_student", "student_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("lesson_sessions.id", ondelete="RESTRICT"), nullable=False
+    )
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    ledger_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("lesson_hour_ledger.id", ondelete="RESTRICT"), nullable=True
+    )
+    confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
