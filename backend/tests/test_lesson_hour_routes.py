@@ -531,7 +531,6 @@ def test_expired_package_balance_cannot_be_consumed(monkeypatch):
         cleanup(engine, db)
 
 
-
 def test_admin_expiry_settlement_is_append_only_and_idempotent(monkeypatch):
     from datetime import UTC, datetime, timedelta
 
