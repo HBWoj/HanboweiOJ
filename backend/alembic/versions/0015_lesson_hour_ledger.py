@@ -5,6 +5,7 @@ Revises: 0014_contest_scoring_version
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "0015_lesson_hour_ledger"
