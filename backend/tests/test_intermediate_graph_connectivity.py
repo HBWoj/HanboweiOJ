@@ -92,9 +92,9 @@ def test_graph_connectivity_examples_compile_and_match_samples_with_cpp17(tmp_pa
 
         if index == 3:
             edge_cases = [
-                ("3 3\\n1 2\\n2 3\\n3 1", "NO"),
-                ("1 1\\n1 1", "NO"),
-                ("4 2\\n1 2\\n3 4", "YES"),
+                ("3 3\n1 2\n2 3\n3 1", "NO"),
+                ("1 1\n1 1", "NO"),
+                ("4 2\n1 2\n3 4", "YES"),
             ]
             for extra_input, expected in edge_cases:
                 extra = subprocess.run(
@@ -111,7 +111,7 @@ def test_graph_connectivity_examples_compile_and_match_samples_with_cpp17(tmp_pa
         if index == 5:
             one_way_chain = subprocess.run(
                 [str(binary_path)],
-                input="3 2\\n1 2\\n2 3",
+                input="3 2\n1 2\n2 3",
                 capture_output=True,
                 check=False,
                 text=True,
