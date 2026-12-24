@@ -168,6 +168,9 @@ def grant_lesson_hour_package(
         existing_package = (
             db.get(LessonHourPackage, existing.package_id) if existing.package_id else None
         )
+        existing_expiry = existing_package.expires_at if existing_package else None
+        if existing_expiry is not None and existing_expiry.tzinfo is None:
+            existing_expiry = existing_expiry.replace(tzinfo=UTC)
         if (
             existing.actor_id != actor.id
             or existing.delta_units != payload.units
@@ -177,7 +180,7 @@ def grant_lesson_hour_package(
             or existing_package.total_units != payload.units
             or existing_package.source_type != payload.source_type
             or existing_package.note != payload.note
-            or existing_package.expires_at != payload.expires_at
+            or existing_expiry != payload.expires_at
             or db.scalar(
                 select(LessonHourAccount.student_id).where(
                     LessonHourAccount.id == existing.account_id

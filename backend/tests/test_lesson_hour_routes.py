@@ -64,6 +64,8 @@ def cleanup(engine, db):
 
 
 def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _admin, client = setup_client("admin", "houradmin")
     try:
@@ -80,6 +82,7 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
             "units": 12,
             "source_type": "purchase_record",
             "note": "线下登记",
+            "expires_at": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
             "idempotency_key": "order-lesson-hours-001",
         }
 
@@ -89,6 +92,11 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
         assert first.status_code == 201
         assert first.json()["balance_units"] == 12
         assert first.json()["replayed"] is False
+        granted_package = db.scalar(select(LessonHourPackage))
+        stored_expiry = granted_package.expires_at
+        if stored_expiry.tzinfo is None:
+            stored_expiry = stored_expiry.replace(tzinfo=UTC)
+        assert stored_expiry == datetime.fromisoformat(payload["expires_at"])
 
         replay = client.post(
             f"/api/v1/admin/students/{student.id}/lesson-hour-packages", json=payload
