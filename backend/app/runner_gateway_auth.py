@@ -128,10 +128,13 @@ def verify_runner_request(
     timestamp = normalized_headers.get("x-runner-timestamp")
     nonce = normalized_headers.get("x-runner-nonce")
     signature = normalized_headers.get("x-runner-signature")
+    if not all(
+        isinstance(value, str)
+        for value in (supplied_key_id, timestamp, nonce, signature)
+    ):
+        raise RunnerAuthenticationError("Runner authentication headers are missing")
     if supplied_key_id != key_id:
         raise RunnerAuthenticationError("Runner key identifier is unknown or inactive")
-    if not all(isinstance(value, str) for value in (timestamp, nonce, signature)):
-        raise RunnerAuthenticationError("Runner authentication headers are missing")
     if not _TIMESTAMP_PATTERN.fullmatch(timestamp):
         raise RunnerAuthenticationError("Runner timestamp is invalid")
     if not _NONCE_PATTERN.fullmatch(nonce):
