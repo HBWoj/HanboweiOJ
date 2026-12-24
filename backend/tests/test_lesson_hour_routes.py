@@ -289,6 +289,21 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         cleanup(engine, db)
 
 
+def test_teacher_cannot_reverse_lesson_attendance(monkeypatch):
+    from uuid import uuid4
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "nohourrefund")
+    try:
+        response = client.post(
+            f"/api/v1/admin/lesson-attendance/{uuid4()}/reverse",
+            json={"reason": "teacher cannot issue refunds"},
+        )
+        assert response.status_code == 403
+    finally:
+        cleanup(engine, db)
+
+
 def test_insufficient_balance_does_not_confirm_attendance(monkeypatch):
     from datetime import UTC, datetime, timedelta
 
