@@ -54,11 +54,13 @@ def signed_headers(
     timestamp=str(NOW),
     nonce="0123456789abcdef0123456789abcdef",
     secret=SECRET,
+    key_id="default",
 ):
     signed = b".".join(
         (
             method.upper().encode("ascii"),
             path.encode("utf-8"),
+            key_id.encode("ascii"),
             timestamp.encode("ascii"),
             nonce.encode("ascii"),
             body,
@@ -66,6 +68,7 @@ def signed_headers(
     )
     signature = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
     return {
+        "X-Runner-Key-Id": key_id,
         "X-Runner-Timestamp": timestamp,
         "X-Runner-Nonce": nonce,
         "X-Runner-Signature": signature,
@@ -82,6 +85,7 @@ def verify(headers, store, **overrides):
         "identity": IDENTITY,
         "nonce_store": store,
         "now": NOW,
+        "key_id": "default",
     }
     options.update(overrides)
     return verify_runner_request(**options)
@@ -92,7 +96,7 @@ def test_valid_request_is_authenticated_and_nonce_is_atomically_claimed():
 
     verify(signed_headers(), store)
 
-    assert store.calls == [(f"{IDENTITY}:0123456789abcdef0123456789abcdef", 61)]
+    assert store.calls == [(f"{IDENTITY}:default:0123456789abcdef0123456789abcdef", 61)]
 
 
 def test_same_nonce_cannot_be_used_twice_for_same_runner_identity():
@@ -102,6 +106,30 @@ def test_same_nonce_cannot_be_used_twice_for_same_runner_identity():
     verify(headers, store)
     with pytest.raises(RunnerAuthenticationError, match="already been used"):
         verify(headers, store)
+
+
+def test_key_identifier_is_bound_to_signature_and_nonce_namespace():
+    store = MemoryNonceStore()
+    headers = signed_headers(key_id="worker-2026-12")
+
+    verify(headers, store, key_id="worker-2026-12")
+
+    assert store.calls == [
+        (f"{IDENTITY}:worker-2026-12:0123456789abcdef0123456789abcdef", 61)
+    ]
+    with pytest.raises(RunnerAuthenticationError, match="key identifier"):
+        verify(headers, MemoryNonceStore(), key_id="revoked-key")
+
+
+def test_key_identifier_tampering_invalidates_signature():
+    headers = signed_headers(key_id="worker-current")
+    with pytest.raises(RunnerAuthenticationError, match="key identifier"):
+        verify(headers, MemoryNonceStore())
+
+
+def test_invalid_key_identifier_is_rejected():
+    with pytest.raises(ValueError, match="key identifier"):
+        verify(signed_headers(), MemoryNonceStore(), key_id="invalid key")
 
 
 def test_same_nonce_can_be_used_by_a_different_runner_identity():
