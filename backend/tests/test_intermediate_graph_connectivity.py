@@ -105,7 +105,7 @@ def test_graph_connectivity_examples_compile_and_match_samples_with_cpp17(tmp_pa
                     text=True,
                     timeout=3,
                 )
-                assert extra.returncode == 0, extra.stderr
+                assert extra.returncode == 0, f"input={extra_input!r}: {extra.stderr}"
                 assert extra.stdout.strip() == expected
 
         if index == 5:
