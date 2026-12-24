@@ -177,3 +177,65 @@ The current repository `compose.yaml` is a development/control-plane deployment,
 4. Pin the compiler toolchain and sandbox runtime by immutable digest; reject startup if required kernel/runtime features or resource controls are unavailable.
 5. Add deployment acceptance tests proving network denial from the sandbox, bounded resource use, process-tree teardown, workspace cleanup, stale-lease rejection and replay rejection.
 6. Keep production execution disabled until all gates above pass on the actual target host/kernel.
+
+
+## 2026-12-24 implementation contract: production trust zones
+
+This section turns the deployment gaps above into an implementable network and identity contract. It is a design/acceptance artifact, not evidence that a production Runner exists.
+
+### Trust-zone topology
+
+```mermaid
+flowchart LR
+    Student[Student browser] -->|HTTPS| API[Public API / web tier]
+    API -->|Persist submission and enqueue| DB[(PostgreSQL)]
+    Worker[Trusted judge controller] -->|Lease jobs / fetch approved package| DB
+    Worker -->|mTLS or private authenticated HTTPS; signed bounded envelope| Gateway[Dedicated Runner gateway]
+    Gateway -->|Local authenticated RPC only| Supervisor[Sandbox supervisor]
+    Supervisor -->|One-shot isolated microVM| VM[Untrusted C++17 submission]
+    VM -->|No network interface / no route| Deny[Network denied]
+    Gateway -->|Validated result bound to lease and attempt| Worker
+```
+
+The public API and web tier never connect to the sandbox supervisor. The database is not reachable from the execution microVM. The worker is a trusted controller but is not an execution boundary. The gateway accepts requests only from a provisioned worker identity; the sandbox receives only the source and the exact approved test inputs required for its attempt.
+
+### Network policy contract
+
+| Origin | Destination | Policy |
+|---|---|---|
+| Public API/web | PostgreSQL, Redis, public HTTPS ingress | Only application-required ports |
+| Judge controller | PostgreSQL/Redis | Dedicated least-privilege credentials and required ports only |
+| Judge controller | Runner gateway | One fixed private endpoint and port; authenticated TLS; no general internet egress |
+| Runner gateway | Supervisor | Local Unix socket or loopback-only authenticated channel; never public ingress |
+| Sandbox microVM | Any network destination, including host, metadata, DB, Redis, gateway and peer sandboxes | Deny all; no virtual NIC or equivalent enforced network isolation |
+| Sandbox microVM | Its own mounted input and writable scratch area | Explicitly bounded local access only |
+
+Do not put the controller, API and Runner on one unrestricted bridge and call that a trust boundary. Prefer a dedicated private link/VPN or a narrowly allowlisted egress gateway from the controller to the Runner. The execution node itself must not have general outbound access. Host management access is separate from job traffic and must be restricted to an operator network.
+
+### Request and result binding
+
+- The controller sends a bounded, authenticated envelope containing a unique job ID, attempt/lease ID, problem and test-package digests, language/toolchain identifier, source digest and resource-policy profile.
+- The gateway authenticates the controller from transport identity plus the existing request-signature protocol. A client-supplied identity header is never authoritative.
+- The gateway rejects expired leases, duplicate attempt IDs, oversized bodies, unsupported toolchains, unknown policy profiles and package digest mismatches before creating a sandbox.
+- The supervisor returns a schema-validated result bound to the same job, attempt, source digest, test-package digest and toolchain digest. The controller independently verifies that binding before accepting it.
+- Retries use a new fenced attempt/lease. A late result from an older attempt cannot overwrite the accepted result. Duplicate delivery of the same completed attempt is idempotent.
+- Infrastructure failure, supervisor crash, unavailable enforcement, malformed result or cleanup failure is a system error, never a student WA.
+
+### Sandbox lifecycle and failure behavior
+
+1. Verify the signed request, controller identity, lease, package digest, policy profile and configured toolchain digest.
+2. Create a one-shot microVM from an immutable, reviewed base image. Do not reuse writable state between submissions.
+3. Attach only bounded source/test input artifacts and a private scratch disk. Mount the toolchain read-only.
+4. Enforce wall-clock, CPU, memory, process count, disk, file size, stdout/stderr and output-byte ceilings at the supervisor/hypervisor boundary.
+5. Provide no network device, host filesystem mount, Docker/container socket, cloud credential, device passthrough or privileged capability to the guest.
+6. On completion, timeout, cancellation or supervisor error, terminate the whole VM, wait for confirmed teardown, and destroy its writable disks and temporary artifacts.
+7. Return a bounded result with execution metadata and a cleanup outcome. If teardown cannot be confirmed, quarantine the worker slot/node and surface an infrastructure failure.
+
+### Required evidence before production enablement
+
+- A deployment test proves the guest cannot reach public/private networks, host services, metadata endpoints, other guests or control-plane services.
+- Adversarial tests prove bounded CPU, memory, process, disk, output and wall-clock behavior and complete process/VM teardown.
+- Tests prove package path traversal and decompression limits, immutable toolchain digest enforcement, lease fencing, replay rejection, credential rotation and result binding.
+- A failure-injection test proves missing kernel/hypervisor features, missing network policy, unavailable replay store, failed cleanup and invalid credentials all fail closed.
+- Operations evidence includes node patching, image provenance, key rotation, audit logs, alerting, capacity limits, backup/restore and incident response.
+- Production execution remains disabled until the exact target kernel, hypervisor and deployment topology pass this evidence set.
