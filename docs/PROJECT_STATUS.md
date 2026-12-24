@@ -590,3 +590,10 @@
 - 提高级 Manacher 课程 PR #84 已 squash 合并，合并提交 `b623fb9a1c8ed9b9a05f91a2d954f5b872a124cc`。CI run #2162 全部通过：后端 577 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
 - Manacher 课程对齐 CCF-NOI-2025 第 22 页、难度系数 7；覆盖奇偶半径 d1/d2、最右回文区间、镜像复用、最长回文子串和回文子串计数。对半径和最长答案做了短字符串穷举核验，C++ 示例由 CI 编译运行。
 - 当前分支 `feat/intermediate-dp-optimization-mainline-v1` 开发动态规划优化课程，对齐已有知识点 `intermediate.algorithm.dp_optimization`（第 23 页、难度 7）。覆盖 bitmask 状态压缩、Hamilton 路径 DP、有界背包单调队列优化、滚动数组与前缀和；避免重复讲授基础 0/1 背包一维压缩。
+
+### 2026-12-24：动态规划优化课程边界回归修正
+
+- 对 PR #85 的 Hamilton 路径 DP 负边权边界用例进行独立核算：路径 0→1→2 的总代价为 -2 + (-1) = -3，原测试期望值 1 错误，已修正为 -3。
+- Hamilton 示例增加输入守卫：仅接受 1≤n≤18，输入失败或超范围时结束，避免 n=0 导致 dp[1][0] 越界，以及非法位移和失控内存分配；课程正文同步明确输入约束。
+- 修复提交：测试 `218f7e25b266a1553b420af6e88e0b0296ddb52c`；示例与正文 `628e092daca2e9b2dfcec85dff63e29c9a7c13b2`。
+- 修复后尚未观察到对应的 GitHub Actions run，不能据此宣称 CI 通过；PR #85 继续保持未合并状态，待新 CI 结果确认。
