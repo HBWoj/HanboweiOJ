@@ -50,6 +50,7 @@ from app.lesson_content_intermediate_graph_connectivity import (
     INTERMEDIATE_GRAPH_CONNECTIVITY_LESSONS,
 )
 from app.lesson_content_intermediate_kmp import INTERMEDIATE_KMP_LESSONS
+from app.lesson_content_intermediate_manacher import INTERMEDIATE_MANACHER_LESSONS
 from app.lesson_content_intermediate_monotonic_queue import INTERMEDIATE_MONOTONIC_QUEUE_LESSONS
 from app.lesson_content_intermediate_mst import INTERMEDIATE_MST_LESSONS
 from app.lesson_content_intermediate_priority_queue_heap import (
@@ -359,6 +360,7 @@ LESSONS.extend(INTERMEDIATE_GRAPH_CONNECTIVITY_LESSONS)
 LESSONS.extend(INTERMEDIATE_SHORTEST_PATHS_LESSONS)
 LESSONS.extend(INTERMEDIATE_MST_LESSONS)
 LESSONS.extend(INTERMEDIATE_KMP_LESSONS)
+LESSONS.extend(INTERMEDIATE_MANACHER_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
