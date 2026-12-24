@@ -135,3 +135,106 @@ def test_student_can_read_own_balance_but_cannot_grant_hours(monkeypatch):
         assert grant.status_code == 403
     finally:
         cleanup(engine, db)
+
+
+def test_attended_session_consumes_once_and_absence_does_not(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "sessionteacher")
+    try:
+        student = User(
+            username="sessionstudent",
+            display_name="Session Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Session Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=60)
+        db.add(account)
+        db.commit()
+
+        starts = datetime(2027, 1, 5, 9, 0, tzinfo=UTC)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "C++ 课堂",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert created.status_code == 201
+        session_id = created.json()["id"]
+
+        first = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert first.status_code == 200
+        assert first.json()["balance_units"] == 30
+        assert first.json()["consumed_minutes"] == 30
+
+        replay = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert replay.status_code == 200
+        assert replay.json()["replayed"] is True
+        assert db.get(LessonHourAccount, account.id).balance_units == 30
+        ledger = list(db.scalars(select(LessonHourLedger)))
+        assert len(ledger) == 1
+        assert ledger[0].delta_units == -30
+    finally:
+        cleanup(engine, db)
+
+
+def test_insufficient_balance_does_not_confirm_attendance(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "poorteacher")
+    try:
+        student = User(
+            username="poorstudent",
+            display_name="Poor Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Insufficient Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        db.add(LessonHourAccount(student_id=student.id, balance_units=10))
+        db.commit()
+
+        starts = datetime(2027, 1, 6, 9, 0, tzinfo=UTC)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "算法课",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        session_id = created.json()["id"]
+        rejected = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert rejected.status_code == 409
+        attendance = db.scalar(select(LessonAttendance))
+        assert attendance.status == "pending"
+        assert attendance.ledger_id is None
+        assert db.scalar(select(LessonHourAccount.balance_units)) == 10
+        assert list(db.scalars(select(LessonHourLedger))) == []
+    finally:
+        cleanup(engine, db)
