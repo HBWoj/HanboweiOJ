@@ -739,7 +739,7 @@
 ### 2026-12-24：生产 Runner trust-zone 与验收契约合并（PR #103）
 
 - PR #103 已 squash 合并至 main，merge commit `223fcefa16e4d98dd7dc0fd082b0cc585be58afc`；CI run `51534743901` 的 backend、frontend、container-images 三个 Job 全部 success。
-- 新增 `docs/PRODUCTION_RUNNER_TRUST_ZONES.md`（具体文件名以合并仓库为准）所定义的信任边界、网络策略、任务/结果 digest 与 lease 绑定、fail-closed 生命周期、资源限制及生产验收证据要求；进度摘要见 `docs/PROGRESS_2026-12-24_RUNNER.md`。
+- 更新 `docs/ISOLATED_JUDGE_RUNNER_DESIGN.md` 所定义的信任边界、网络策略、任务/结果 digest 与 lease 绑定、fail-closed 生命周期、资源限制及生产验收证据要求；进度摘要见 `docs/PROGRESS_2026-12-24_RUNNER.md`。
 - **仅完成设计/验收契约，不代表生产 Runner 已部署。** 独立 Runner HTTP gateway、隔离执行节点/监督器、密钥轮换运维、主机级网络/资源/逃逸对抗验收及端到端 C++17 评测仍未完成。学生代码继续不得在 API 或普通 worker 执行，正式评测保持 fail closed。
 - Issue #102 保持开放，直到真实生产执行设施和安全验收交付。
 - Issue #101 已明确课时包逐包余额、不可变 allocation、FIFO、精确反向撤销及历史余额迁移策略；运行时实现尚未完成。历史消课不得猜测回填 package_id。
