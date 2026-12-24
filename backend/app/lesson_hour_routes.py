@@ -79,7 +79,15 @@ def grant_lesson_hour_package(
         select(LessonHourLedger).where(LessonHourLedger.idempotency_key == payload.idempotency_key)
     )
     if existing is not None:
-        if existing.actor_id != actor.id or existing.delta_units != payload.units:
+        if (
+            existing.actor_id != actor.id
+            or existing.delta_units != payload.units
+            or db.scalar(
+                select(LessonHourAccount.student_id).where(
+                    LessonHourAccount.id == existing.account_id
+                )
+            ) != student.id
+        ):
             raise HTTPException(status_code=409, detail="Idempotency key was already used.")
         return {
             "account_id": str(existing.account_id),
