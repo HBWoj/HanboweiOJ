@@ -71,3 +71,32 @@ PR #20 是一套已有自动化验证的入门级课程初稿，但当前不能�
 - 当前主线映射目录共有 20 个不同的已登记洛谷题号（以 `backend/app/lesson_problem_mappings.py` 的 `problem_id` 唯一值计数）。这仍只是部分入门级课程的映射，不能据此宣称全部 95 节课程已配齐练习。
 - 当前发布课程数量沿用已核对口径：入门级 76 节、提高级 18 节、NOI 级 1 节，共 95 节。数量不等于 2025 NOI 大纲完整覆盖；逐项覆盖矩阵、课程内容教师审校、练习梯度与课堂试讲仍未完成。
 - 本节之前关于“PR #97 待 CI”和“合并 PR #97 后应为 20 条”的历史记录仅用于保留过程；现行交付状态以 PR #100 已合并、20 个唯一题号为准。
+
+
+## 2026-12-24：配套练习映射覆盖快照
+
+基于 main 当前 `backend/app/lesson_problem_mappings.py` 做结构化统计：
+
+| 指标 | 当前值 |
+|---|---:|
+| 已登记映射的课程 ID | 11 |
+| 其中至少有一条题目映射的课程 ID | 11 |
+| 映射记录数 | 20 |
+| 不重复洛谷题号 | 20 |
+| 已发布课程总数（入门/提高/NOI） | 95 |
+
+当前有映射的课程 ID 为：
+
+- `beginner.cpp.input_output.lesson-01`：P1001
+- `beginner.cpp.arrays.lesson-01`：P1046、P1427
+- `beginner.cpp.string.lesson-01`：P5705
+- `beginner.cpp.branches.lesson-01`：P5712、P5713、P5710、P5711、P5716
+- `beginner.cpp.basic_types.lesson-01`：P5704、P5706
+- `beginner.cpp.operators.lesson-01`：P5703
+- `beginner.cpp.loops.lesson-01`：P5722、P5720、P5718
+- `beginner.algorithm.sorting.lesson-01`：P5715、P1059
+- `beginner.algorithm.greedy.lesson-01`：P1803
+- `beginner.algorithm.binary_search.lesson-01`：P2249
+- `beginner.cpp.nested_loops.lesson-01`：P1428
+
+**解释边界：** 11/95 只表示当前映射文件中存在映射的课程 ID 数量，不表示其余 84 节没有任何其他形式的练习；也不表示上述 20 道题已经完成独立人工复核、难度梯度审校或课堂试用。后续应以完整课程注册表为分母生成机器可维护的覆盖矩阵，逐课核验题意、知识点匹配、难度、测试边界和推荐顺序。
