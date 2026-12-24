@@ -90,7 +90,7 @@ def test_shortest_paths_examples_compile_and_match_samples_with_cpp17(tmp_path):
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip() == section["output"].strip()
 
-        if index == 3:
+        if index == 2:
             edge_cases = [
                 ("4 2 1\n1 2 0\n2 3 5", "0 0 5 INF"),
                 ("4 4 1\n1 2 10\n1 3 1\n3 2 1\n2 4 1", "0 2 1 3"),
@@ -109,7 +109,7 @@ def test_shortest_paths_examples_compile_and_match_samples_with_cpp17(tmp_path):
                 )
                 assert extra.stdout.strip() == expected
 
-        if index == 4:
+        if index == 3:
             edge_cases = [
                 (
                     "4 4 1\n1 2 1\n2 3 -2\n3 2 1\n3 4 1",
@@ -134,7 +134,7 @@ def test_shortest_paths_examples_compile_and_match_samples_with_cpp17(tmp_path):
                 )
                 assert extra.stdout.strip() == expected
 
-        if index == 5:
+        if index == 4:
             negative_cycle = subprocess.run(
                 [str(binary_path)],
                 input="4 4 1\n1 2 1\n2 3 -2\n3 2 1\n3 4 1",
