@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import case, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -453,6 +453,10 @@ def update_lesson_attendance(
                 .where(
                     LessonHourPackage.account_id == account.id,
                     LessonHourPackageBalance.remaining_units > 0,
+                    or_(
+                        LessonHourPackage.expires_at.is_(None),
+                        LessonHourPackage.expires_at > datetime.now(UTC),
+                    ),
                 )
                 .order_by(
                     case((LessonHourPackage.expires_at.is_(None), 1), else_=0),
