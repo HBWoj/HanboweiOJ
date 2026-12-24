@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from app.runner_gateway_auth import (
+    MAX_RUNNER_REQUEST_BYTES,
     NonceStore,
     RunnerAuthenticationError,
     verify_runner_request,
@@ -28,7 +29,7 @@ def verify_runner_request_with_keyring(
     nonce_store: NonceStore,
     now: float | None = None,
     allowed_clock_skew_seconds: int = 30,
-    max_body_bytes: int = 90 * 1024 * 1024,
+    max_body_bytes: int = MAX_RUNNER_REQUEST_BYTES,
 ) -> None:
     """Resolve X-Runner-Key-Id and delegate to the canonical HMAC verifier.
 
