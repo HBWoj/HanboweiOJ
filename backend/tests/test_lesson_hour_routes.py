@@ -262,6 +262,9 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         assert consumed.status_code == 200
         assert db.get(LessonHourAccount, account.id).balance_units == 60
 
+        original_confirmation = db.get(LessonAttendance, attendance_id)
+        original_confirmed_by = original_confirmation.confirmed_by
+        original_confirmed_at = original_confirmation.confirmed_at
         reversal = client.post(
             f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
             json={"reason": "管理员核实后撤销误记出勤"},
@@ -278,7 +281,12 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         assert replay.status_code == 200
         assert replay.json()["replayed"] is True
         assert replay.json()["balance_units"] == 90
-        assert db.get(LessonAttendance, attendance_id).status == "cancelled"
+        reversed_attendance = db.get(LessonAttendance, attendance_id)
+        assert reversed_attendance.status == "cancelled"
+        assert reversed_attendance.confirmed_by == original_confirmed_by
+        assert reversed_attendance.confirmed_at == original_confirmed_at
+        assert reversed_attendance.reversed_by == admin.id
+        assert reversed_attendance.reversed_at is not None
 
         student_sessions = client.get(f"/api/v1/students/{student.id}/lesson-sessions")
         assert student_sessions.status_code == 200
