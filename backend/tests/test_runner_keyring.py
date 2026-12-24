@@ -20,7 +20,6 @@ def test_keyring_resolves_current_and_overlap_keys_without_exposing_secrets():
     assert keyring.key_ids == ("worker-current", "worker-next")
     assert SECRET_A not in repr(keyring.key_ids)
 
-
 def test_keyring_rejects_unknown_or_revoked_key_identifier():
     keyring = RunnerKeyring({"worker-current": SECRET_A})
 
@@ -53,6 +52,11 @@ def test_keyring_json_rejects_duplicate_identifiers():
 def test_keyring_json_rejects_invalid_configuration(raw):
     with pytest.raises(ValueError):
         RunnerKeyring.from_json(raw)
+
+
+def test_keyring_json_rejects_oversized_configuration():
+    with pytest.raises(ValueError, match="16 KiB"):
+        RunnerKeyring.from_json(" " * (16 * 1024 + 1))
 
 
 def test_keyring_is_immutable_after_construction():
