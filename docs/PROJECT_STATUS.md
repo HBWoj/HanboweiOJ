@@ -534,3 +534,6 @@
 
 
 - PR #77 首轮完整后端测试结果为 556 passed、1 failed；唯一失败是 Trie 课程原测试把 `next_lesson_id` 固定断言为 `None`，新增平衡树后导航应指向下一课。已将回归断言更新为 `intermediate.ds.balanced_trees.lesson-01`，不涉及业务逻辑缺陷；修复提交 `1342ddd635e6e3a949c355a50a7d71b810fd443c`，等待最新 CI 重跑。
+
+
+- PR #77 修复后的 HEAD `2efbb9f26b3d83e3e8573af403e118f69852b8fa` 对应 CI run #2111 已全部通过：backend 557 passed、1 warning；Ruff 检查与格式检查通过；PostgreSQL Alembic migration 验证通过；frontend 格式/类型/生产构建通过；container-images 的 non-root 与 Compose 健康检查通过。前一轮唯一导航断言失败已由本轮完整测试覆盖并通过。
