@@ -481,7 +481,6 @@ def update_lesson_attendance(
     }
 
 
-
 @router.post("/api/v1/admin/lesson-attendance/{attendance_id}/reverse")
 def reverse_lesson_attendance(
     attendance_id: UUID,
