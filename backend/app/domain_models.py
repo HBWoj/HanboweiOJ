@@ -758,6 +758,7 @@ class LessonAttendance(Base):
     __table_args__ = (
         UniqueConstraint("session_id", "student_id", name="uq_lesson_attendance_session_student"),
         UniqueConstraint("ledger_id", name="uq_lesson_attendance_ledger"),
+        UniqueConstraint("reversal_ledger_id", name="uq_lesson_attendance_reversal_ledger"),
         CheckConstraint(
             "status IN ('pending', 'attended', 'excused', 'absent', 'cancelled')",
             name="ck_lesson_attendance_status",
