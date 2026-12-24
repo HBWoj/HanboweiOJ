@@ -531,3 +531,11 @@
 - 合并前最新 HEAD `40ccb05337f78ffc2508305aa93a3b4fd888446b` 的 CI run #2077 三个 Job 全部 success：backend、frontend、container-images。此前格式门禁发现的问题均已修复；以该成功 HEAD 为验收依据。
 - 新增提高级 Trie 课程：2025 CCF-NOI 大纲第 21 页、难度系数 6；8 个章节，覆盖 Trie 节点与边、插入、完整单词/前缀查询、重复计数、字符集边界、vector 扩容安全与复杂度；未核验洛谷映射保持空值。
 - 下一项平衡树课程已在当前 main 上重新建立分支 `feat/intermediate-balanced-trees-mainline-v3`，避免 squash 合并后堆叠分支祖先关系不一致。该课程覆盖 AVL/Treap/Splay 思想，并提供可执行 Treap 实现和子树大小统计测试；尚未合并。
+
+
+### 2026-12-24：提高级后续课程并行准备
+
+- 平衡树课程 PR #77 直接基于当前 main（已包含 PR #72 的 Trie 课程），避免 squash 后的堆叠分支差异；等待 CI 验收。
+- 图连通性课程已建立独立分支 `feat/intermediate-graph-connectivity-mainline-v3`，以平衡树分支为 base，计划在平衡树合并后再集成。
+- 图连通性正文覆盖无向图连通分量、DFS/BFS、加边场景并查集、二分图二染色及奇环判定、有向图强连通分量和 Kosaraju。4 个 C++17 示例分别验证连通分量、并查集、二分图和 SCC；测试会编译并运行全部示例。
+- 课程映射仍不填未经逐题核验的洛谷题号。当前课程合入顺序为 Trie（已合并）→ 平衡树（PR #77）→ 图连通性（后续堆叠 PR）。
