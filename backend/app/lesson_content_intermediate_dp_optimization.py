@@ -123,7 +123,7 @@ int main() {
             {
                 "heading": "四、转移优化：从有界背包推导单调队列",
                 "paragraphs": [
-                    "有界背包有 n 种物品，第 i 种物品重量为 w、价值为 v、最多可选 c 件。设 old[j] 是处理当前物品前，容量不超过 j 时的最大价值。朴素转移为 new[j]=max(old[j-k*w]+k*v)，其中 0≤k≤c 且 k*w≤j。",
+                    "有界背包有 n 种物品，第 i 种物品重量为 w、价值为 v、最多可选 c 件。示例程序要求 n≥0、capacity≥0、weight>0、count≥0，并在读取时检查这些条件，避免负容量分配、零重量取模除零和负数量破坏窗口定义。设 old[j] 是处理当前物品前，容量不超过 j 时的最大价值。朴素转移为 new[j]=max(old[j-k*w]+k*v)，其中 0≤k≤c 且 k*w≤j。",
                     "朴素方法对每个容量 j 枚举 k，单个物品最坏需要 O(Wc)。为了减少重复枚举，把容量按余数 r=j mod w 分组。同一组容量依次为 r、r+w、r+2w……，只在这一组内发生转移。",
                     "令 j=r+x*w，并把前驱容量写成 r+y*w。转移式变为 new[r+x*w]=x*v+max(old[r+y*w]-y*v)，其中 y 的范围是 [x-c,x]。这就是一个长度最多 c+1 的滑动窗口最大值。",
                     "使用单调递减队列维护 old[r+y*w]-y*v 的最大值。队首始终是窗口内最大值；每个 y 最多入队和出队一次，因此每个余数组线性处理，单个物品总计 O(W)，全部物品 O(nW)。",
@@ -135,13 +135,17 @@ int main() {
 
 int main() {
     int n, capacity;
-    std::cin >> n >> capacity;
+    if (!(std::cin >> n >> capacity) || n < 0 || capacity < 0) {
+        return 0;
+    }
     std::vector<long long> dp(capacity + 1, 0);
 
     for (int item = 0; item < n; ++item) {
         int weight, count;
         long long value;
-        std::cin >> weight >> value >> count;
+        if (!(std::cin >> weight >> value >> count) || weight <= 0 || count < 0) {
+            return 0;
+        }
         std::vector<long long> old = dp;
 
         for (int r = 0; r < weight && r <= capacity; ++r) {
