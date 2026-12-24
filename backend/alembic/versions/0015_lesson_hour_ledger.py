@@ -99,12 +99,12 @@ def upgrade() -> None:
     op.execute(
         """
         CREATE FUNCTION reject_lesson_hour_ledger_mutation()
-        RETURNS trigger AS $
+        RETURNS trigger AS $$
         BEGIN
             RAISE EXCEPTION 'lesson hour ledger is append-only';
             RETURN NULL;
         END;
-        $ LANGUAGE plpgsql
+        $$ LANGUAGE plpgsql
         """
     )
     op.execute(
