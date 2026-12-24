@@ -2243,4 +2243,3 @@ def test_p1001_is_verified_for_input_output_lesson():
     assert "负数" in problem["recommendation_reason"]
     assert "a + b" in problem["recommendation_reason"]
     assert problem["verification_status"] == "verified"
-
