@@ -20,9 +20,15 @@ def upgrade() -> None:
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("student_id", sa.Uuid(), nullable=False),
         sa.Column("balance_units", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.CheckConstraint("balance_units >= 0", name="ck_lesson_hour_accounts_balance_nonnegative"),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.CheckConstraint(
+            "balance_units >= 0", name="ck_lesson_hour_accounts_balance_nonnegative"
+        ),
         sa.ForeignKeyConstraint(["student_id"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("student_id", name="uq_lesson_hour_accounts_student"),
@@ -39,13 +45,17 @@ def upgrade() -> None:
         sa.Column("created_by", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.CheckConstraint("total_units > 0", name="ck_lesson_hour_packages_units_positive"),
-        sa.CheckConstraint("length(source_type) BETWEEN 1 AND 24", name="ck_lesson_hour_packages_source"),
+        sa.CheckConstraint(
+            "length(source_type) BETWEEN 1 AND 24", name="ck_lesson_hour_packages_source"
+        ),
         sa.ForeignKeyConstraint(["account_id"], ["lesson_hour_accounts.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["created_by"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index(
-        "ix_lesson_hour_packages_account_created", "lesson_hour_packages", ["account_id", "created_at"]
+        "ix_lesson_hour_packages_account_created",
+        "lesson_hour_packages",
+        ["account_id", "created_at"],
     )
     op.create_table(
         "lesson_hour_ledger",
@@ -61,9 +71,16 @@ def upgrade() -> None:
         sa.Column("actor_id", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.CheckConstraint("delta_units != 0", name="ck_lesson_hour_ledger_delta_nonzero"),
-        sa.CheckConstraint("balance_before_units >= 0", name="ck_lesson_hour_ledger_before_nonnegative"),
-        sa.CheckConstraint("balance_after_units >= 0", name="ck_lesson_hour_ledger_after_nonnegative"),
-        sa.CheckConstraint("balance_after_units = balance_before_units + delta_units", name="ck_lesson_hour_ledger_balance_math"),
+        sa.CheckConstraint(
+            "balance_before_units >= 0", name="ck_lesson_hour_ledger_before_nonnegative"
+        ),
+        sa.CheckConstraint(
+            "balance_after_units >= 0", name="ck_lesson_hour_ledger_after_nonnegative"
+        ),
+        sa.CheckConstraint(
+            "balance_after_units = balance_before_units + delta_units",
+            name="ck_lesson_hour_ledger_balance_math",
+        ),
         sa.ForeignKeyConstraint(["account_id"], ["lesson_hour_accounts.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["package_id"], ["lesson_hour_packages.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["actor_id"], ["users.id"], ondelete="RESTRICT"),
@@ -71,7 +88,9 @@ def upgrade() -> None:
         sa.UniqueConstraint("idempotency_key", name="uq_lesson_hour_ledger_idempotency"),
     )
     op.create_index(
-        "ix_lesson_hour_ledger_account_created", "lesson_hour_ledger", ["account_id", "created_at"]
+        "ix_lesson_hour_ledger_account_created",
+        "lesson_hour_ledger",
+        ["account_id", "created_at"],
     )
     op.execute(
         """
