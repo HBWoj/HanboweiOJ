@@ -34,7 +34,9 @@ LESSON_HOUR_UNIT = "minute"
 class LessonHourPackageCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     units: int = Field(gt=0, le=100_000)
-    source_type: str = Field(default="purchase_record", pattern="^(purchase_record|gift|adjustment)$")
+    source_type: str = Field(
+        default="purchase_record", pattern="^(purchase_record|gift|adjustment)$"
+    )
     note: str = Field(default="", max_length=500)
     idempotency_key: str = Field(min_length=8, max_length=100)
 
@@ -98,7 +100,8 @@ def grant_lesson_hour_package(
                 select(LessonHourAccount.student_id).where(
                     LessonHourAccount.id == existing.account_id
                 )
-            ) != student.id
+            )
+            != student.id
         ):
             raise HTTPException(status_code=409, detail="Idempotency key was already used.")
         current_balance = db.scalar(
@@ -171,13 +174,16 @@ def get_student_lesson_hours(
     db: Annotated[Session, Depends(get_db)],
 ) -> dict:
     student = _visible_student(db, actor, student_id)
-    account = db.scalar(
-        select(LessonHourAccount).where(LessonHourAccount.student_id == student.id)
-    )
+    account = db.scalar(select(LessonHourAccount).where(LessonHourAccount.student_id == student.id))
     if account is None:
-        return {"student_id": str(student.id), "account_id": None, "balance_units": 0,
-                "unit": LESSON_HOUR_UNIT,
-                "packages": [], "ledger": []}
+        return {
+            "student_id": str(student.id),
+            "account_id": None,
+            "balance_units": 0,
+            "unit": LESSON_HOUR_UNIT,
+            "packages": [],
+            "ledger": [],
+        }
 
     packages = list(
         db.scalars(
@@ -200,16 +206,25 @@ def get_student_lesson_hours(
         "balance_units": account.balance_units,
         "unit": LESSON_HOUR_UNIT,
         "packages": [
-            {"id": str(item.id), "title": item.title, "total_units": item.total_units,
-             "source_type": item.source_type, "expires_at": item.expires_at}
+            {
+                "id": str(item.id),
+                "title": item.title,
+                "total_units": item.total_units,
+                "source_type": item.source_type,
+                "expires_at": item.expires_at,
+            }
             for item in packages
         ],
         "ledger": [
-            {"id": str(item.id), "delta_units": item.delta_units,
-             "balance_before_units": item.balance_before_units,
-             "balance_after_units": item.balance_after_units,
-             "entry_type": item.entry_type, "reason": item.reason,
-             "created_at": item.created_at}
+            {
+                "id": str(item.id),
+                "delta_units": item.delta_units,
+                "balance_before_units": item.balance_before_units,
+                "balance_after_units": item.balance_after_units,
+                "entry_type": item.entry_type,
+                "reason": item.reason,
+                "created_at": item.created_at,
+            }
             for item in ledger
         ],
     }
@@ -275,7 +290,9 @@ def create_lesson_session(
         .limit(1)
     )
     if conflict is not None:
-        raise HTTPException(status_code=409, detail="Teacher already has a session in this time range.")
+        raise HTTPException(
+            status_code=409, detail="Teacher already has a session in this time range."
+        )
 
     session = LessonSession(
         classroom_id=classroom.id,
@@ -374,10 +391,7 @@ def update_lesson_attendance(
         .join(Classroom, Classroom.id == LessonSession.classroom_id)
         .where(LessonSession.id == session_id)
     )
-    if (
-        session is None
-        or session.status == "cancelled"
-    ):
+    if session is None or session.status == "cancelled":
         raise HTTPException(status_code=404, detail="Lesson session not found.")
     _authorized_classroom(db, actor, session.classroom_id)
 
