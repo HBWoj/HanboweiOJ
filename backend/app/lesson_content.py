@@ -45,6 +45,9 @@ from app.lesson_content_intermediate_balanced_trees import INTERMEDIATE_BALANCED
 from app.lesson_content_intermediate_deque_priority_queue import (
     INTERMEDIATE_DEQUE_PRIORITY_QUEUE_LESSONS,
 )
+from app.lesson_content_intermediate_dp_optimization import (
+    INTERMEDIATE_DP_OPTIMIZATION_LESSONS,
+)
 from app.lesson_content_intermediate_dsu import INTERMEDIATE_DSU_LESSONS
 from app.lesson_content_intermediate_graph_connectivity import (
     INTERMEDIATE_GRAPH_CONNECTIVITY_LESSONS,
@@ -361,6 +364,7 @@ LESSONS.extend(INTERMEDIATE_SHORTEST_PATHS_LESSONS)
 LESSONS.extend(INTERMEDIATE_MST_LESSONS)
 LESSONS.extend(INTERMEDIATE_KMP_LESSONS)
 LESSONS.extend(INTERMEDIATE_MANACHER_LESSONS)
+LESSONS.extend(INTERMEDIATE_DP_OPTIMIZATION_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
