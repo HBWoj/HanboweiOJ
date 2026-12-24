@@ -135,3 +135,4 @@ def test_dp_optimization_navigation_follows_manacher_lesson():
 
     assert lesson is not None
     assert lesson["previous_lesson_id"] == "intermediate.algorithm.manacher.lesson-01"
+    assert lesson["next_lesson_id"] == "intermediate.math.linear_algebra.lesson-01"
