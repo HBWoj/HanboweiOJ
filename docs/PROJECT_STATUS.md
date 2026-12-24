@@ -562,3 +562,10 @@
 - 图连通性课程 PR #79 已合并至 `main`，合并提交 `9d01a2d6c34bad048b04e97ec62b165c46508694`。该版本修正了边界测试输入的换行转义问题，CI run #2129 全部通过；后端 561 passed、1 warning，前端与容器镜像检查通过，数据库迁移通过。
 - 旧堆叠 PR #78 已关闭，不作为正式交付；图连通性正式合并以 PR #79 为准。记录合并结果的文档 PR #80 已合并，提交 `ec0d4e8925a1ea881a60b549401bd8646ec2e3de`。
 - 当前在分支 `feat/intermediate-shortest-paths-mainline-v1` 开发提高级最短路课程，对应已有知识点 `intermediate.graph.shortest_paths`，CCF-NOI-2025 第 22 页、难度系数 6。课程覆盖松弛、堆优化 Dijkstra、Bellman-Ford、SPFA、负权环、路径还原、算法选型与边界条件；洛谷映射未逐题核验，保持空值。
+
+
+### 2026-12-24：最短路课程合入，最小生成树课程开发
+
+- 提高级最短路课程 PR #81 已 squash 合并，合并提交 `57d21a09621d089bd6c50043492f007d7ff12614`。CI run #2140 全部通过：后端 565 passed、1 warning；Ruff 检查与格式检查、Alembic migration、前端构建和容器 non-root/Compose 健康检查全部通过。
+- 最短路课程对齐 CCF-NOI-2025 第 22 页、难度系数 6；完整覆盖松弛、堆优化 Dijkstra、Bellman-Ford、SPFA、负权环、路径还原和算法选型。测试包含零权边、过期堆状态、可达/不可达负权环；SPFA 最坏 O(VE) 已明确说明。
+- 当前分支 `feat/intermediate-mst-mainline-v1` 开发同页最小生成树课程，对齐已有知识点 `intermediate.graph.mst`（难度 6）。覆盖生成树、割性质、Kruskal+并查集、Prim+小根堆、负权边、不连通图和复杂度；洛谷映射待逐题核验，暂不填入。
