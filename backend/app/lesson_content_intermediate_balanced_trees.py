@@ -158,7 +158,6 @@ INTERMEDIATE_BALANCED_TREE_LESSONS = [
                 "fix": "分别记住 AVL 高度差、Treap 双重序、Splay 伸展与摊还分析。",
             },
         ],
-
         "exercises": [
             {
                 "id": "intermediate-balanced-tree-ex1",
