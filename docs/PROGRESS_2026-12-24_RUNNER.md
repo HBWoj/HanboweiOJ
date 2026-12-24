@@ -8,3 +8,6 @@
 - **范围边界：PR #106/#107 都没有交付生产执行。** #107 的 keyring 尚未接入真实 HTTP gateway；trusted transport identity、持久化 replay store、独立执行主机/沙箱监督器、资源/网络限制、对抗性验证及端到端 C++17 评测仍未交付。
 - 学生代码不得在 API 或普通 worker 容器执行；生产代码执行保持关闭，`ALLOW_PROBLEM_PUBLICATION=false`。
 - Issue #102 保持开放，直到生产实现与安全验收完成。下一步：CI 通过后合并 #107；随后实现 keyring 到现有 HMAC verifier 的窄适配层及测试，再建设独立 Runner gateway 与隔离 supervisor。
+
+- 在同一 PR 中继续补上 `verify_runner_request_with_keyring` 适配层：从请求头唯一提取 key ID、拒绝大小写重复/缺失头、从本地 keyring 解析密钥，再委托既有 HMAC + replay verifier；可信 Runner identity 仍必须由调用方从部署/传输边界提供，绝不从请求中读取。
+- 新增适配层测试覆盖当前/重叠密钥验签、撤销 key 在 replay claim 前拒绝、重复和缺失 key-ID header。该适配层仍不是 HTTP gateway，也不代表请求来源 identity 已可信。
