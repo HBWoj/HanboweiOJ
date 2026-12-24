@@ -151,6 +151,7 @@ export default function DashboardPage() {
             {user.role === "student" ? (
               <Link className="quietButton" href="/learning">我的学习档案</Link>
             ) : null}
+            <Link className="quietButton" href="/lesson-hours">学员课时</Link>
           </div>
           <span className="status">课程内容逐步发布</span>
         </article>
