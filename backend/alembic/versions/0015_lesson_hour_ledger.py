@@ -72,9 +72,28 @@ def upgrade() -> None:
     op.create_index(
         "ix_lesson_hour_ledger_account_created", "lesson_hour_ledger", ["account_id", "created_at"]
     )
+    op.execute(
+        """
+        CREATE FUNCTION reject_lesson_hour_ledger_mutation()
+        RETURNS trigger AS $
+        BEGIN
+            RAISE EXCEPTION 'lesson hour ledger is append-only';
+        END;
+        $ LANGUAGE plpgsql
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER trg_lesson_hour_ledger_immutable
+        BEFORE UPDATE OR DELETE ON lesson_hour_ledger
+        FOR EACH ROW EXECUTE FUNCTION reject_lesson_hour_ledger_mutation()
+        """
+    )
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER IF EXISTS trg_lesson_hour_ledger_immutable ON lesson_hour_ledger")
+    op.execute("DROP FUNCTION IF EXISTS reject_lesson_hour_ledger_mutation()")
     op.drop_index("ix_lesson_hour_ledger_account_created", table_name="lesson_hour_ledger")
     op.drop_table("lesson_hour_ledger")
     op.drop_index("ix_lesson_hour_packages_account_created", table_name="lesson_hour_packages")
