@@ -590,3 +590,10 @@
 - 提高级 Manacher 课程 PR #84 已 squash 合并，合并提交 `b623fb9a1c8ed9b9a05f91a2d954f5b872a124cc`。CI run #2162 全部通过：后端 577 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
 - Manacher 课程对齐 CCF-NOI-2025 第 22 页、难度系数 7；覆盖奇偶半径 d1/d2、最右回文区间、镜像复用、最长回文子串和回文子串计数。对半径和最长答案做了短字符串穷举核验，C++ 示例由 CI 编译运行。
 - 当前分支 `feat/intermediate-dp-optimization-mainline-v1` 开发动态规划优化课程，对齐已有知识点 `intermediate.algorithm.dp_optimization`（第 23 页、难度 7）。覆盖 bitmask 状态压缩、Hamilton 路径 DP、有界背包单调队列优化、滚动数组与前缀和；避免重复讲授基础 0/1 背包一维压缩。
+
+
+### 2026-12-24：动态规划优化课程合入，线性代数课程开发
+
+- 提高级动态规划优化课程 PR #85 已 squash 合并，合并提交 `a037fa5d51e2c7f05ea78d40133643c0c106633d`。CI PR run #2171 全部通过：后端 581 passed、1 warning；Ruff、Alembic migration、前端构建、容器 non-root 和 Compose 健康检查通过。
+- 动态规划优化课程对齐 CCF-NOI-2025 第 23 页、难度系数 7；覆盖 bitmask 集合状态、Hamilton 路径 DP、有界背包单调队列优化、滚动数组和前缀和。单调队列转移已用随机数据与朴素有界背包进行 20,000 组比对。
+- 当前分支 `feat/intermediate-linear-algebra-mainline-v1` 开发线性代数课程，对齐已有知识点 `intermediate.math.linear_algebra`（第 24 页、难度 6）。覆盖向量、矩阵维度、矩阵乘法、单位矩阵、转置和矩阵快速幂；洛谷映射待逐题核验。
