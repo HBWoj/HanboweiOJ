@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -47,7 +45,7 @@ def cleanup(engine, db):
 
 def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, admin, client = setup_client("admin", "houradmin")
+    engine, db, _admin, client = setup_client("admin", "houradmin")
     try:
         student = User(
             username="hourstudent",
