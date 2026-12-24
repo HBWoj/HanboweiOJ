@@ -102,7 +102,8 @@ int main() {
                     "普通并查集不支持删除一条边后动态拆分连通分量。若题目有删边操作，不能直接把删除理解成一次反向 unite；需要其他离线或动态连通性方法。",
                     "选择工具时看操作类型：静态图遍历用 DFS/BFS 简洁；仅增加边的在线连通维护可用并查集；需要路径或分量内结构信息时，单靠并查集通常不够。",
                 ],
-                "code": """#include <iostream>
+                "code": """#include <algorithm>
+#include <iostream>
 #include <numeric>
 #include <vector>
 
