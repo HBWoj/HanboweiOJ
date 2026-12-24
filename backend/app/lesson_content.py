@@ -48,22 +48,22 @@ from app.lesson_content_intermediate_deque_priority_queue import (
 from app.lesson_content_intermediate_dp_optimization import (
     INTERMEDIATE_DP_OPTIMIZATION_LESSONS,
 )
-from app.lesson_content_intermediate_linear_algebra import (
-    INTERMEDIATE_LINEAR_ALGEBRA_LESSONS,
-)
-from app.lesson_content_intermediate_probability import (
-    INTERMEDIATE_PROBABILITY_LESSONS,
-)
 from app.lesson_content_intermediate_dsu import INTERMEDIATE_DSU_LESSONS
 from app.lesson_content_intermediate_graph_connectivity import (
     INTERMEDIATE_GRAPH_CONNECTIVITY_LESSONS,
 )
 from app.lesson_content_intermediate_kmp import INTERMEDIATE_KMP_LESSONS
+from app.lesson_content_intermediate_linear_algebra import (
+    INTERMEDIATE_LINEAR_ALGEBRA_LESSONS,
+)
 from app.lesson_content_intermediate_manacher import INTERMEDIATE_MANACHER_LESSONS
 from app.lesson_content_intermediate_monotonic_queue import INTERMEDIATE_MONOTONIC_QUEUE_LESSONS
 from app.lesson_content_intermediate_mst import INTERMEDIATE_MST_LESSONS
 from app.lesson_content_intermediate_priority_queue_heap import (
     INTERMEDIATE_PRIORITY_QUEUE_HEAP_LESSONS,
+)
+from app.lesson_content_intermediate_probability import (
+    INTERMEDIATE_PROBABILITY_LESSONS,
 )
 from app.lesson_content_intermediate_segment_tree import INTERMEDIATE_SEGMENT_TREE_LESSONS
 from app.lesson_content_intermediate_shortest_paths import (
