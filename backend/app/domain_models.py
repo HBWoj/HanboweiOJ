@@ -673,6 +673,60 @@ class LessonHourPackage(Base):
     )
 
 
+class LessonHourPackageBalance(Base):
+    """Current available minutes for one package; changed only with ledger transactions."""
+
+    __tablename__ = "lesson_hour_package_balances"
+    __table_args__ = (
+        CheckConstraint("remaining_units >= 0", name="ck_lesson_hour_package_balances_nonnegative"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    package_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_packages.id", ondelete="RESTRICT"),
+        nullable=False,
+        unique=True,
+    )
+    remaining_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class LessonHourLedgerAllocation(Base):
+    """Immutable package-level attribution for a ledger movement; reversals point to originals."""
+
+    __tablename__ = "lesson_hour_ledger_allocations"
+    __table_args__ = (
+        CheckConstraint("delta_units != 0", name="ck_lesson_hour_allocations_delta_nonzero"),
+        UniqueConstraint("ledger_id", "package_id", name="uq_lesson_hour_allocation_ledger_package"),
+        UniqueConstraint("reverses_allocation_id", name="uq_lesson_hour_allocation_reversal"),
+        Index("ix_lesson_hour_allocations_package", "package_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    ledger_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_ledger.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    package_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_packages.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    delta_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    reverses_allocation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_ledger_allocations.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class LessonHourLedger(Base):
     """Append-only lesson-hour movement; corrections must be compensating entries."""
 
