@@ -41,6 +41,10 @@ class LessonHourPackageCreate(BaseModel):
     idempotency_key: str = Field(min_length=8, max_length=100)
 
 
+class AttendanceReversal(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
 def _visible_student(db: Session, actor: User, student_id: UUID) -> User:
     student = db.get(User, student_id)
     if student is None or student.role != "student":
@@ -477,6 +481,83 @@ def update_lesson_attendance(
     }
 
 
+@router.post("/api/v1/admin/lesson-attendance/{attendance_id}/reverse")
+def reverse_lesson_attendance(
+    attendance_id: UUID,
+    payload: AttendanceReversal,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin"))],
+) -> dict:
+    """Refund a consumed attendance through an immutable compensating ledger entry."""
+    _require_origin_and_csrf(request)
+    attendance = db.scalar(
+        select(LessonAttendance).where(LessonAttendance.id == attendance_id).with_for_update()
+    )
+    if attendance is None:
+        raise HTTPException(status_code=404, detail="Attendance record not found.")
+
+    if attendance.reversal_ledger_id is not None:
+        reversal = db.get(LessonHourLedger, attendance.reversal_ledger_id)
+        account = db.get(LessonHourAccount, reversal.account_id) if reversal else None
+        if reversal is None or account is None:
+            raise HTTPException(
+                status_code=409, detail="Attendance reversal record is inconsistent."
+            )
+        return {
+            "attendance_id": str(attendance.id),
+            "status": attendance.status,
+            "refunded_minutes": reversal.delta_units,
+            "balance_units": account.balance_units,
+            "replayed": True,
+        }
+
+    if attendance.status != "attended" or attendance.ledger_id is None:
+        raise HTTPException(status_code=409, detail="Only consumed attendance can be reversed.")
+
+    original = db.get(LessonHourLedger, attendance.ledger_id)
+    if original is None or original.entry_type != "consumption" or original.delta_units >= 0:
+        raise HTTPException(status_code=409, detail="Original consumption entry is invalid.")
+
+    account = db.scalar(
+        select(LessonHourAccount)
+        .where(LessonHourAccount.id == original.account_id)
+        .with_for_update()
+    )
+    if account is None or account.student_id != attendance.student_id:
+        raise HTTPException(status_code=409, detail="Lesson-hour account is inconsistent.")
+
+    refund_minutes = -original.delta_units
+    before = account.balance_units
+    after = before + refund_minutes
+    reversal = LessonHourLedger(
+        account_id=account.id,
+        package_id=None,
+        delta_units=refund_minutes,
+        balance_before_units=before,
+        balance_after_units=after,
+        entry_type="reversal",
+        reason=payload.reason,
+        idempotency_key=f"attendance-reversal:{attendance.id}",
+        actor_id=actor.id,
+    )
+    db.add(reversal)
+    db.flush()
+    account.balance_units = after
+    attendance.reversal_ledger_id = reversal.id
+    attendance.status = "cancelled"
+    attendance.reversed_by = actor.id
+    attendance.reversed_at = datetime.now(UTC)
+    db.commit()
+    return {
+        "attendance_id": str(attendance.id),
+        "status": attendance.status,
+        "refunded_minutes": refund_minutes,
+        "balance_units": after,
+        "replayed": False,
+    }
+
+
 @router.get("/api/v1/students/{student_id}/lesson-sessions")
 def list_student_lesson_sessions(
     student_id: UUID,
@@ -500,7 +581,10 @@ def list_student_lesson_sessions(
             "status": session.status,
             "attendance_status": attendance.status,
             "unit_cost_minutes": session.unit_cost_minutes,
-            "consumed": attendance.ledger_id is not None,
+            "consumed": (
+                attendance.ledger_id is not None and attendance.reversal_ledger_id is None
+            ),
+            "reversed": attendance.reversal_ledger_id is not None,
         }
         for attendance, session in rows
     ]
