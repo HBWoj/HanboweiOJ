@@ -581,7 +581,10 @@ def list_student_lesson_sessions(
             "status": session.status,
             "attendance_status": attendance.status,
             "unit_cost_minutes": session.unit_cost_minutes,
-            "consumed": attendance.ledger_id is not None,
+            "consumed": (
+                attendance.ledger_id is not None and attendance.reversal_ledger_id is None
+            ),
+            "reversed": attendance.reversal_ledger_id is not None,
         }
         for attendance, session in rows
     ]
