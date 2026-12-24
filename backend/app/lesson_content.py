@@ -41,6 +41,7 @@ from app.lesson_content_ide import IDE_LESSONS
 from app.lesson_content_identifiers import IDENTIFIER_LESSONS
 from app.lesson_content_increment import INCREMENT_LESSONS
 from app.lesson_content_intermediate_associative_stl import INTERMEDIATE_ASSOCIATIVE_STL_LESSONS
+from app.lesson_content_intermediate_balanced_trees import INTERMEDIATE_BALANCED_TREE_LESSONS
 from app.lesson_content_intermediate_deque_priority_queue import (
     INTERMEDIATE_DEQUE_PRIORITY_QUEUE_LESSONS,
 )
@@ -343,6 +344,7 @@ LESSONS.extend(INTERMEDIATE_PRIORITY_QUEUE_HEAP_LESSONS)
 LESSONS.extend(INTERMEDIATE_SPARSE_TABLE_LESSONS)
 LESSONS.extend(INTERMEDIATE_DSU_LESSONS)
 LESSONS.extend(INTERMEDIATE_SEGMENT_TREE_LESSONS)
+LESSONS.extend(INTERMEDIATE_BALANCED_TREE_LESSONS)
 
 
 def list_lessons(stage: str | None = None) -> list[dict]:
