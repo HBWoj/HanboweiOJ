@@ -236,6 +236,34 @@ def test_invalid_identity_and_clock_skew_settings_are_rejected():
         verify(signed_headers(), store, allowed_clock_skew_seconds=True)
 
 
+def test_http_runner_emits_configured_key_identifier(monkeypatch):
+    monkeypatch.setattr("app.runner_client.time.time", lambda: NOW)
+    monkeypatch.setattr(
+        "app.runner_client.secrets.token_hex",
+        lambda _length: "abcdef0123456789abcdef0123456789",
+    )
+    runner = HTTPRunner(
+        "https://runner.example.test",
+        SECRET,
+        key_id="worker-rotation-2",
+    )
+    try:
+        headers = runner._headers(METHOD, PATH, BODY)
+        assert headers["X-Runner-Key-Id"] == "worker-rotation-2"
+        verify(headers, MemoryNonceStore(), key_id="worker-rotation-2")
+    finally:
+        runner.close()
+
+
+def test_http_runner_rejects_invalid_key_identifier():
+    with pytest.raises(ValueError, match="key identifier"):
+        HTTPRunner(
+            "https://runner.example.test",
+            SECRET,
+            key_id="worker key with spaces",
+        )
+
+
 def test_verifier_accepts_the_exact_headers_generated_by_http_runner(monkeypatch):
     monkeypatch.setattr("app.runner_client.time.time", lambda: NOW)
     monkeypatch.setattr(
