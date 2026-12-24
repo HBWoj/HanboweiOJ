@@ -743,3 +743,12 @@
 - **仅完成设计/验收契约，不代表生产 Runner 已部署。** 独立 Runner HTTP gateway、隔离执行节点/监督器、密钥轮换运维、主机级网络/资源/逃逸对抗验收及端到端 C++17 评测仍未完成。学生代码继续不得在 API 或普通 worker 执行，正式评测保持 fail closed。
 - Issue #102 保持开放，直到真实生产执行设施和安全验收交付。
 - Issue #101 已明确课时包逐包余额、不可变 allocation、FIFO、精确反向撤销及历史余额迁移策略；运行时实现尚未完成。历史消课不得猜测回填 package_id。
+
+
+### 2026-12-24：课时包逐包余额与 FIFO 消课运行时实现合并（PR #104）
+
+- PR #104 已 squash 合并至 main，merge commit `d2ba40f95d2199252b7bcab2bc3d110443dd6f73`；CI run `51537024372` 的 backend、frontend、container-images 三个 Job 全部 success，后端测试、Ruff、Alembic 迁移验证、前端构建及容器健康检查均通过。
+- 新增逐包余额与不可变 ledger allocation；出勤消课按最早到期包优先、永不过期包最后的 FIFO 顺序分配，可跨包消费；账户聚合余额与逐包余额不一致时 fail closed。
+- 新消费撤销按原 allocation 精确恢复；迁移前历史消费没有包归属时，撤销进入独立 recovery package，不猜测历史归属。迁移保留历史流水，将已核对聚合余额承接到无到期 legacy opening package。
+- **本次不开放到期核销 API 或定时任务**；过期余额若未完成核销会触发一致性拒绝，避免错误消课。真实数据迁移仍须备份、余额对账和副本演练。
+- 后续：实现默认关闭的到期核销流水/负 allocation、并发与幂等边界测试及迁移演练；继续补课关联和机构级请假/缺勤规则。生产 Runner 仍是正式评测开放的硬门槛。
