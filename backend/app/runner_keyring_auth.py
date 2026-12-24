@@ -37,7 +37,7 @@ def verify_runner_request_with_keyring(
     a request header or body. Duplicate key-ID headers are rejected case-insensitively.
     """
     if not isinstance(keyring, RunnerKeyring):
-        raise ValueError("Runner keyring is required")
+        raise TypeError("Runner keyring is required")
     if not isinstance(headers, Mapping):
         raise RunnerAuthenticationError("Runner authentication headers are invalid")
 
