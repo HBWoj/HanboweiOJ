@@ -32,9 +32,30 @@ def upgrade() -> None:
         ["id"],
         ondelete="RESTRICT",
     )
+    op.add_column(
+        "lesson_attendance",
+        sa.Column("reversed_by", sa.Uuid(), nullable=True),
+    )
+    op.add_column(
+        "lesson_attendance",
+        sa.Column("reversed_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.create_foreign_key(
+        "fk_lesson_attendance_reversed_by",
+        "lesson_attendance",
+        "users",
+        ["reversed_by"],
+        ["id"],
+        ondelete="RESTRICT",
+    )
 
 
 def downgrade() -> None:
+    op.drop_constraint(
+        "fk_lesson_attendance_reversed_by", "lesson_attendance", type_="foreignkey"
+    )
+    op.drop_column("lesson_attendance", "reversed_at")
+    op.drop_column("lesson_attendance", "reversed_by")
     op.drop_constraint(
         "fk_lesson_attendance_reversal_ledger", "lesson_attendance", type_="foreignkey"
     )
