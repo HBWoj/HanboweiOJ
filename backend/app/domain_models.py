@@ -704,3 +704,72 @@ class LessonHourLedger(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class LessonSession(Base):
+    """A scheduled class session with a fixed, auditable lesson-hour cost."""
+
+    __tablename__ = "lesson_sessions"
+    __table_args__ = (
+        CheckConstraint("length(title) BETWEEN 1 AND 200", name="ck_lesson_sessions_title_length"),
+        CheckConstraint("ends_at > starts_at", name="ck_lesson_sessions_end_after_start"),
+        CheckConstraint(
+            "unit_cost_minutes BETWEEN 1 AND 600",
+            name="ck_lesson_sessions_unit_cost_range",
+        ),
+        CheckConstraint(
+            "status IN ('scheduled', 'completed', 'cancelled')",
+            name="ck_lesson_sessions_status",
+        ),
+        Index("ix_lesson_sessions_classroom_starts", "classroom_id", "starts_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    classroom_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("classrooms.id", ondelete="RESTRICT"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    unit_cost_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="scheduled")
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class LessonAttendance(Base):
+    """Per-student attendance and the unique ledger entry created by confirmed attendance."""
+
+    __tablename__ = "lesson_attendance"
+    __table_args__ = (
+        UniqueConstraint("session_id", "student_id", name="uq_lesson_attendance_session_student"),
+        UniqueConstraint("ledger_id", name="uq_lesson_attendance_ledger"),
+        CheckConstraint(
+            "status IN ('pending', 'attended', 'excused', 'absent', 'cancelled')",
+            name="ck_lesson_attendance_status",
+        ),
+        Index("ix_lesson_attendance_student", "student_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("lesson_sessions.id", ondelete="RESTRICT"), nullable=False
+    )
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    ledger_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("lesson_hour_ledger.id", ondelete="RESTRICT"), nullable=True
+    )
+    confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
