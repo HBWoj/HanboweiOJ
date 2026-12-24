@@ -476,7 +476,6 @@ def test_consumption_allocates_earliest_expiring_packages_first(monkeypatch):
         cleanup(engine, db)
 
 
-
 def test_expired_package_balance_cannot_be_consumed(monkeypatch):
     from datetime import UTC, datetime, timedelta
 
