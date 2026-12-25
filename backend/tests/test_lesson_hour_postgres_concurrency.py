@@ -92,6 +92,25 @@ def test_concurrent_attendance_for_one_student_cannot_overdraw_account(monkeypat
             db.add(attendance)
             db.flush()
             attendance_ids.append((lesson.id, attendance.id))
+
+        replay_lesson = LessonSession(
+            classroom_id=classroom.id,
+            title="Concurrent duplicate confirmation",
+            starts_at=now + timedelta(days=4),
+            ends_at=now + timedelta(days=4, hours=1),
+            unit_cost_minutes=20,
+            created_by=teacher.id,
+        )
+        db.add(replay_lesson)
+        db.flush()
+        replay_attendance = LessonAttendance(
+            session_id=replay_lesson.id,
+            student_id=student.id,
+            status="pending",
+        )
+        db.add(replay_attendance)
+        db.flush()
+        replay_session_id = replay_lesson.id
         teacher_actor = teacher
         student_id = student.id
         db.commit()
@@ -122,6 +141,23 @@ def test_concurrent_attendance_for_one_student_cannot_overdraw_account(monkeypat
             responses = list(executor.map(attend, (0, 1)))
 
         assert sorted(response.status_code for response in responses) == [200, 409]
+
+        # Concurrent retries for the same attendance must be idempotent: one
+        # request consumes the remaining 20 minutes, the other replays it.
+        def repeat_attendance(index: int):
+            return clients[index].post(
+                f"/api/v1/teacher/lesson-sessions/{replay_session_id}/attendance/{student_id}",
+                json={"status": "attended"},
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            replay_responses = list(executor.map(repeat_attendance, (0, 1)))
+
+        assert [response.status_code for response in replay_responses] == [200, 200]
+        assert sorted(response.json()["replayed"] for response in replay_responses) == [
+            False,
+            True,
+        ]
         with SessionLocal() as verify:
             stored_account = verify.scalar(
                 select(LessonHourAccount).where(
@@ -160,10 +196,11 @@ def test_concurrent_attendance_for_one_student_cannot_overdraw_account(monkeypat
                 )
             )
 
-            assert stored_account.balance_units == 20
-            assert package_balance.remaining_units == 20
-            assert len(consumptions) == 1
-            assert sum(item.delta_units for item in allocations) == -40
+            assert stored_account.balance_units == 0
+            assert package_balance.remaining_units == 0
+            assert len(consumptions) == 2
+            assert sum(item.delta_units for item in allocations) == -60
             assert sorted(statuses) == ["attended", "pending"]
+            assert verify.get(LessonAttendance, replay_attendance.id).status == "attended"
     finally:
         app.dependency_overrides.clear()
