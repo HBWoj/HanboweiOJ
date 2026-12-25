@@ -863,3 +863,6 @@ Contest owners/admins can disqualify a registered contestant with a required rea
 
 - CSV 导出安全补强：对选手显示名和题目标识中的表格公式前缀进行中和（包含前导空白后的公式前缀）；回归测试使用公式样式的学生显示名验证导出结果不会直接以公式形式呈现。CI pending。
 - 新增 CSV 导出越权回归测试：非比赛所有者教师无法导出其他教师的排行榜（404）；等待 CI 验证。
+
+
+- CSV export hardening follow-up: the formula guard now recognizes actual leading spaces, tabs, CRs, and newlines (not only a literal backslash sequence). Added focused regression cases for each prefix form and ordinary text. CI pending.
