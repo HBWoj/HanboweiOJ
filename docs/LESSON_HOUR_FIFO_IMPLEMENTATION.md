@@ -50,3 +50,11 @@
 
 
 - Migration 0019（PR #115，merge `5e69a9041ed6f0a757daed42bb42f11c090dfc32`）已为迁移前可由 ledger.package_id 精确证明来源的正向 grant 补齐 allocation；跨账户/缺失 package 会阻止迁移。CI 的 PostgreSQL 全量 upgrade 通过，但生产数据副本演练仍未完成。
+
+
+## 2026-12-25：PostgreSQL allocation 守恒约束（PR pending）
+
+- Migration 0020 新增延迟约束触发器：每一笔新写入的课时 ledger 在事务提交时必须至少有一条 allocation，且 allocation 的分钟数总和必须严格等于 ledger.delta_units。
+- 每条 allocation 必须指向与 ledger 相同账户下的课时包；跨账户分配、漏分配或金额不守恒均由 PostgreSQL 在提交时拒绝。
+- 采用 DEFERRABLE INITIALLY DEFERRED，允许一次消课/撤销跨多个包写入多条 allocation，在事务提交时统一核验；旧历史 ledger 不会被追溯触发或改写。
+- 新增 PostgreSQL 集成测试覆盖合法跨包分配、缺少 allocation、allocation 合计不符和跨账户引用。CI 顺序调整为先升级迁移，再执行后端测试。
