@@ -77,7 +77,7 @@ def test_identity_map_is_immutable_and_bounded():
     source[FINGERPRINT] = "changed"
 
     assert identity_map.resolve(CERTIFICATE) == IDENTITY
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         identity_map._identities[FINGERPRINT] = "changed"
 
 
