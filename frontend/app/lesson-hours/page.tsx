@@ -14,7 +14,9 @@ type LessonSessionSummary = {
   ends_at: string;
   unit_cost_minutes: number;
   status: string;
-  attendance: Array<{ id: string; student_id: string; display_name: string; username: string; status: string; consumed: boolean }>;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  attendance: Array<{ id: string; student_id: string; display_name: string; username: string; status: string; consumed: boolean; reversed: boolean }>;
 };
 
 type StudentLessonSession = {
@@ -23,9 +25,12 @@ type StudentLessonSession = {
   starts_at: string;
   ends_at: string;
   status: string;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
   attendance_status: string;
   unit_cost_minutes: number;
   consumed: boolean;
+  reversed: boolean;
 };
 
 type LessonHours = {
@@ -283,6 +288,35 @@ export default function LessonHoursPage() {
     }
   }
 
+  async function handleCancelSession(sessionId: string) {
+    const reason = window.prompt("请填写取消课次的原因（至少 3 个字符）：");
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setError("取消原因至少需要 3 个字符。");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest(
+        `/api/v1/teacher/lesson-sessions/${encodeURIComponent(sessionId)}/cancel`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({ reason: reason.trim() }),
+        },
+      );
+      setNotice("课次已取消，系统已保留取消原因和操作记录。");
+      await loadSessions(classroomId.trim());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "取消课次失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="dashboardShell">
       <header className="dashboardTopbar">
@@ -319,7 +353,11 @@ export default function LessonHoursPage() {
                 <article className="problemCard" key={session.id}>
                   <h3>{session.title}</h3>
                   <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))}</p>
-                  <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : ""}</p>
+                  <p>课程状态：{session.status === "cancelled" ? "已取消" : session.status}</p>
+                  {session.status === "cancelled" && session.cancellation_reason ? (
+                    <p className="cardDescription">取消原因：{session.cancellation_reason}</p>
+                  ) : null}
+                  <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : ""}{session.reversed ? " · 已冲正" : ""}</p>
                 </article>
               )) : <p className="cardDescription">暂时没有课程安排。</p>}
             </section>
@@ -391,6 +429,24 @@ export default function LessonHoursPage() {
                 <article className="problemCard" key={session.id}>
                   <h3>{session.title}</h3>
                   <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))} · 每名出勤学员扣减 {session.unit_cost_minutes} 分钟</p>
+                  {session.status === "cancelled" && session.cancellation_reason ? (
+                    <p className="cardDescription">已取消：{session.cancellation_reason}</p>
+                  ) : null}
+                  {session.status === "scheduled" ? (
+                    <div className="learningActions">
+                      <button
+                        className="quietButton"
+                        type="button"
+                        disabled={busy || session.attendance.some((item) => item.consumed)}
+                        onClick={() => void handleCancelSession(session.id)}
+                      >
+                        取消课次
+                      </button>
+                      {session.attendance.some((item) => item.consumed) ? (
+                        <span className="cardDescription">存在未冲正的消课记录，暂不能取消。</span>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {session.attendance.map((item) => (
                     <div className="learningActions" key={item.id}>
                       <span>{item.display_name}（{item.username}） · {item.status}{item.consumed ? " · 已消课" : ""}</span>
