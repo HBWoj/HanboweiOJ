@@ -956,7 +956,7 @@ def list_contest_participants(
 
 def _spreadsheet_safe_text(value: str) -> str:
     """Prevent untrusted text from being interpreted as a spreadsheet formula."""
-    if value.lstrip(" \\t\\r\\n").startswith(("=", "+", "-", "@")):
+    if value.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
         return "'" + value
     return value
 
