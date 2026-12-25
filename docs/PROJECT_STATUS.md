@@ -849,3 +849,7 @@
 - CI 等待期间推进不依赖该结果的工作；只在失败时读取失败 job 日志，合并前集中确认必要门槛，并用 expected head SHA 防止竞态。
 - 安全门槛不因提速而降低：生产数据迁移先只读审计/副本演练；未完成独立隔离 Runner 验收前，不执行学生代码、不开放正式判题。
 - PR #116 已通过 PostgreSQL 真实触发器集成测试；下一步聚焦课时并发/原子性验证和生产数据只读对账，不重复检查已完成的 FIFO 实现。
+
+
+### School-wide lesson-hour statistics (pending CI)
+An admin-only summary API and dashboard panel now report account/positive-balance counts, total minutes outstanding, package count, session and attendance statuses, ledger totals by type, and month-to-date grants/consumption/expiry/refunds. Values are derived from the authoritative ledger and relational counts. CI pending.
