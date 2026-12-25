@@ -362,8 +362,12 @@ export default function LessonHoursPage() {
                   <h3>{session.title}</h3>
                   <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))}</p>
                   <p>课程状态：{session.status === "cancelled" ? "已取消" : session.status}</p>
-                  {session.status === "cancelled" && session.cancellation_reason ? (
-                    <p className="cardDescription">取消原因：{session.cancellation_reason}</p>
+                  {session.status === "cancelled" ? (
+                    <p className="cardDescription">
+                      已取消
+                      {session.cancelled_at ? " · " + new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.cancelled_at)) : ""}
+                      {session.cancellation_reason ? " · 原因：" + session.cancellation_reason : ""}
+                    </p>
                   ) : null}
                   <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : ""}{session.reversed ? " · 已冲正" : ""}</p>
                 </article>
@@ -437,8 +441,12 @@ export default function LessonHoursPage() {
                 <article className="problemCard" key={session.id}>
                   <h3>{session.title}</h3>
                   <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))} · 每名出勤学员扣减 {session.unit_cost_minutes} 分钟</p>
-                  {session.status === "cancelled" && session.cancellation_reason ? (
-                    <p className="cardDescription">已取消：{session.cancellation_reason}</p>
+                  {session.status === "cancelled" ? (
+                    <p className="cardDescription">
+                      已取消
+                      {session.cancelled_at ? " · " + new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.cancelled_at)) : ""}
+                      {session.cancellation_reason ? " · 原因：" + session.cancellation_reason : ""}
+                    </p>
                   ) : null}
                   {session.status === "scheduled" ? (
                     <div className="learningActions">
