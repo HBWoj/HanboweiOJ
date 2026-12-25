@@ -7,7 +7,6 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.authorization import get_authenticated_user
 from app.db import SessionLocal, engine, get_db
@@ -93,7 +92,7 @@ def test_concurrent_attendance_for_one_student_cannot_overdraw_account(monkeypat
             db.add(attendance)
             db.flush()
             attendance_ids.append((lesson.id, attendance.id))
-        teacher_id = teacher.id
+        teacher_actor = teacher
         student_id = student.id
         db.commit()
     finally:
@@ -109,9 +108,7 @@ def test_concurrent_attendance_for_one_student_cannot_overdraw_account(monkeypat
     # Both requests use independent SQLAlchemy sessions/connections. The account
     # row lock in the attendance route must serialize their balance checks.
     app.dependency_overrides[get_db] = get_test_db
-    app.dependency_overrides[get_authenticated_user] = lambda: SessionLocal().get(
-        User, teacher_id
-    )
+    app.dependency_overrides[get_authenticated_user] = lambda: teacher_actor
     clients = [TestClient(app), TestClient(app)]
     try:
         def attend(index: int):
