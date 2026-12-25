@@ -272,6 +272,34 @@ export default function LessonHoursPage() {
     }
   }
 
+  async function handleReverseAttendance(attendanceId: string) {
+    if (user?.role !== "admin") return;
+    const reason = window.prompt("请填写撤销本次出勤扣课的原因（至少 3 个字符）：");
+    if (reason === null) return;
+    if (reason.trim().length < 3 || reason.trim().length > 500) {
+      setError("撤销原因必须为 3 至 500 个字符。");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      const result = await apiRequest<{ refunded_minutes: number; replayed: boolean }>("/api/v1/admin/lesson-attendance/" + encodeURIComponent(attendanceId) + "/reverse", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ reason: reason.trim() }),
+      });
+      setNotice(result.replayed ? "该出勤撤销已处理，无需重复退款。" : "已撤销出勤并恢复 " + result.refunded_minutes + " 分钟课时。");
+      await loadSessions(classroomId.trim());
+      if (studentId.trim()) await loadAccount(studentId.trim());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "撤销出勤扣课失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleAttendance(sessionId: string, studentIdValue: string, status: "attended" | "excused" | "absent") {
     setError("");
     setNotice("");
@@ -421,6 +449,9 @@ export default function LessonHoursPage() {
                           <button className="quietButton" type="button" disabled={busy} onClick={() => void handleAttendance(session.id, item.student_id, "excused")}>请假</button>
                           <button className="quietButton" type="button" disabled={busy} onClick={() => void handleAttendance(session.id, item.student_id, "absent")}>缺勤</button>
                         </>
+                      ) : null}
+                      {user.role === "admin" && item.consumed ? (
+                        <button className="quietButton" type="button" disabled={busy} onClick={() => void handleReverseAttendance(item.id)}>撤销扣课并退回课时</button>
                       ) : null}
                     </div>
                   ))}
