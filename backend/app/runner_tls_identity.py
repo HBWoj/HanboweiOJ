@@ -20,6 +20,7 @@ from app.runner_gateway_auth import RunnerAuthenticationError
 _FINGERPRINT_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _IDENTITY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 _MAX_IDENTITIES = 128
+_MAX_PEER_CERTIFICATE_PEM_BYTES = 64 * 1024
 
 
 class RunnerTLSIdentityMap:
@@ -53,7 +54,18 @@ class RunnerTLSIdentityMap:
         if not isinstance(leaf_certificate_pem, str) or not leaf_certificate_pem:
             raise RunnerAuthenticationError("Runner TLS peer certificate is invalid")
         try:
-            der = ssl.PEM_cert_to_DER_cert(leaf_certificate_pem)
+            encoded = leaf_certificate_pem.encode("ascii")
+        except UnicodeEncodeError as exc:
+            raise RunnerAuthenticationError("Runner TLS peer certificate is invalid") from exc
+        normalized_pem = leaf_certificate_pem.strip()
+        if (
+            len(encoded) > _MAX_PEER_CERTIFICATE_PEM_BYTES
+            or not normalized_pem.startswith("-----BEGIN CERTIFICATE-----")
+            or not normalized_pem.endswith("-----END CERTIFICATE-----")
+        ):
+            raise RunnerAuthenticationError("Runner TLS peer certificate is invalid")
+        try:
+            der = ssl.PEM_cert_to_DER_cert(normalized_pem)
         except (ValueError, ssl.SSLError) as exc:
             raise RunnerAuthenticationError("Runner TLS peer certificate is invalid") from exc
         fingerprint = hashlib.sha256(der).hexdigest()
