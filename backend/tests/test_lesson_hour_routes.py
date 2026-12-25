@@ -92,7 +92,22 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
         assert first.status_code == 201
         assert first.json()["balance_units"] == 12
         assert first.json()["replayed"] is False
+        first_grant_ledger = db.scalar(
+            select(LessonHourLedger).where(
+                LessonHourLedger.idempotency_key == payload["idempotency_key"]
+            )
+        )
+        first_grant_allocations = list(
+            db.scalars(
+                select(LessonHourLedgerAllocation).where(
+                    LessonHourLedgerAllocation.ledger_id == first_grant_ledger.id
+                )
+            )
+        )
+        assert len(first_grant_allocations) == 1
+        assert first_grant_allocations[0].delta_units == payload["units"]
         granted_package = db.scalar(select(LessonHourPackage))
+        assert first_grant_allocations[0].package_id == granted_package.id
         stored_expiry = granted_package.expires_at
         if stored_expiry.tzinfo is None:
             stored_expiry = stored_expiry.replace(tzinfo=UTC)
@@ -117,6 +132,18 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
         )
         assert second.status_code == 201
         assert second.json()["balance_units"] == 17
+        second_grant_ledger = db.scalar(
+            select(LessonHourLedger).where(
+                LessonHourLedger.idempotency_key == second_payload["idempotency_key"]
+            )
+        )
+        second_grant_allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == second_grant_ledger.id
+            )
+        )
+        assert second_grant_allocation is not None
+        assert second_grant_allocation.delta_units == second_payload["units"]
 
         replay_after_spend = client.post(
             f"/api/v1/admin/students/{student.id}/lesson-hour-packages", json=payload
