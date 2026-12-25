@@ -14,6 +14,7 @@ from app.domain_models import (
     LessonHourLedgerAllocation,
     LessonHourPackage,
     LessonHourPackageBalance,
+    LessonSession,
 )
 from app.main import app
 from app.models import User
@@ -694,5 +695,79 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         )
         assert [entry.entry_type for entry in entries] == ["expiry", "consumption"]
         assert [entry.delta_units for entry in entries] == [-20, -20]
+    finally:
+        cleanup(engine, db)
+
+
+def test_student_lesson_sessions_support_stable_bounded_pagination():
+    from datetime import UTC, datetime, timedelta
+
+    engine, db, student, client = setup_client("student", "sessionhistorystudent")
+    try:
+        teacher = User(
+            username="sessionhistoryteacher",
+            display_name="Session History Teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(teacher)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="History Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        base = datetime(2027, 2, 1, 9, 0, tzinfo=UTC)
+        sessions = []
+        for index in range(3):
+            session = LessonSession(
+                classroom_id=classroom.id,
+                title=f"History {index}",
+                starts_at=base + timedelta(days=index),
+                ends_at=base + timedelta(days=index, hours=1),
+                unit_cost_minutes=30,
+                status="completed",
+                created_by=teacher.id,
+            )
+            db.add(session)
+            db.flush()
+            db.add(
+                LessonAttendance(
+                    session_id=session.id,
+                    student_id=student.id,
+                    status="pending",
+                )
+            )
+            sessions.append(session)
+        db.commit()
+
+        first = client.get(
+            f"/api/v1/students/{student.id}/lesson-sessions",
+            params={"limit": 2, "offset": 0},
+        )
+        second = client.get(
+            f"/api/v1/students/{student.id}/lesson-sessions",
+            params={"limit": 2, "offset": 2},
+        )
+        assert first.status_code == 200
+        assert second.status_code == 200
+        first_ids = [row["id"] for row in first.json()]
+        second_ids = [row["id"] for row in second.json()]
+        assert len(first_ids) == 2
+        assert len(second_ids) == 1
+        assert set(first_ids).isdisjoint(second_ids)
+        assert first_ids == [
+            str(item.id)
+            for item in sorted(
+                sessions, key=lambda item: (item.starts_at, item.id), reverse=True
+            )[:2]
+        ]
+        assert client.get(
+            f"/api/v1/students/{student.id}/lesson-sessions",
+            params={"limit": 201},
+        ).status_code == 422
+        assert client.get(
+            f"/api/v1/students/{student.id}/lesson-sessions",
+            params={"offset": 10001},
+        ).status_code == 422
     finally:
         cleanup(engine, db)

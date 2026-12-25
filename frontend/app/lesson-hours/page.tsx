@@ -74,6 +74,8 @@ export default function LessonHoursPage() {
   const [classroomId, setClassroomId] = useState("");
   const [sessions, setSessions] = useState<LessonSessionSummary[]>([]);
   const [studentSessions, setStudentSessions] = useState<StudentLessonSession[]>([]);
+  const [studentSessionOffset, setStudentSessionOffset] = useState(0);
+  const studentSessionPageSize = 100;
   const [sessionTitle, setSessionTitle] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("60");
@@ -84,6 +86,18 @@ export default function LessonHoursPage() {
       `/api/v1/students/${encodeURIComponent(id)}/lesson-hours`,
     );
     setData(result);
+  }, []);
+
+  const loadStudentSessions = useCallback(async (id: string, offset = 0) => {
+    const params = new URLSearchParams({
+      limit: String(studentSessionPageSize),
+      offset: String(offset),
+    });
+    const result = await apiRequest<StudentLessonSession[]>(
+      `/api/v1/students/${encodeURIComponent(id)}/lesson-sessions?${params.toString()}`,
+    );
+    setStudentSessions(result);
+    setStudentSessionOffset(offset);
   }, []);
 
   const loadSessions = useCallback(async (id: string) => {
@@ -107,12 +121,13 @@ export default function LessonHoursPage() {
               `/api/v1/students/${encodeURIComponent(current.id)}/lesson-hours`,
             ),
             apiRequest<StudentLessonSession[]>(
-              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-sessions`,
+              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-sessions?limit=100&offset=0`,
             ),
           ]);
           if (active) {
             setData(result);
             setStudentSessions(schedule);
+            setStudentSessionOffset(0);
           }
         }
       } catch (caught) {
@@ -129,6 +144,19 @@ export default function LessonHoursPage() {
     void load();
     return () => { active = false; };
   }, [router]);
+
+  async function handleStudentSessionPage(offset: number) {
+    if (!studentId.trim() || busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      await loadStudentSessions(studentId.trim(), offset);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "课程记录加载失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleLookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -322,6 +350,29 @@ export default function LessonHoursPage() {
                   <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : ""}</p>
                 </article>
               )) : <p className="cardDescription">暂时没有课程安排。</p>}
+              {studentSessionOffset > 0 || studentSessions.length === studentSessionPageSize ? (
+                <div className="buttonRow">
+                  <button
+                    className="secondaryButton"
+                    type="button"
+                    disabled={busy || studentSessionOffset === 0}
+                    onClick={() => void handleStudentSessionPage(Math.max(0, studentSessionOffset - studentSessionPageSize))}
+                  >
+                    上一页
+                  </button>
+                  <span className="cardDescription">
+                    第 {Math.floor(studentSessionOffset / studentSessionPageSize) + 1} 页
+                  </span>
+                  <button
+                    className="secondaryButton"
+                    type="button"
+                    disabled={busy || studentSessions.length < studentSessionPageSize}
+                    onClick={() => void handleStudentSessionPage(studentSessionOffset + studentSessionPageSize)}
+                  >
+                    下一页
+                  </button>
+                </div>
+              ) : null}
             </section>
           ) : null}
 
