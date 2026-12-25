@@ -47,3 +47,6 @@
 - 这些历史 grant ledger 原本就保存了确切的 `package_id`；迁移只按该明确外键写入等额正向 allocation，不推断历史消费来源、不修改 ledger、不重写余额。
 - 回填前先检查 grant 的 package 引用存在且属于同一账户；缺失或跨账户关联时迁移整体失败关闭。
 - 已有 allocation 的 ledger 跳过，迁移可重复验证；回滚此数据修复不删除追加式 allocation。
+
+
+- Migration 0019（PR #115，merge `5e69a9041ed6f0a757daed42bb42f11c090dfc32`）已为迁移前可由 ledger.package_id 精确证明来源的正向 grant 补齐 allocation；跨账户/缺失 package 会阻止迁移。CI 的 PostgreSQL 全量 upgrade 通过，但生产数据副本演练仍未完成。
