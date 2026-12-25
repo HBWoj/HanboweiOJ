@@ -2,11 +2,12 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.authorization import get_authenticated_user
 from app.db import SessionLocal, engine, get_db
@@ -137,8 +138,18 @@ def test_concurrent_attendance_for_one_student_cannot_overdraw_account(monkeypat
                 json={"status": "attended"},
             )
 
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            responses = list(executor.map(attend, (0, 1)))
+        account_lock_barrier = Barrier(2)
+
+        def synchronize_account_lock(conn, cursor, statement, parameters, context, executemany):
+            if "lesson_hour_accounts" in statement and "FOR UPDATE" in statement:
+                account_lock_barrier.wait(timeout=15)
+
+        event.listen(engine, "before_cursor_execute", synchronize_account_lock)
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                responses = list(executor.map(attend, (0, 1)))
+        finally:
+            event.remove(engine, "before_cursor_execute", synchronize_account_lock)
 
         assert sorted(response.status_code for response in responses) == [200, 409]
 
