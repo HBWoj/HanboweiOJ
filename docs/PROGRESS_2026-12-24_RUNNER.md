@@ -54,4 +54,5 @@
 - Added `runner_tls_identity.py`: read only the ASGI TLS extension's peer certificate chain, hash the leaf certificate DER with SHA-256, and resolve through an immutable bounded 1–128-entry deployment allowlist.
 - Missing TLS extension/chain, non-ASCII/malformed/oversized (over 64 KiB) PEM, malformed configuration and unknown certificate fingerprints fail closed. Request headers, query, body and source IP are never used to establish identity.
 - Added tests for valid mapping, missing/malformed peer certificate, unauthorized fingerprint, invalid map values, 64 KiB bound, non-ASCII input, and immutability.
+- Added a TLS-bound HTTP authentication entry point that derives identity from the peer certificate before request-body consumption and replay-nonce claim; integration tests prove forged identity headers are ignored and missing TLS peer identity is rejected.
 - Explicit boundary: the TLS server must already have enforced certificate chain/validity/revocation during the handshake; fingerprint mapping is authorization only. No production ASGI server is certified, no TLS listener or Runner endpoint is deployed, and no student code is executed.
