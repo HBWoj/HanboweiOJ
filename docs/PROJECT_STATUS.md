@@ -853,3 +853,5 @@
 
 ### Lesson-session cancellation audit (implementation pending CI)
 The lesson-hour module now has an auditable session cancellation path: database-backed actor/time/reason fields, lock-ordered cancellation/check-in serialization, automatic cancellation of pending attendance, and a guard against cancelling while any consumption remains unreversed. Teacher and student schedule views expose the cancellation state and reason. Migration and regression tests are included; this is not yet marked complete until PostgreSQL migration and full CI pass.
+
+A PostgreSQL-only concurrency test now races cancellation against attendance confirmation and asserts the operations serialize into one of two valid states, never a cancelled-and-consumed hybrid. CI validation remains pending.
