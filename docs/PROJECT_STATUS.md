@@ -849,3 +849,10 @@
 - CI 等待期间推进不依赖该结果的工作；只在失败时读取失败 job 日志，合并前集中确认必要门槛，并用 expected head SHA 防止竞态。
 - 安全门槛不因提速而降低：生产数据迁移先只读审计/副本演练；未完成独立隔离 Runner 验收前，不执行学生代码、不开放正式判题。
 - PR #116 已通过 PostgreSQL 真实触发器集成测试；下一步聚焦课时并发/原子性验证和生产数据只读对账，不重复检查已完成的 FIFO 实现。
+
+
+### 2026-12-25：课时生产数据只读对账手册
+- 新增 `docs/LESSON_HOUR_READONLY_RECONCILIATION.md`，提供只读 SQL 对账：账户聚合余额与逐包余额、缺失 package balance、正向 grant 缺失 allocation、allocation/ledger 金额守恒、跨账户 allocation、账户余额与账本净额。
+- 查询均为 SELECT，并要求使用只读账号和只读事务；明确禁止推断历史消费归属或自动修复差额。
+- 对 migration 0020 启用前的历史消费/撤销记录，要求结合实际部署切换时间分类；本次只交付审计手册，未连接或修改生产数据，不能据此宣称生产对账通过。
+- 文档位于分支 `docs/lesson-hour-readonly-reconciliation`，初始提交 `e9790170ec6e1bee19baa0306ee9854719608e6e`，进度日志提交 `d22017b9b24bc1a678b95209bf9564b07af8b5ec`。
