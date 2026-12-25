@@ -316,3 +316,18 @@ References:
 - [h2corn ASGI TLS extension documentation (candidate implementation reference, not a production approval)](https://h2corn.monicz.dev/api/scopes/)
 
 This section is a compatibility and deployment acceptance contract. No ASGI server has yet been selected or certified for production Runner identity extraction.
+
+
+## 14. Application-level TLS peer identity resolver
+
+The backend now contains a small identity resolver for a future gateway:
+
+- It reads only the standardized ASGI `scope["extensions"]["tls"]["client_cert_chain"]` value and uses the first (leaf) PEM certificate.
+- It computes the leaf certificate's SHA-256 fingerprint and resolves it through a bounded immutable deployment-provided allowlist (1–128 entries). PEM must be ASCII, have certificate boundaries, and stay within 64 KiB. Unknown fingerprints, malformed/oversized PEM, absent TLS extension, empty chain, and malformed configuration fail closed.
+- The resulting identity is a configured controller identity; the shared Runner verifier accepts bounded URI-form identities (up to 128 characters) such as SPIFFE IDs, and the resolver never reads identity from request headers, query parameters, JSON fields or client IP. Certificate bytes and fingerprints are not echoed in authentication errors.
+- The TLS server remains responsible for certificate-chain validation, client-certificate-required handshake behavior, validity and revocation checks before ASGI dispatch. Fingerprint allowlisting is an additional application authorization layer, not a substitute for PKI validation.
+- The allowlist must be provisioned separately for each environment and updated through reviewed deployment configuration. Fingerprint rotation must support an explicit bounded overlap and revocation procedure; no dynamic reload endpoint is provided by this module.
+
+The HTTP adapter also exposes a TLS-bound entry point that derives the identity from this resolver before reading the request body or claiming a replay nonce; callers do not pass an arbitrary identity string to that entry point.
+
+This module does not select or certify an ASGI server, establish TLS, validate a certificate chain, or open a Runner endpoint. It must be integrated only after a pinned server integration test proves that the ASGI TLS extension contains the actual peer certificate from the completed authenticated TLS handshake.

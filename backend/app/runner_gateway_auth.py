@@ -20,7 +20,7 @@ import redis
 _TIMESTAMP_PATTERN = re.compile(r"^[0-9]{1,12}$")
 _NONCE_PATTERN = re.compile(r"^[0-9a-f]{32}$")
 _SIGNATURE_PATTERN = re.compile(r"^[0-9a-f]{64}$")
-_IDENTITY_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_IDENTITY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 _KEY_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 # Test archives are capped at 64 MiB and base64 expands them by roughly one third.
