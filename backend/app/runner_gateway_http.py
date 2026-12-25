@@ -191,6 +191,7 @@ async def authenticate_runner_http_request(
     request._body = body
     request.state.runner_identity = identity
 
+
 async def authenticate_runner_tls_http_request(
     request: Request,
     *,
