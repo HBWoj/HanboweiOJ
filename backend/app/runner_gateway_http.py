@@ -17,6 +17,8 @@ from app.runner_gateway_auth import (
     RunnerAuthenticationError,
     verify_runner_request,
 )
+from app.runner_keyring import RunnerKeyring
+from app.runner_keyring_auth import verify_runner_request_with_keyring
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -112,21 +114,26 @@ def _validate_declared_content_length(request: Request, max_body_bytes: int) -> 
 async def authenticate_runner_http_request(
     request: Request,
     *,
-    shared_secret: str,
+    shared_secret: str | None = None,
     identity: str,
     nonce_store: NonceStore,
     key_id: str = "default",
+    keyring: RunnerKeyring | None = None,
     now: int | None = None,
     allowed_clock_skew_seconds: int = 30,
     max_body_bytes: int = MAX_RUNNER_REQUEST_BYTES,
 ) -> None:
     """Verify one ASGI request before its body is parsed or its job is dispatched.
 
-    The caller must derive the identity from an authenticated transport/network
-    identity, never from an untrusted request header. On success, the exact raw
-    body is cached on the Starlette request so the endpoint can subsequently call
-    request.json() without consuming the stream a second time.
+    Supply exactly one of a shared secret (legacy single-key mode) or a keyring
+    (rotation-capable mode). The caller must derive identity from an authenticated
+    transport/network boundary, never from request data. On success, the exact raw
+    body is cached so the endpoint can subsequently call request.json().
     """
+    if (shared_secret is None) == (keyring is None):
+        raise ValueError("Provide exactly one Runner shared secret or keyring")
+    if keyring is not None and not isinstance(keyring, RunnerKeyring):
+        raise TypeError("Runner keyring is required")
     if (
         isinstance(max_body_bytes, bool)
         or not isinstance(max_body_bytes, int)
@@ -148,19 +155,34 @@ async def authenticate_runner_http_request(
         chunks.append(chunk)
     body = b"".join(chunks)
 
-    await run_in_threadpool(
-        verify_runner_request,
-        method=request.method,
-        path=path,
-        body=body,
-        headers=headers,
-        shared_secret=shared_secret,
-        identity=identity,
-        nonce_store=nonce_store,
-        key_id=key_id,
-        now=now,
-        allowed_clock_skew_seconds=allowed_clock_skew_seconds,
-        max_body_bytes=max_body_bytes,
-    )
+    if keyring is not None:
+        await run_in_threadpool(
+            verify_runner_request_with_keyring,
+            method=request.method,
+            path=path,
+            body=body,
+            headers=headers,
+            keyring=keyring,
+            identity=identity,
+            nonce_store=nonce_store,
+            now=now,
+            allowed_clock_skew_seconds=allowed_clock_skew_seconds,
+            max_body_bytes=max_body_bytes,
+        )
+    else:
+        await run_in_threadpool(
+            verify_runner_request,
+            method=request.method,
+            path=path,
+            body=body,
+            headers=headers,
+            shared_secret=shared_secret,
+            identity=identity,
+            nonce_store=nonce_store,
+            key_id=key_id,
+            now=now,
+            allowed_clock_skew_seconds=allowed_clock_skew_seconds,
+            max_body_bytes=max_body_bytes,
+        )
     request._body = body
     request.state.runner_identity = identity
