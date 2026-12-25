@@ -842,3 +842,10 @@
 - Alembic 0020 adds deferred PostgreSQL constraint triggers: every newly inserted lesson-hour ledger must have at least one allocation; allocation deltas must sum exactly to ledger.delta_units; every allocation package must belong to the same account.
 - PostgreSQL tests validate valid multi-package allocation, missing allocation rejection, mismatched allocation total rejection and cross-account package rejection. CI now runs Alembic upgrade before backend tests, so these cases exercise the actual PostgreSQL triggers.
 - Existing historical ledger rows are not retroactively checked or modified. Real production-data reconciliation and concurrency/load rehearsal remain outstanding.
+
+
+### 开发推进流程优化（2026-12-25）
+- 采用“一切片一验证一记录”：每个功能切片完成后立即同步进度文档，不再重复盘点相同代码或反复轮询同一 CI。
+- CI 等待期间推进不依赖该结果的工作；只在失败时读取失败 job 日志，合并前集中确认必要门槛，并用 expected head SHA 防止竞态。
+- 安全门槛不因提速而降低：生产数据迁移先只读审计/副本演练；未完成独立隔离 Runner 验收前，不执行学生代码、不开放正式判题。
+- PR #116 已通过 PostgreSQL 真实触发器集成测试；下一步聚焦课时并发/原子性验证和生产数据只读对账，不重复检查已完成的 FIFO 实现。
