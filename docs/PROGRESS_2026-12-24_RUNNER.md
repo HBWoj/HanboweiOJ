@@ -79,3 +79,11 @@
 - 发放路径现在在同一事务中 flush 正向 grant ledger，再写入同额、指向新 package 的正向 allocation；幂等重放不重复写入。
 - 回归测试覆盖首笔与第二笔发放的 allocation 数量、包 ID 和分钟数；FIFO 实现文档同步更新。
 - 这是对现有课时管理能力的正确性修复，不改变历史数据，不为旧流水补造 allocation。
+
+
+## 2026-12-25：历史课时包 grant allocation 回填迁移（PR pending）
+
+- 发现 PR #114 修复新 grant 后，部署中已存在的旧 grant ledger 仍然缺少正向 allocation；若不处理，旧包的逐包守恒审计会出现假差异。
+- 新增 Alembic 0019：仅针对历史正向 purchase_record/gift/adjustment ledger，使用其原本明确记录的 package_id 写入等额 allocation；不猜测任何旧 consumption/reversal 的包来源，也不修改原始 ledger。
+- 迁移前置检查 package 必须存在且属于 ledger 同一 account；任一不满足即抛错并回滚。已有 allocation 自动跳过。
+- CI 的 Alembic upgrade head 将验证迁移可执行；本切片不改变现有余额或课时扣减逻辑。
