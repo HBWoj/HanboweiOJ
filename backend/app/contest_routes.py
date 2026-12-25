@@ -1,11 +1,14 @@
 """Contest creation, registration and deterministic live/final standings APIs."""
 
+import csv
+import io
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -71,6 +74,10 @@ class ContestParticipantCreateRequest(BaseModel):
     student_id: UUID
 
 
+class ContestDisqualificationRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
 class ContestClassroomInviteRequest(BaseModel):
     classroom_id: UUID
 
@@ -88,6 +95,10 @@ class ContestParticipantSummary(BaseModel):
     username: str
     status: str
     registered_at: datetime
+    disqualified_by: UUID | None = None
+    disqualified_by_name: str | None = None
+    disqualified_at: datetime | None = None
+    disqualification_reason: str | None = None
 
 
 class ContestProblemCreateRequest(BaseModel):
@@ -848,6 +859,55 @@ def invite_classroom_to_contest(
     )
 
 
+@router.post("/{contest_id}/participants/{student_id}/disqualify")
+def disqualify_contest_participant(
+    contest_id: UUID,
+    student_id: UUID,
+    payload: ContestDisqualificationRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> dict:
+    """Record an auditable owner/admin decision to disqualify a contestant."""
+    _require_origin_and_csrf(request)
+    contest = _owned_contest(db, contest_id, actor, for_update=True)
+    participant = db.scalar(
+        select(ContestParticipant)
+        .where(
+            ContestParticipant.contest_id == contest.id,
+            ContestParticipant.user_id == student_id,
+        )
+        .with_for_update()
+    )
+    if participant is None:
+        raise HTTPException(status_code=404, detail="Contest participant not found.")
+    if participant.status == "disqualified":
+        return {
+            "contest_id": contest.id,
+            "user_id": student_id,
+            "status": "disqualified",
+            "disqualified_at": participant.disqualified_at,
+            "reason": participant.disqualification_reason,
+        }
+    if participant.status != "registered":
+        raise HTTPException(status_code=409, detail="Only registered contestants can be disqualified.")
+    reason = payload.reason.strip()
+    if len(reason) < 3:
+        raise HTTPException(status_code=422, detail="Disqualification reason is required.")
+    participant.status = "disqualified"
+    participant.disqualified_by = actor.id
+    participant.disqualified_at = _now()
+    participant.disqualification_reason = reason
+    db.commit()
+    return {
+        "contest_id": contest.id,
+        "user_id": student_id,
+        "status": "disqualified",
+        "disqualified_at": participant.disqualified_at,
+        "reason": participant.disqualification_reason,
+    }
+
+
 @router.get(
     "/{contest_id}/participants",
     response_model=list[ContestParticipantSummary],
@@ -864,6 +924,19 @@ def list_contest_participants(
         .where(ContestParticipant.contest_id == contest.id)
         .order_by(ContestParticipant.registered_at, User.username)
     ).all()
+    disqualifier_ids = {
+        participant.disqualified_by
+        for participant, _user in rows
+        if participant.disqualified_by is not None
+    }
+    disqualifier_names = (
+        {
+            user.id: user.display_name or user.username
+            for user in db.scalars(select(User).where(User.id.in_(disqualifier_ids)))
+        }
+        if disqualifier_ids
+        else {}
+    )
     return [
         ContestParticipantSummary(
             user_id=user.id,
@@ -871,6 +944,90 @@ def list_contest_participants(
             username=user.username,
             status=participant.status,
             registered_at=participant.registered_at,
+            disqualified_by=participant.disqualified_by,
+            disqualified_by_name=disqualifier_names.get(participant.disqualified_by),
+            disqualified_at=participant.disqualified_at,
+            disqualification_reason=participant.disqualification_reason,
         )
         for participant, user in rows
     ]
+
+
+
+def _spreadsheet_safe_text(value: str) -> str:
+    """Prevent untrusted text from being interpreted as a spreadsheet formula."""
+    if value.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+@router.get("/{contest_id}/leaderboard.csv")
+def export_contest_leaderboard_csv(
+    contest_id: UUID,
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> StreamingResponse:
+    """Export the owner-visible standings as an Excel-friendly UTF-8 CSV."""
+    contest = _owned_contest(db, contest_id, actor)
+    standings = contest_leaderboard(contest_id, actor, db)
+    contest_problems = list(
+        db.scalars(
+            select(ContestProblem)
+            .where(ContestProblem.contest_id == contest.id)
+            .order_by(ContestProblem.display_order)
+        )
+    )
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "排名",
+            "选手",
+            "总分",
+            "解题数",
+            "罚时（秒）",
+            *[
+                column
+                for problem in contest_problems
+                for column in (
+                    f"{_spreadsheet_safe_text(problem.label)}得分",
+                    f"{_spreadsheet_safe_text(problem.label)}尝试次数",
+                )
+            ],
+
+        ]
+    )
+    for row in standings:
+        score_by_problem = {
+            item.contest_problem_id: item for item in row.problem_scores
+        }
+        writer.writerow(
+            [
+                row.rank,
+                _spreadsheet_safe_text(row.display_name),
+                row.total_score,
+                row.solved_count,
+                row.penalty_seconds,
+                *[
+                    value
+                    for problem in contest_problems
+                    for value in (
+                        score_by_problem[str(problem.id)].score,
+                        score_by_problem[str(problem.id)].attempts,
+                    )
+                ],
+            ]
+        )
+
+    content = chr(0xFEFF) + output.getvalue()
+    output.close()
+    return StreamingResponse(
+        iter([content]),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="contest-{contest.id}-leaderboard.csv"'
+            )
+        },
+    )

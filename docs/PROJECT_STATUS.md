@@ -849,3 +849,20 @@
 - CI 等待期间推进不依赖该结果的工作；只在失败时读取失败 job 日志，合并前集中确认必要门槛，并用 expected head SHA 防止竞态。
 - 安全门槛不因提速而降低：生产数据迁移先只读审计/副本演练；未完成独立隔离 Runner 验收前，不执行学生代码、不开放正式判题。
 - PR #116 已通过 PostgreSQL 真实触发器集成测试；下一步聚焦课时并发/原子性验证和生产数据只读对账，不重复检查已完成的 FIFO 实现。
+
+
+### Contest disqualification audit (pending CI)
+Contest owners/admins can disqualify a registered contestant with a required reason. The decision records actor, timestamp, and reason; repeat calls preserve the original audit. Migration 0021 adds the fields and database constraint while leaving historical disqualifications unattributed rather than fabricating data. Participant management exposes the audit details and a reason-required control. CI pending.
+
+
+### 比赛排行榜 CSV 导出（PR #126 后续提交，CI pending）
+- 新增 owner/admin 专用排行榜 CSV 下载接口，复用现有 JSON 排行榜的权限、计分、封榜和选手名称规则，避免导出路径与页面排行榜产生两套计分口径。
+- 导出包含排名、选手、总分、解题数、罚时，以及每题得分和尝试次数；使用 UTF-8 BOM 兼容常见表格软件，附件文件名使用比赛 UUID。
+- 新增后端回归测试覆盖响应类型、文件名、BOM、表头和选手数据。等待 CI 验证，不宣称测试通过。
+
+
+- CSV 导出安全补强：对选手显示名和题目标识中的表格公式前缀进行中和（包含前导空白后的公式前缀）；回归测试使用公式样式的学生显示名验证导出结果不会直接以公式形式呈现。CI pending。
+- 新增 CSV 导出越权回归测试：非比赛所有者教师无法导出其他教师的排行榜（404）；等待 CI 验证。
+
+
+- CSV export hardening follow-up: the formula guard now recognizes actual leading spaces, tabs, CRs, and newlines (not only a literal backslash sequence). Added focused regression cases for each prefix form and ordinary text. CI pending.

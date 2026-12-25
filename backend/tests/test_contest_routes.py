@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
-from app.contest_routes import _contestant_alias
+from app.contest_routes import _contestant_alias, _spreadsheet_safe_text
 from app.db import Base, get_db
 from app.domain_models import (
     Classroom,
@@ -530,6 +530,98 @@ def test_disqualified_student_cannot_self_register_again(monkeypatch):
 
         assert response.status_code == 409
         assert db.query(ContestParticipant).one().status == "disqualified"
+    finally:
+        cleanup(engine, db)
+
+
+def test_contest_owner_disqualification_records_actor_time_and_reason(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "disqualificationauditteacher")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        student = User(
+            username="disqualificationauditstudent",
+            display_name="竞赛学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        participant = ContestParticipant(
+            contest_id=UUID(contest_id),
+            user_id=student.id,
+            status="registered",
+        )
+        db.add(participant)
+        db.commit()
+
+        response = client.post(
+            f"/api/v1/contests/{contest_id}/participants/{student.id}/disqualify",
+            json={"reason": "违反比赛规则，经核实取消资格。"},
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "disqualified"
+        stored = db.query(ContestParticipant).one()
+        assert stored.status == "disqualified"
+        assert stored.disqualified_by == teacher.id
+        assert stored.disqualified_at is not None
+        assert stored.disqualification_reason == "违反比赛规则，经核实取消资格。"
+
+        repeated = client.post(
+            f"/api/v1/contests/{contest_id}/participants/{student.id}/disqualify",
+            json={"reason": "重复操作不应覆盖原记录。"},
+        )
+        assert repeated.status_code == 200
+        assert repeated.json()["reason"] == "违反比赛规则，经核实取消资格。"
+
+        participants = client.get(f"/api/v1/contests/{contest_id}/participants")
+        assert participants.status_code == 200
+        row = participants.json()[0]
+        assert row["disqualified_by"] == str(teacher.id)
+        assert row["disqualified_by_name"] == "disqualificationauditteacher"
+        assert row["disqualification_reason"] == "违反比赛规则，经核实取消资格。"
+        assert row["disqualified_at"] is not None
+    finally:
+        cleanup(engine, db)
+
+
+def test_non_owner_teacher_cannot_disqualify_contestant(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, owner, client = setup_client("teacher", "disqualificationowner")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        student = User(
+            username="disqualificationtarget",
+            display_name="竞赛学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        other_teacher = User(
+            username="disqualificationoutsider",
+            display_name="其他教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add_all([student, other_teacher])
+        db.flush()
+        db.add(
+            ContestParticipant(
+                contest_id=UUID(contest_id),
+                user_id=student.id,
+                status="registered",
+            )
+        )
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+        rejected = client.post(
+            f"/api/v1/contests/{contest_id}/participants/{student.id}/disqualify",
+            json={"reason": "不应拥有此操作权限。"},
+        )
+        assert rejected.status_code == 404
+        assert db.query(ContestParticipant).one().status == "registered"
+        assert db.query(ContestParticipant).one().disqualified_by is None
     finally:
         cleanup(engine, db)
 
@@ -1342,3 +1434,76 @@ def test_contest_leaderboard_fails_closed_for_unknown_scoring_version(monkeypatc
         assert response.json()["detail"] == "Contest scoring version is not supported."
     finally:
         cleanup(engine, db)
+
+
+
+def test_contest_owner_can_export_excel_friendly_leaderboard_csv(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "contestcsvteacher")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        assert created.status_code == 201
+        contest_id = UUID(created.json()["id"])
+        student = User(
+            username="contestcsvstudent",
+            display_name="=1+1",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        db.add(
+            ContestParticipant(
+                contest_id=contest_id,
+                user_id=student.id,
+                status="registered",
+                registered_at=datetime.now(UTC),
+            )
+        )
+        db.commit()
+
+        response = client.get(f"/api/v1/contests/{contest_id}/leaderboard.csv")
+
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/csv")
+        assert f'contest-{contest_id}-leaderboard.csv' in response.headers[
+            "content-disposition"
+        ]
+        assert response.content.startswith(bytes.fromhex("efbbbf"))
+        assert "排名,选手,总分,解题数,罚时（秒）".encode() in response.content
+        assert b"'=1+1" in response.content
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_contest_leaderboard_csv_is_hidden_from_non_owner_teacher(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, owner, client = setup_client("teacher", "contestcsvowner")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        assert created.status_code == 201
+        contest_id = created.json()["id"]
+        assert owner.role == "teacher"
+        other_teacher = User(
+            username="contestcsvother",
+            display_name="Other teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+
+        response = client.get(f"/api/v1/contests/{contest_id}/leaderboard.csv")
+
+        assert response.status_code == 404
+    finally:
+        cleanup(engine, db)
+
+
+def test_csv_formula_guard_trims_actual_leading_whitespace():
+    assert _spreadsheet_safe_text("  =1+1") == "'  =1+1"
+    assert _spreadsheet_safe_text("\t+1+1") == "'\t+1+1"
+    assert _spreadsheet_safe_text("\n@SUM(A1:A2)") == "'\n@SUM(A1:A2)"
+    assert _spreadsheet_safe_text("ordinary text") == "ordinary text"
