@@ -9,7 +9,6 @@ from __future__ import annotations
 import os
 import stat
 import threading
-from pathlib import Path
 
 from app.runner_keyring import RunnerKeyring
 
@@ -26,9 +25,9 @@ def load_runner_keyring_file(
     On POSIX, group/world permission bits are rejected. The caller may pin the
     expected file owner UID. File contents are never included in raised errors.
     """
-    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
-    if hasattr(os, "O_NOFOLLOW"):
-        flags |= os.O_NOFOLLOW
+    if not hasattr(os, "O_NOFOLLOW"):
+        raise ValueError("Runner keyring loading requires O_NOFOLLOW support")
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | os.O_NOFOLLOW
 
     try:
         fd = os.open(os.fspath(path), flags)
