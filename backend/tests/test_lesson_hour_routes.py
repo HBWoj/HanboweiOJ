@@ -766,7 +766,7 @@ def test_session_cannot_be_cancelled_until_consumed_attendance_is_reversed(monke
     from uuid import UUID
 
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, teacher, client = setup_client("teacher", "cancelconsumedteacher")
+    engine, db, admin, client = setup_client("admin", "cancelconsumedadmin")
     try:
         student = User(
             username="cancelconsumedstudent",
@@ -776,14 +776,22 @@ def test_session_cannot_be_cancelled_until_consumed_attendance_is_reversed(monke
         )
         db.add(student)
         db.flush()
-        classroom = Classroom(teacher_id=teacher.id, name="Consumed Cancellation Class")
+        teacher_owner = User(
+            username="cancelconsumedowner",
+            display_name="Cancellation Class Teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(teacher_owner)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher_owner.id, name="Consumed Cancellation Class")
         db.add(classroom)
         db.flush()
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
         account = LessonHourAccount(student_id=student.id, balance_units=60)
         db.add(account)
         db.flush()
-        add_package_balance(db, account, teacher, 60)
+        add_package_balance(db, account, admin, 60)
         db.commit()
 
         starts = datetime.now(UTC) + timedelta(days=2)
@@ -809,11 +817,28 @@ def test_session_cannot_be_cancelled_until_consumed_attendance_is_reversed(monke
             json={"reason": "Attempt to cancel after attendance."},
         )
         assert rejected.status_code == 409
-        session = db.scalar(select(LessonSession).where(LessonSession.id == session_id))
         stored_attendance = db.scalar(select(LessonAttendance))
-        assert session.status == "scheduled"
-        assert session.cancelled_at is None
         assert stored_attendance.status == "attended"
         assert stored_attendance.ledger_id is not None
+
+        reversed_response = client.post(
+            f"/api/v1/admin/lesson-attendance/{stored_attendance.id}/reverse",
+            json={"reason": "Refund before cancelling the class."},
+        )
+        assert reversed_response.status_code == 200
+        cancelled = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session_id}/cancel",
+            json={"reason": "Session cancelled after refund."},
+        )
+        assert cancelled.status_code == 200
+        session = db.scalar(select(LessonSession).where(LessonSession.id == session_id))
+        stored_attendance = db.scalar(select(LessonAttendance))
+        account_after_refund = db.scalar(select(LessonHourAccount))
+        assert session.status == "cancelled"
+        assert session.cancelled_by == admin.id
+        assert stored_attendance.status == "cancelled"
+        assert stored_attendance.ledger_id is not None
+        assert stored_attendance.reversal_ledger_id is not None
+        assert account_after_refund.balance_units == 60
     finally:
         cleanup(engine, db)
