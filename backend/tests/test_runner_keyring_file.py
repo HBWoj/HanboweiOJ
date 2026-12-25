@@ -81,3 +81,21 @@ def test_load_keyring_file_enforces_size_bound(tmp_path):
 
     with pytest.raises(ValueError, match="size"):
         load_runner_keyring_file(path)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX owner UID semantics")
+def test_load_keyring_file_can_pin_expected_owner_uid(tmp_path):
+    path = write_keyring(tmp_path / "runner-keys.json", {"current": SECRET_A})
+
+    with pytest.raises(ValueError, match="owner"):
+        load_runner_keyring_file(path, expected_owner_uid=os.getuid() + 1)
+
+    keyring = load_runner_keyring_file(path, expected_owner_uid=os.getuid())
+    assert keyring.key_ids == ("current",)
+
+
+def test_load_keyring_file_rejects_invalid_expected_owner_uid(tmp_path):
+    path = write_keyring(tmp_path / "runner-keys.json", {"current": SECRET_A})
+
+    with pytest.raises(ValueError, match="owner UID"):
+        load_runner_keyring_file(path, expected_owner_uid=True)
