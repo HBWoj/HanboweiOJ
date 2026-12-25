@@ -67,3 +67,7 @@
 - 不允许覆盖或删除历史流水。
 - 首版不接支付渠道、不保存银行卡或支付凭据。
 - 不在消课规则未经机构确认前自动扣减请假或缺勤课时。
+
+
+## Ledger audit visibility
+The student lesson-hour snapshot returns, for each of the latest 100 entries, the actor ID/name, direct package reference where present, and package-level allocation rows. Each allocation includes its package title, signed minute delta, and optional reference to the allocation it reverses. Historical entries without package allocation data remain visible with an empty allocation list; the API does not invent historical attribution.
