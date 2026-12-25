@@ -721,7 +721,7 @@ def test_admin_lesson_hour_summary_reports_balances_sessions_and_monthly_ledger(
         db.add_all([teacher, student])
         db.flush()
         classroom = Classroom(teacher_id=teacher.id, name="Summary Class")
-        account = LessonHourAccount(student_id=student.id, balance_units=60)
+        account = LessonHourAccount(student_id=student.id, balance_units=55)
         db.add_all([classroom, account])
         db.flush()
         package = add_package_balance(db, account, admin, 90)
