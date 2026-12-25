@@ -25,6 +25,12 @@ def load_runner_keyring_file(
     On POSIX, group/world permission bits are rejected. The caller may pin the
     expected file owner UID. File contents are never included in raised errors.
     """
+    if expected_owner_uid is not None and (
+        isinstance(expected_owner_uid, bool)
+        or not isinstance(expected_owner_uid, int)
+        or expected_owner_uid < 0
+    ):
+        raise ValueError("Runner keyring expected owner UID is invalid")
     if not hasattr(os, "O_NOFOLLOW"):
         raise ValueError("Runner keyring loading requires O_NOFOLLOW support")
     flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | os.O_NOFOLLOW
