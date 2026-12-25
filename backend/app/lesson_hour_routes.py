@@ -442,6 +442,8 @@ def list_lesson_sessions(
     classroom_id: UUID,
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
+    limit: int = Query(default=100, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
 ) -> list[dict]:
     classroom = _authorized_classroom(db, actor, classroom_id)
     sessions = list(

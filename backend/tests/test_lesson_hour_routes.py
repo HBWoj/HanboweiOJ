@@ -696,3 +696,54 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         assert [entry.delta_units for entry in entries] == [-20, -20]
     finally:
         cleanup(engine, db)
+
+def test_teacher_lesson_session_list_supports_stable_bounded_pagination(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "sessionpage_teacher")
+    try:
+        classroom = Classroom(teacher_id=teacher.id, name="Session Pagination Class")
+        db.add(classroom)
+        db.commit()
+
+        start = datetime(2027, 3, 1, 9, 0, tzinfo=UTC)
+        created_ids = []
+        for index in range(3):
+            begins = start + timedelta(days=index)
+            response = client.post(
+                f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+                json={
+                    "title": f"Session page {index}",
+                    "starts_at": begins.isoformat(),
+                    "ends_at": (begins + timedelta(hours=1)).isoformat(),
+                    "unit_cost_minutes": 30,
+                },
+            )
+            assert response.status_code == 201
+            created_ids.append(response.json()["id"])
+
+        first = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            params={"limit": 2, "offset": 0},
+        )
+        second = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            params={"limit": 2, "offset": 2},
+        )
+        invalid = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            params={"limit": 101},
+        )
+
+        assert first.status_code == 200
+        assert second.status_code == 200
+        assert invalid.status_code == 422
+        first_ids = [item["id"] for item in first.json()]
+        second_ids = [item["id"] for item in second.json()]
+        assert first_ids == list(reversed(created_ids))[:2]
+        assert second_ids == list(reversed(created_ids))[2:]
+        assert set(first_ids).isdisjoint(second_ids)
+    finally:
+        cleanup(engine, db)
+
