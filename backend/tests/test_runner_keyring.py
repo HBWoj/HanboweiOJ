@@ -1,6 +1,9 @@
+import json
+
+import pytest
+
 from app.runner_gateway_auth import RunnerAuthenticationError
 from app.runner_keyring import RunnerKeyring
-import pytest
 
 
 SECRET_A = "runner-key-current-secret-with-32-bytes-minimum"
@@ -72,6 +75,12 @@ def test_keyring_json_rejects_invalid_configuration(raw):
 def test_keyring_json_rejects_oversized_configuration():
     with pytest.raises(ValueError, match="16 KiB"):
         RunnerKeyring.from_json(" " * (16 * 1024 + 1))
+
+
+def test_keyring_json_loads_valid_string_mapping():
+    keyring = RunnerKeyring.from_json(json.dumps({"worker-current": SECRET_A}))
+
+    assert keyring.resolve("worker-current") == SECRET_A.encode()
 
 
 def test_keyring_is_immutable_after_construction():
