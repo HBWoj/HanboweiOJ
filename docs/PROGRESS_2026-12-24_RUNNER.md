@@ -49,7 +49,7 @@
 - Contract only; no ASGI server has yet been selected or certified, and no production gateway/sandbox is deployed.
 
 
-## 2026-12-25：Runner mTLS identity resolver implementation (PR pending)
+## 2026-12-25：Runner mTLS identity resolver implementation (merged)
 
 - Added `runner_tls_identity.py`: read only the ASGI TLS extension's peer certificate chain, hash the leaf certificate DER with SHA-256, and resolve through an immutable bounded 1–128-entry deployment allowlist.
 - Missing TLS extension/chain, non-ASCII/malformed/oversized (over 64 KiB) PEM, malformed configuration and unknown certificate fingerprints fail closed. Request headers, query, body and source IP are never used to establish identity.
@@ -57,3 +57,5 @@
 - Added a TLS-bound HTTP authentication entry point that derives identity from the peer certificate before request-body consumption and replay-nonce claim; integration tests prove forged identity headers are ignored and missing TLS peer identity is rejected.
 - CI exposed two test/integration issues: the shared HMAC verifier previously allowed only short hostname-style IDs (now accepts bounded URI-form workload IDs up to 128 chars), and the immutable mapping correctly raises TypeError (test expectation corrected). Ruff formatting findings were also fixed; no unrelated behavior changes.
 - Explicit boundary: the TLS server must already have enforced certificate chain/validity/revocation during the handshake; fingerprint mapping is authorization only. No production ASGI server is certified, no TLS listener or Runner endpoint is deployed, and no student code is executed.
+
+- PR #112 squash merged: `444f18905ce137ae16661a87f82802507a54b0c3`; final head `b577f6f4bf942ec51b54b91244d039ba6610fe14`, CI run `51751375397`: backend, frontend and container-images all succeeded; backend reports 648 passed.
