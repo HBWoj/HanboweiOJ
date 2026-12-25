@@ -777,3 +777,11 @@
 - PR #109 已 squash 合并，merge commit `f8acfe30a8c0b8dcc1b36b02309e4088a5210062`；PR head `415d1c7fff7d0cef5d8047e0c5dbd5047368621b` 的 CI run `51748174483` backend、frontend、container-images 全部 success。
 - 设计文档新增 mTLS 客户端证书 URI SAN 到可信 Runner identity 映射、环境隔离、拒绝请求自报身份、代理信任边界、文件型密钥注入、keyring 原子轮换/重叠期/撤销、审计及集成验收要求。
 - 本次为生产部署契约与验收规范，不表示 mTLS、密钥管理器、网关或执行沙箱已经部署。学生代码仍不得在 API/普通 worker 执行，真实判题保持 fail closed。
+
+
+### 2026-12-25：Runner keyring 文件加载与原子轮换原语
+
+- PR #110 已 squash 合并，merge commit `e247106f1cce636e7b7285692e8cd9aecf492aba`；最新 head `4ebdbb128e2f68dfe6b330ff84febc50deeb7436` 的 CI run `51748718603` backend、frontend、container-images 全部 success。
+- 新增 `runner_keyring_file.py`：通过 `O_NOFOLLOW` 打开 keyring 文件，限制 16 KiB，校验普通文件、POSIX group/world 权限、可选 owner UID、UTF-8 和既有 keyring schema；不支持 no-follow 的平台 fail closed。
+- 新增线程安全 `RunnerKeyringProvider`：先完整加载/验证，再原子替换不可变 keyring；失败 reload 保留旧快照。测试覆盖符号链接、权限、owner、非法 UTF-8、大小上限、成功轮换和失败回滚。
+- 该模块尚未接入生产 gateway，也不提供 secret manager、文件 watcher 或生产密钥运维；学生代码执行继续关闭。
