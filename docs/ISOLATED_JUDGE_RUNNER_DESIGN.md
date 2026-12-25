@@ -323,7 +323,7 @@ This section is a compatibility and deployment acceptance contract. No ASGI serv
 The backend now contains a small identity resolver for a future gateway:
 
 - It reads only the standardized ASGI `scope["extensions"]["tls"]["client_cert_chain"]` value and uses the first (leaf) PEM certificate.
-- It computes the leaf certificate's SHA-256 fingerprint and resolves it through a bounded immutable deployment-provided allowlist (1–128 entries). Unknown fingerprints, malformed PEM, absent TLS extension, empty chain, and malformed configuration fail closed.
+- It computes the leaf certificate's SHA-256 fingerprint and resolves it through a bounded immutable deployment-provided allowlist (1–128 entries). PEM must be ASCII, have certificate boundaries, and stay within 64 KiB. Unknown fingerprints, malformed/oversized PEM, absent TLS extension, empty chain, and malformed configuration fail closed.
 - The resulting identity is a configured controller identity; the resolver never reads identity from request headers, query parameters, JSON fields or client IP. Certificate bytes and fingerprints are not echoed in authentication errors.
 - The TLS server remains responsible for certificate-chain validation, client-certificate-required handshake behavior, validity and revocation checks before ASGI dispatch. Fingerprint allowlisting is an additional application authorization layer, not a substitute for PKI validation.
 - The allowlist must be provisioned separately for each environment and updated through reviewed deployment configuration. Fingerprint rotation must support an explicit bounded overlap and revocation procedure; no dynamic reload endpoint is provided by this module.
