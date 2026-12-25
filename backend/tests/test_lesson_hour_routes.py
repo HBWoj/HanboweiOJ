@@ -525,6 +525,15 @@ def test_consumption_allocates_earliest_expiring_packages_first(monkeypatch):
             (later.id, -10),
         }
         assert db.get(LessonHourAccount, account.id).balance_units == 20
+        snapshot = client.get(f"/api/v1/students/{student.id}/lesson-hours")
+        consumption = next(
+            item for item in snapshot.json()["ledger"] if item["entry_type"] == "consumption"
+        )
+        assert consumption["actor_name"] == "fifoteacher"
+        assert sorted(
+            (item["package_id"], item["delta_units"])
+            for item in consumption["allocations"]
+        ) == sorted([(str(earlier.id), -20), (str(later.id), -10)])
     finally:
         cleanup(engine, db)
 
