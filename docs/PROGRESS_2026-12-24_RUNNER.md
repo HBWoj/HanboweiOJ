@@ -47,3 +47,11 @@
 
 - PR #111 squash merged: `b4bd17d0008a327610e001943b8791e9c155f34a`; CI run `51749160299` backend/frontend/container-images all succeeded.
 - Contract only; no ASGI server has yet been selected or certified, and no production gateway/sandbox is deployed.
+
+
+## 2026-12-25：Runner mTLS identity resolver implementation (PR pending)
+
+- Added `runner_tls_identity.py`: read only the ASGI TLS extension's peer certificate chain, hash the leaf certificate DER with SHA-256, and resolve through an immutable bounded 1–128-entry deployment allowlist.
+- Missing TLS extension/chain, malformed PEM/configuration and unknown certificate fingerprints fail closed. Request headers, query, body and source IP are never used to establish identity.
+- Added tests for valid mapping, missing/malformed peer certificate, unauthorized fingerprint, invalid map values, and immutability.
+- Explicit boundary: the TLS server must already have enforced certificate chain/validity/revocation during the handshake; fingerprint mapping is authorization only. No production ASGI server is certified, no TLS listener or Runner endpoint is deployed, and no student code is executed.
