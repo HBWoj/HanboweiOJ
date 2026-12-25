@@ -762,3 +762,11 @@
 - 历史流水不修改、不猜测旧消费的包归属；SQLite UTC 时区归一化、幂等重试和核销先于签到等边界已有回归测试。
 - **未完成/不得误称**：尚无后台 scheduler、到期通知或无人值守核销 worker；PostgreSQL 并发/负载验证及真实数据备份、对账、副本迁移演练仍待完成。课时管理整体仍缺补课关联、机构级请假/缺勤规则和统计导出。
 - 下一步：保持生产评测 fail closed，优先推进独立 Runner gateway/sandbox supervisor 的实现与主机级验收；课时侧补齐可靠定时核销与运行观测，再做真实数据迁移演练。
+
+
+### 2026-12-25：Runner keyring 合并与 ASGI 适配推进
+
+- PR #107 已 squash 合并至 main，merge commit `3a7ff9b150292c9357c317619b155767fa0fc797`；最新 PR CI run `51747092909` 的 backend、frontend、container-images 全部 success。主线现有有界不可变 keyring（最多 8 个 key）、严格 JSON 配置解析、key-ID 解析及 HMAC/replay verifier 适配层。
+- PR #108 已整理为基于 main 的独立差异，仅涉及 `runner_gateway_http.py`、其 ASGI 集成测试和 Runner 进度文档；不再重复携带 #107 已合并的 keyring 文件。当前 head `70251c8ba10baf1e1ef69b492e361209a70e2798`，CI 正在运行，未合并。
+- #107/#108 均属于认证控制面原语，不构成生产 HTTP 网关。trusted transport/workload identity、生产密钥注入与轮换运维、反向代理预缓冲限制、独立执行节点和 sandbox supervisor、内核级资源/网络隔离、主机级对抗验收仍未交付。
+- 学生代码不得在 API 或普通 worker 执行；没有真实隔离 Runner 的端到端 C++17 判题证据前，继续 fail closed，禁止将 queued/compiling/judging 误报为 AC/WA，`ALLOW_PROBLEM_PUBLICATION=false`。
