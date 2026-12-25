@@ -16,7 +16,15 @@ type LessonSessionSummary = {
   status: string;
   cancelled_at: string | null;
   cancellation_reason: string | null;
-  attendance: Array<{ id: string; student_id: string; display_name: string; username: string; status: string; consumed: boolean; reversed: boolean }>;
+  attendance: Array<{
+    id: string;
+    student_id: string;
+    display_name: string;
+    username: string;
+    status: string;
+    consumed: boolean;
+    reversed: boolean;
+  }>;
 };
 
 type StudentLessonSession = {
