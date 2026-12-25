@@ -278,3 +278,16 @@ This section specifies how a production gateway establishes the controller ident
 - Secret values never appear in application logs, startup errors, metrics labels, audit records or container image layers.
 
 These controls establish only the controller-to-gateway trust boundary. They do not make the sandbox safe: a separate execution node, supervisor-enforced isolation, per-submission resource/network limits, teardown guarantees and target-host adversarial acceptance remain mandatory.
+
+
+## 12. File-backed keyring loading primitive
+
+The reusable backend now includes a bounded file loader and in-process keyring provider. This is a library primitive for a future separately deployed gateway, not a complete secret-management or deployment solution.
+
+- Open the configured file with `O_NOFOLLOW`; fail closed on platforms that do not support it. Verify through the opened descriptor that the target is a regular file and that its size is between 1 byte and 16 KiB.
+- On POSIX, reject any group/world permission bits. Deployments should provision the file for the gateway service account with restrictive ownership and permissions; pass an expected owner UID where the deployment can define one.
+- Read through the already-open descriptor with a hard byte bound, decode strict UTF-8, and delegate to the existing duplicate-ID/weak-key/configuration validator. Never include credential contents in exceptions or logs.
+- The provider parses and validates a complete replacement before acquiring the swap lock. A successful reload atomically swaps the immutable keyring reference; a failed reload leaves the prior snapshot intact. The gateway's operational policy must still decide whether a reload error should stop new work and alert operators.
+- The host/orchestrator must still ensure root-controlled parent directories, secret delivery, process isolation, audit, rotation authorization, and safe restart/reload behavior. This code does not create a secret manager, watch files, expose a reload endpoint, or prove production deployment security.
+
+Tests cover private regular files, symlink rejection, broad permission rejection, non-regular targets, invalid UTF-8, size bounds, successful key replacement and preservation of the prior keyring after invalid replacement.
