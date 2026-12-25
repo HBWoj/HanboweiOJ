@@ -457,7 +457,7 @@ export default function LessonHoursPage() {
                   ) : null}
                   {session.attendance.map((item) => (
                     <div className="learningActions" key={item.id}>
-                      <span>{item.display_name}（{item.username}） · {item.status}{item.consumed ? " · 已消课" : ""}</span>
+                      <span>{item.display_name}（{item.username}） · {item.status}{item.consumed ? " · 已消课" : ""}{item.reversed ? " · 已冲正" : ""}</span>
                       {item.status === "pending" ? (
                         <>
                           <button className="quietButton" type="button" disabled={busy} onClick={() => void handleAttendance(session.id, item.student_id, "attended")}>确认出勤并消课</button>
