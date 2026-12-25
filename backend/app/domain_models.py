@@ -503,6 +503,13 @@ class ContestParticipant(Base):
             "status IN ('registered', 'withdrawn', 'disqualified')",
             name="ck_contest_participant_status",
         ),
+        CheckConstraint(
+            "(disqualified_by IS NULL AND disqualified_at IS NULL AND disqualification_reason IS NULL) "
+            "OR (status = 'disqualified' AND disqualified_by IS NOT NULL "
+            "AND disqualified_at IS NOT NULL AND disqualification_reason IS NOT NULL "
+            "AND length(disqualification_reason) BETWEEN 3 AND 500)",
+            name="ck_contest_participant_disqualification_audit",
+        ),
         Index("ix_contest_participants_user_id", "user_id"),
     )
 
@@ -517,6 +524,11 @@ class ContestParticipant(Base):
     registered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    disqualified_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
+    disqualified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    disqualification_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 class ContestProblemScore(Base):
