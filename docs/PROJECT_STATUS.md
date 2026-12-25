@@ -770,3 +770,10 @@
 - PR #108 已 squash 合并至 main，merge commit `769034573d2321664cdcbc00373d9c410a037eae`；head `d17bc92fc07c4b60efe27dd8648f8a90e2597769` 的 CI run `51747676634` 中 backend、frontend、container-images 全部 success。PR 仅增加 ASGI 层 keyring 认证接入与集成测试，不重复携带 #107 的 keyring 实现。
 - #107/#108 均属于认证控制面原语，不构成生产 HTTP 网关。trusted transport/workload identity、生产密钥注入与轮换运维、反向代理预缓冲限制、独立执行节点和 sandbox supervisor、内核级资源/网络隔离、主机级对抗验收仍未交付。
 - 学生代码不得在 API 或普通 worker 执行；没有真实隔离 Runner 的端到端 C++17 判题证据前，继续 fail closed，禁止将 queued/compiling/judging 误报为 AC/WA，`ALLOW_PROBLEM_PUBLICATION=false`。
+
+
+### 2026-12-25：Runner workload identity 与密钥轮换规范
+
+- PR #109 已 squash 合并，merge commit `f8acfe30a8c0b8dcc1b36b02309e4088a5210062`；PR head `415d1c7fff7d0cef5d8047e0c5dbd5047368621b` 的 CI run `51748174483` backend、frontend、container-images 全部 success。
+- 设计文档新增 mTLS 客户端证书 URI SAN 到可信 Runner identity 映射、环境隔离、拒绝请求自报身份、代理信任边界、文件型密钥注入、keyring 原子轮换/重叠期/撤销、审计及集成验收要求。
+- 本次为生产部署契约与验收规范，不表示 mTLS、密钥管理器、网关或执行沙箱已经部署。学生代码仍不得在 API/普通 worker 执行，真实判题保持 fail closed。
