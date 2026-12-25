@@ -291,3 +291,28 @@ The reusable backend now includes a bounded file loader and in-process keyring p
 - The host/orchestrator must still ensure root-controlled parent directories, secret delivery, process isolation, audit, rotation authorization, and safe restart/reload behavior. This code does not create a secret manager, watch files, expose a reload endpoint, or prove production deployment security.
 
 Tests cover private regular files, symlink rejection, broad permission rejection, non-regular targets, invalid UTF-8, size bounds, successful key replacement and preservation of the prior keyring after invalid replacement.
+
+
+## 13. ASGI server contract for mTLS identity extraction
+
+The gateway must not assume that enabling TLS or requiring a client certificate automatically makes the authenticated peer certificate available to application code.
+
+- The selected ASGI server must terminate the gateway's TLS connection itself, require and validate client certificates against the configured Runner-client trust store before dispatching the ASGI request, and expose the validated peer chain through the ASGI TLS extension at `scope["extensions"]["tls"]["client_cert_chain"]`.
+- The gateway rejects requests if the `tls` extension is absent, malformed, empty, or contains an unusable leaf certificate. It never falls back to an identity header, query parameter, body field, or source IP.
+- The application maps the leaf certificate's exact URI SAN (or a separately approved immutable certificate fingerprint mapping) to an allowlisted environment-specific Runner identity. A certificate that chains to the CA but has no approved identity mapping is still rejected.
+- The TLS server must enforce certificate-chain validation and client-certificate-required behavior during the handshake. Application-level identity mapping is an additional authorization check, not a replacement for TLS verification.
+- If TLS terminates at a proxy, the backend must not treat ordinary forwarded headers as proof of the original peer. Proxy mode requires a dedicated private authenticated hop, strict header stripping/injection, bypass prevention and independent spoofing tests; direct TLS termination at the gateway remains preferred.
+
+### Server selection and acceptance gate
+
+The ASGI TLS extension defines `client_cert_chain` as PEM certificates supplied by the TLS-terminating server. Uvicorn's published HTTPS documentation describes requiring client certificates with `ssl_cert_reqs=CERT_REQUIRED` and a CA file, but does not document exposing the peer certificate through the ASGI TLS extension. Therefore, do not assume Uvicorn is suitable for application-level certificate identity mapping merely because its TLS handshake can require client certificates.
+
+A candidate server is acceptable only after a pinned-version integration test proves all of the following: (1) a trusted client certificate completes the handshake and appears in the TLS extension; (2) missing, untrusted, expired and revoked certificates fail before ASGI dispatch; (3) a plain HTTP connection or TLS connection without a client certificate has no usable peer identity; (4) a TLS-terminating proxy does not accidentally create a trusted identity at the backend; and (5) URI SAN/fingerprint mapping rejects unknown identities. Do not select a server solely from marketing or feature-list claims.
+
+References:
+- [ASGI TLS extension specification](https://asgi.readthedocs.io/en/latest/specs/tls.html)
+- [Uvicorn HTTPS and client-certificate configuration](https://uvicorn.run/https/)
+- [Uvicorn ASGI scope documentation](https://uvicorn.dev/concepts/asgi/)
+- [h2corn ASGI TLS extension documentation (candidate implementation reference, not a production approval)](https://h2corn.monicz.dev/api/scopes/)
+
+This section is a compatibility and deployment acceptance contract. No ASGI server has yet been selected or certified for production Runner identity extraction.
