@@ -47,9 +47,7 @@ def verify_runner_request_with_keyring(
             raise RunnerAuthenticationError("Runner authentication headers are invalid")
         if name.lower() == "x-runner-key-id":
             if supplied_key_id is not None:
-                raise RunnerAuthenticationError(
-                    "Runner authentication headers contain duplicates"
-                )
+                raise RunnerAuthenticationError("Runner authentication headers contain duplicates")
             if not isinstance(value, str):
                 raise RunnerAuthenticationError("Runner authentication headers are invalid")
             supplied_key_id = value
