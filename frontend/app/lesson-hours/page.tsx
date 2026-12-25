@@ -160,6 +160,21 @@ export default function LessonHoursPage() {
     return () => { active = false; };
   }, [router]);
 
+  async function handleRefreshSummary() {
+    setError("");
+    setBusy(true);
+    try {
+      const statistics = await apiRequest<LessonHourSummary>(
+        "/api/v1/admin/lesson-hours/summary",
+      );
+      setSummary(statistics);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "统计信息暂时无法刷新。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleLookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -345,7 +360,12 @@ export default function LessonHoursPage() {
           {user.role === "admin" && summary ? (
             <section className="dashboardCard">
               <p className="eyebrow">SCHOOL-WIDE STATISTICS</p>
-              <h2>课时运营统计</h2>
+              <div className="learningActions">
+                <h2>课时运营统计</h2>
+                <button className="quietButton" type="button" disabled={busy} onClick={() => void handleRefreshSummary()}>
+                  刷新统计
+                </button>
+              </div>
               <p className="cardDescription">
                 数据截至：{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(summary.as_of))}
               </p>
