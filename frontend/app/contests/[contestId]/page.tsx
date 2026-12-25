@@ -30,6 +30,10 @@ type ContestParticipant = {
   username: string;
   status: string;
   registered_at: string;
+  disqualified_by: string | null;
+  disqualified_by_name: string | null;
+  disqualified_at: string | null;
+  disqualification_reason: string | null;
 };
 type ContestProblem = {
   id: string;
@@ -103,6 +107,9 @@ export default function ContestDetailPage() {
   const [standings, setStandings] = useState<Standing[]>([]);
   const [classrooms, setClassrooms] = useState<ClassroomOption[]>([]);
   const [participants, setParticipants] = useState<ContestParticipant[]>([]);
+  const [disqualificationTarget, setDisqualificationTarget] = useState("");
+  const [disqualificationReason, setDisqualificationReason] = useState("");
+  const [disqualifying, setDisqualifying] = useState(false);
   const [selectedClassroomId, setSelectedClassroomId] = useState("");
   const [invitingClassroom, setInvitingClassroom] = useState(false);
   const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
@@ -374,6 +381,31 @@ export default function ContestDetailPage() {
     }
   }
 
+  async function handleDisqualify(studentId: string) {
+    setError("");
+    setNotice("");
+    setDisqualifying(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest<{ status: string }>(
+        `/api/v1/contests/${contestId}/participants/${studentId}/disqualify`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({ reason: disqualificationReason }),
+        },
+      );
+      setDisqualificationTarget("");
+      setDisqualificationReason("");
+      setNotice("已记录取消参赛资格的操作及原因。");
+      await loadContestData();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "取消参赛资格失败。");
+    } finally {
+      setDisqualifying(false);
+    }
+  }
+
   async function handleRegister() {
     setError("");
     setNotice("");
@@ -555,6 +587,55 @@ export default function ContestDetailPage() {
                         {" · "}
                         {new Date(participant.registered_at).toLocaleString("zh-CN")}
                       </small>
+                      {participant.status === "disqualified" && participant.disqualification_reason ? (
+                        <small>
+                          取消原因：{participant.disqualification_reason}
+                          {participant.disqualified_by_name ? ` · 操作人：${participant.disqualified_by_name}` : ""}
+                          {participant.disqualified_at ? ` · ${new Date(participant.disqualified_at).toLocaleString("zh-CN")}` : ""}
+                        </small>
+                      ) : null}
+                      {participant.status === "registered" ? (
+                        <div className="contestModeration">
+                          {disqualificationTarget === participant.user_id ? (
+                            <form
+                              className="compactForm"
+                              onSubmit={(event) => {
+                                event.preventDefault();
+                                void handleDisqualify(participant.user_id);
+                              }}
+                            >
+                              <label htmlFor={`disqualification-${participant.user_id}`}>取消资格原因</label>
+                              <input
+                                id={`disqualification-${participant.user_id}`}
+                                value={disqualificationReason}
+                                onChange={(event) => setDisqualificationReason(event.target.value)}
+                                minLength={3}
+                                maxLength={500}
+                                required
+                              />
+                              <div className="learningActions">
+                                <button className="secondaryButton" type="submit" disabled={disqualifying}>
+                                  {disqualifying ? "正在提交…" : "确认取消资格"}
+                                </button>
+                                <button className="quietButton" type="button" onClick={() => setDisqualificationTarget("")}>
+                                  取消
+                                </button>
+                              </div>
+                            </form>
+                          ) : (
+                            <button
+                              className="quietButton"
+                              type="button"
+                              onClick={() => {
+                                setDisqualificationTarget(participant.user_id);
+                                setDisqualificationReason("");
+                              }}
+                            >
+                              取消参赛资格
+                            </button>
+                          )}
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
