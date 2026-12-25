@@ -36,10 +36,7 @@ class RunnerTLSIdentityMap:
 
         normalized: dict[str, str] = {}
         for fingerprint, identity in fingerprint_to_identity.items():
-            if (
-                not isinstance(fingerprint, str)
-                or not _FINGERPRINT_PATTERN.fullmatch(fingerprint)
-            ):
+            if not isinstance(fingerprint, str) or not _FINGERPRINT_PATTERN.fullmatch(fingerprint):
                 raise ValueError("Runner TLS identity map contains an invalid fingerprint")
             if not isinstance(identity, str) or not _IDENTITY_PATTERN.fullmatch(identity):
                 raise ValueError("Runner TLS identity map contains an invalid identity")
