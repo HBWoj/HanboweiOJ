@@ -787,6 +787,12 @@ class LessonSession(Base):
             "status IN ('scheduled', 'completed', 'cancelled')",
             name="ck_lesson_sessions_status",
         ),
+        CheckConstraint(
+            "(cancelled_by IS NULL AND cancelled_at IS NULL AND cancellation_reason IS NULL) "
+            "OR (cancelled_by IS NOT NULL AND cancelled_at IS NOT NULL "
+            "AND cancellation_reason IS NOT NULL)",
+            name="ck_lesson_sessions_cancellation_audit_complete",
+        ),
         Index("ix_lesson_sessions_classroom_starts", "classroom_id", "starts_at"),
     )
 
@@ -805,6 +811,11 @@ class LessonSession(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    cancelled_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancellation_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 class LessonAttendance(Base):
