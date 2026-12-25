@@ -28,6 +28,30 @@ type StudentLessonSession = {
   consumed: boolean;
 };
 
+type LessonHourSummary = {
+  as_of: string;
+  accounts: {
+    count: number;
+    students_with_positive_balance: number;
+    total_balance_minutes: number;
+  };
+  packages: { count: number };
+  sessions_by_status: Record<string, number>;
+  attendance_by_status: Record<string, number>;
+  ledger_by_type: Array<{
+    entry_type: string;
+    count: number;
+    delta_units: number;
+  }>;
+  month_to_date: {
+    granted_minutes: number;
+    adjusted_minutes: number;
+    consumed_minutes: number;
+    expired_minutes: number;
+    refunded_minutes: number;
+  };
+};
+
 type LessonHours = {
   student_id: string;
   account_id: string | null;
@@ -62,6 +86,7 @@ export default function LessonHoursPage() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [studentId, setStudentId] = useState("");
   const [data, setData] = useState<LessonHours | null>(null);
+  const [summary, setSummary] = useState<LessonHourSummary | null>(null);
   const [title, setTitle] = useState("常规课程课时包");
   const [hours, setHours] = useState("10");
   const [sourceType, setSourceType] = useState<"purchase_record" | "gift" | "adjustment">("purchase_record");
@@ -100,6 +125,12 @@ export default function LessonHoursPage() {
         const current = await apiRequest<CurrentUser>("/api/v1/auth/me");
         if (!active) return;
         setUser(current);
+        if (current.role === "admin") {
+          const statistics = await apiRequest<LessonHourSummary>(
+            "/api/v1/admin/lesson-hours/summary",
+          );
+          if (active) setSummary(statistics);
+        }
         if (current.role === "student") {
           setStudentId(current.id);
           const [result, schedule] = await Promise.all([
@@ -129,6 +160,21 @@ export default function LessonHoursPage() {
     void load();
     return () => { active = false; };
   }, [router]);
+
+  async function handleRefreshSummary() {
+    setError("");
+    setBusy(true);
+    try {
+      const statistics = await apiRequest<LessonHourSummary>(
+        "/api/v1/admin/lesson-hours/summary",
+      );
+      setSummary(statistics);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "统计信息暂时无法刷新。");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleLookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -311,6 +357,68 @@ export default function LessonHoursPage() {
             </section>
           ) : null}
 
+
+          {user.role === "admin" && summary ? (
+            <section className="dashboardCard">
+              <p className="eyebrow">SCHOOL-WIDE STATISTICS</p>
+              <div className="learningActions">
+                <h2>课时运营统计</h2>
+                <button className="quietButton" type="button" disabled={busy} onClick={() => void handleRefreshSummary()}>
+                  刷新统计
+                </button>
+              </div>
+              <p className="cardDescription">
+                数据截至：{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(summary.as_of))}
+              </p>
+              <div className="statsGrid">
+                <article className="statCard">
+                  <span>课时账户</span>
+                  <strong>{summary.accounts.count}</strong>
+                </article>
+                <article className="statCard">
+                  <span>有余额学员</span>
+                  <strong>{summary.accounts.students_with_positive_balance}</strong>
+                </article>
+                <article className="statCard">
+                  <span>账户总余额</span>
+                  <strong>{displayUnits(summary.accounts.total_balance_minutes)} 小时</strong>
+                </article>
+                <article className="statCard">
+                  <span>课时包</span>
+                  <strong>{summary.packages.count}</strong>
+                </article>
+              </div>
+              <h3>本月课时变动</h3>
+              <div className="statsGrid">
+                <article className="statCard">
+                  <span>购买/赠送</span>
+                  <strong>{displayUnits(summary.month_to_date.granted_minutes)} 小时</strong>
+                </article>
+                <article className="statCard">
+                  <span>手工调整净额</span>
+                  <strong>{displayUnits(summary.month_to_date.adjusted_minutes)} 小时</strong>
+                </article>
+                <article className="statCard">
+                  <span>实际消课</span>
+                  <strong>{displayUnits(summary.month_to_date.consumed_minutes)} 小时</strong>
+                </article>
+                <article className="statCard">
+                  <span>到期核销</span>
+                  <strong>{displayUnits(summary.month_to_date.expired_minutes)} 小时</strong>
+                </article>
+                <article className="statCard">
+                  <span>冲正返还</span>
+                  <strong>{displayUnits(summary.month_to_date.refunded_minutes)} 小时</strong>
+                </article>
+              </div>
+              <p className="cardDescription">
+                课次：待上 {summary.sessions_by_status.scheduled ?? 0} · 已取消 {summary.sessions_by_status.cancelled ?? 0} · 已完成 {summary.sessions_by_status.completed ?? 0}
+              </p>
+              <p className="cardDescription">
+                出勤：待确认 {summary.attendance_by_status.pending ?? 0} · 已出勤 {summary.attendance_by_status.attended ?? 0} · 请假 {summary.attendance_by_status.excused ?? 0} · 缺勤 {summary.attendance_by_status.absent ?? 0} · 已取消 {summary.attendance_by_status.cancelled ?? 0}
+              </p>
+            </section>
+          ) : null}
 
           {user.role === "student" ? (
             <section className="dashboardCard">
