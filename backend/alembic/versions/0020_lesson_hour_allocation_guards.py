@@ -1,12 +1,12 @@
 """Enforce package attribution for every newly inserted lesson-hour ledger row.
 
-Revision ID: 0020_lesson_hour_allocation_guards
+Revision ID: 0020_lesson_alloc_guards
 Revises: 0019_backfill_lesson_hour_grants
 """
 
 from alembic import op
 
-revision = "0020_lesson_hour_allocation_guards"
+revision = "0020_lesson_alloc_guards"
 down_revision = "0019_backfill_lesson_hour_grants"
 branch_labels = None
 depends_on = None
