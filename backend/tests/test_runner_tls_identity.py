@@ -79,3 +79,20 @@ def test_identity_map_is_immutable_and_bounded():
     assert identity_map.resolve(CERTIFICATE) == IDENTITY
     with pytest.raises(ValueError):
         identity_map._identities[FINGERPRINT] = "changed"
+
+
+def test_resolve_identity_rejects_oversized_pem():
+    identity_map = RunnerTLSIdentityMap({FINGERPRINT: IDENTITY})
+    oversized = "-----BEGIN CERTIFICATE-----" + ("A" * (64 * 1024)) + "-----END CERTIFICATE-----"
+    scope = {"extensions": {"tls": {"client_cert_chain": [oversized]}}}
+
+    with pytest.raises(RunnerAuthenticationError, match="certificate is invalid"):
+        resolve_runner_identity_from_asgi_scope(scope, identity_map)
+
+
+def test_resolve_identity_rejects_non_ascii_pem():
+    identity_map = RunnerTLSIdentityMap({FINGERPRINT: IDENTITY})
+    scope = {"extensions": {"tls": {"client_cert_chain": ["证书"]}}}
+
+    with pytest.raises(RunnerAuthenticationError, match="certificate is invalid"):
+        resolve_runner_identity_from_asgi_scope(scope, identity_map)
