@@ -18,4 +18,4 @@
 - 认证成功后缓存原始 body，供 endpoint 后续 JSON 解析；身份仍由可信部署/传输边界作为显式参数传入，不从请求数据推断。
 - 增加 ASGI 集成覆盖：keyring 当前密钥验签、nonce 按 identity/key-id 分区、撤销 key 在 replay claim 前拒绝；新增合法 JSON keyring 配置解析测试。
 - **边界：这仍是可复用 ASGI 认证适配器，不是生产 HTTP gateway。** 尚未建立可信 mTLS/workload identity、网关路由/授权、生产环境密钥注入和轮换操作；没有执行端点，也没有执行学生代码。
-- PR #107/#108 的 CI 必须分别针对最新 head SHA 全绿后才能合并；旧 head 的失败/取消运行不作为最新提交的验收结论。
+- PR #108 已 squash 合并至 `main`，merge commit：`769034573d2321664cdcbc00373d9c410a037eae`；head `d17bc92fc07c4b60efe27dd8648f8a90e2597769` 的 PR CI run `51747676634` 三个 Job 全部 success。
