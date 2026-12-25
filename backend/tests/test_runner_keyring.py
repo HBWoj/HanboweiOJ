@@ -1,7 +1,6 @@
-import pytest
-
 from app.runner_gateway_auth import RunnerAuthenticationError
 from app.runner_keyring import RunnerKeyring
+import pytest
 
 
 SECRET_A = "runner-key-current-secret-with-32-bytes-minimum"
