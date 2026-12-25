@@ -67,7 +67,7 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
     from datetime import UTC, datetime, timedelta
 
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, _admin, client = setup_client("admin", "houradmin")
+    engine, db, admin, client = setup_client("admin", "houradmin")
     try:
         student = User(
             username="hourstudent",
@@ -160,6 +160,24 @@ def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
         assert db.scalar(select(LessonHourAccount)).balance_units == 17
         assert len(list(db.scalars(select(LessonHourPackage)))) == 2
         assert len(list(db.scalars(select(LessonHourLedger)))) == 2
+
+        snapshot = client.get(f"/api/v1/students/{student.id}/lesson-hours")
+        assert snapshot.status_code == 200
+        audit_entry = next(
+            item for item in snapshot.json()["ledger"]
+            if item["id"] == str(first_grant_ledger.id)
+        )
+        assert audit_entry["actor_id"] == str(admin.id)
+        assert audit_entry["actor_name"] == "houradmin"
+        assert audit_entry["package_id"] == str(first_grant_ledger.package_id)
+        assert audit_entry["allocations"] == [
+            {
+                "package_id": str(first_grant_ledger.package_id),
+                "package_title": "C++ 基础课时包",
+                "delta_units": 12,
+                "reverses_allocation_id": None,
+            }
+        ]
     finally:
         cleanup(engine, db)
 
