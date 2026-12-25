@@ -55,8 +55,7 @@ class RunnerKeyring:
         except json.JSONDecodeError as exc:
             raise ValueError("Runner keyring JSON is invalid") from exc
         if not isinstance(parsed, dict) or any(
-            not isinstance(key, str) or not isinstance(value, str)
-            for key, value in parsed.items()
+            not isinstance(key, str) or not isinstance(value, str) for key, value in parsed.items()
         ):
             raise ValueError("Runner keyring must be a JSON object of string credentials")
         return cls(parsed)
