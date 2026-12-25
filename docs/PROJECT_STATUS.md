@@ -849,3 +849,9 @@
 - CI 等待期间推进不依赖该结果的工作；只在失败时读取失败 job 日志，合并前集中确认必要门槛，并用 expected head SHA 防止竞态。
 - 安全门槛不因提速而降低：生产数据迁移先只读审计/副本演练；未完成独立隔离 Runner 验收前，不执行学生代码、不开放正式判题。
 - PR #116 已通过 PostgreSQL 真实触发器集成测试；下一步聚焦课时并发/原子性验证和生产数据只读对账，不重复检查已完成的 FIFO 实现。
+
+
+### PostgreSQL lesson-hour concurrency coverage (pending CI)
+A PostgreSQL-only integration test now exercises two concurrent confirmations on different attendance rows sharing one student account. It verifies account-row serialization prevents a 60-minute account from accepting two 40-minute consumptions and checks package balance, ledger allocation, and attendance state consistency. It also races two requests against the same attendance record and checks one-time consumption with one idempotent replay. The test is deliberately skipped on SQLite; its result must come from the PostgreSQL CI service. Until CI completes, this is test coverage added, not a validated concurrency result.
+
+The PostgreSQL account-lock race uses a barrier immediately before the competing `SELECT ... FOR UPDATE` statements so the two requests genuinely contend for the shared student account.
