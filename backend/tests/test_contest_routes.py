@@ -1474,3 +1474,28 @@ def test_contest_owner_can_export_excel_friendly_leaderboard_csv(monkeypatch):
         assert b"'=1+1" in response.content
     finally:
         cleanup(engine, db)
+
+
+
+def test_contest_leaderboard_csv_is_hidden_from_non_owner_teacher(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, owner, client = setup_client("teacher", "contestcsvowner")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        assert created.status_code == 201
+        contest_id = created.json()["id"]
+        other_teacher = User(
+            username="contestcsvother",
+            display_name="Other teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(other_teacher)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+
+        response = client.get(f"/api/v1/contests/{contest_id}/leaderboard.csv")
+
+        assert response.status_code == 404
+    finally:
+        cleanup(engine, db)
