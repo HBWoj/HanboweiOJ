@@ -45,6 +45,7 @@ type LessonHourSummary = {
   }>;
   month_to_date: {
     granted_minutes: number;
+    adjusted_minutes: number;
     consumed_minutes: number;
     expired_minutes: number;
     refunded_minutes: number;
@@ -390,8 +391,12 @@ export default function LessonHoursPage() {
               <h3>本月课时变动</h3>
               <div className="statsGrid">
                 <article className="statCard">
-                  <span>新增登记</span>
+                  <span>购买/赠送</span>
                   <strong>{displayUnits(summary.month_to_date.granted_minutes)} 小时</strong>
+                </article>
+                <article className="statCard">
+                  <span>手工调整净额</span>
+                  <strong>{displayUnits(summary.month_to_date.adjusted_minutes)} 小时</strong>
                 </article>
                 <article className="statCard">
                   <span>实际消课</span>
