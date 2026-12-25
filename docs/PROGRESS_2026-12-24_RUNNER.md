@@ -67,3 +67,5 @@
 - Recorded h2corn only as the first candidate for a pinned socket-level proof; no server has been approved or added as a production dependency.
 - Specified the required socket-level acceptance tests for trusted/no-cert/untrusted/expired/revoked certificates, environment fingerprint mapping, proxy/cleartext extension absence, identity-header spoofing, actual scope capture, and rotation/restart; these tests have not yet been implemented.
 - No deployment or execution behavior changed; ordinary API remains on its existing server and Runner remains unexposed/fail-closed.
+
+- Additional candidate review: current PyPI metadata lists h2corn 7.0.0 (2026-12-17) and one maintainer; CPython 3.11+ is compatible with this repository's Python 3.12 floor, but the release line is recent and the maintenance footprint is limited. Direct TLS documents no CRL/OCSP. The design now distinguishes transport handshake validation from app-side leaf-fingerprint authorization revocation (rejected before body read); h2corn remains unapproved and no dependency was added.
