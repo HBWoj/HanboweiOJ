@@ -65,5 +65,5 @@
 
 - Evaluated current ASGI TLS extension and h2corn public documentation. h2corn explicitly documents direct TLS termination, the TLS ASGI scope extension, leaf-first PEM client certificate chain, and handshake rejection for certificates that fail verification.
 - Recorded h2corn only as the first candidate for a pinned socket-level proof; no server has been approved or added as a production dependency.
-- Added acceptance tests for trusted/no-cert/untrusted/expired/revoked certificates, environment fingerprint mapping, proxy/cleartext extension absence, identity-header spoofing, actual scope capture, and rotation/restart.
+- Specified the required socket-level acceptance tests for trusted/no-cert/untrusted/expired/revoked certificates, environment fingerprint mapping, proxy/cleartext extension absence, identity-header spoofing, actual scope capture, and rotation/restart; these tests have not yet been implemented.
 - No deployment or execution behavior changed; ordinary API remains on its existing server and Runner remains unexposed/fail-closed.
