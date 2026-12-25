@@ -29,9 +29,10 @@
 - Documentation only: no production mTLS endpoint, secret manager, gateway or sandbox has been deployed. Student code execution remains disabled outside a separately validated isolated Runner.
 
 
-## 2026-12-25：file-backed keyring provider implementation (PR pending)
+## 2026-12-25：file-backed keyring provider implementation (merged)
 
 - Added `runner_keyring_file.py`: bounded (16 KiB) file loading through an `O_NOFOLLOW` descriptor, regular-file validation, POSIX group/world permission rejection, optional owner UID pinning, strict UTF-8 and existing keyring schema validation.
 - Added thread-safe `RunnerKeyringProvider`: validate the entire replacement before atomically swapping the immutable in-memory keyring; invalid replacement leaves the last known-good snapshot unchanged.
 - Added tests for private files, symlink rejection, broad permissions, non-regular files, invalid UTF-8, size limits, optional owner-UID pinning, successful rotation and failed-reload preservation.
-- This is a reusable library primitive only. It is not wired into a deployed gateway, does not create a secret manager or file watcher, and does not enable student code execution. CI evidence is pending on PR.
+- PR #110 squash merged: `e247106f1cce636e7b7285692e8cd9aecf492aba`. Latest head `4ebdbb128e2f68dfe6b330ff84febc50deeb7436`, CI run `51748718603`: backend, frontend and container-images all succeeded.
+- This is a reusable library primitive only. It is not wired into a deployed gateway, does not create a secret manager or file watcher, and does not enable student code execution.
