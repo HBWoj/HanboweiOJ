@@ -41,6 +41,7 @@ type LessonHours = {
     expires_at: string | null;
     remaining_units: number;
     }>;
+  ledger_total: number;
   ledger: Array<{
     id: string;
     delta_units: number;
@@ -62,6 +63,8 @@ export default function LessonHoursPage() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [studentId, setStudentId] = useState("");
   const [data, setData] = useState<LessonHours | null>(null);
+  const [ledgerOffset, setLedgerOffset] = useState(0);
+  const ledgerPageSize = 20;
   const [title, setTitle] = useState("常规课程课时包");
   const [hours, setHours] = useState("10");
   const [sourceType, setSourceType] = useState<"purchase_record" | "gift" | "adjustment">("purchase_record");
@@ -79,12 +82,14 @@ export default function LessonHoursPage() {
   const [durationMinutes, setDurationMinutes] = useState("60");
   const [costMinutes, setCostMinutes] = useState("60");
 
-  const loadAccount = useCallback(async (id: string) => {
+  const loadAccount = useCallback(async (id: string, offset = ledgerOffset) => {
+    const query = new URLSearchParams({ ledger_limit: String(ledgerPageSize), ledger_offset: String(offset) });
     const result = await apiRequest<LessonHours>(
-      `/api/v1/students/${encodeURIComponent(id)}/lesson-hours`,
+      `/api/v1/students/${encodeURIComponent(id)}/lesson-hours?${query.toString()}`,
     );
     setData(result);
-  }, []);
+    setLedgerOffset(offset);
+  }, [ledgerOffset]);
 
   const loadSessions = useCallback(async (id: string) => {
     const result = await apiRequest<LessonSessionSummary[]>(
@@ -102,9 +107,10 @@ export default function LessonHoursPage() {
         setUser(current);
         if (current.role === "student") {
           setStudentId(current.id);
+          const ledgerQuery = new URLSearchParams({ ledger_limit: String(ledgerPageSize), ledger_offset: "0" });
           const [result, schedule] = await Promise.all([
             apiRequest<LessonHours>(
-              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-hours`,
+              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-hours?${ledgerQuery.toString()}`,
             ),
             apiRequest<StudentLessonSession[]>(
               `/api/v1/students/${encodeURIComponent(current.id)}/lesson-sessions`,
@@ -112,6 +118,7 @@ export default function LessonHoursPage() {
           ]);
           if (active) {
             setData(result);
+            setLedgerOffset(0);
             setStudentSessions(schedule);
           }
         }
@@ -136,7 +143,7 @@ export default function LessonHoursPage() {
     setNotice("");
     setBusy(true);
     try {
-      await loadAccount(studentId.trim());
+      await loadAccount(studentId.trim(), 0);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "查询课时失败。");
     } finally {
@@ -452,7 +459,28 @@ export default function LessonHoursPage() {
                     <p>{item.delta_units > 0 ? "+" : ""}{displayUnits(item.delta_units)} 小时 · 余额 {displayUnits(item.balance_after_units)} 小时</p>
                     <p className="cardDescription">{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</p>
                   </article>
-                )) : <p className="cardDescription">暂无课时流水。</p>}
+                )) : <p className="cardDescription">{data.ledger_total ? "当前页暂无流水。" : "暂无课时流水。"}</p>}
+                {data.ledger_total > ledgerPageSize ? (
+                  <div className="learningActions" aria-label="课时流水分页">
+                    <span>第 {Math.floor(ledgerOffset / ledgerPageSize) + 1} / {Math.max(1, Math.ceil(data.ledger_total / ledgerPageSize))} 页，共 {data.ledger_total} 条</span>
+                    <button
+                      className="quietButton"
+                      type="button"
+                      disabled={busy || ledgerOffset === 0}
+                      onClick={() => void loadAccount(studentId || data.student_id, Math.max(0, ledgerOffset - ledgerPageSize)).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "加载上一页失败。"))}
+                    >
+                      上一页
+                    </button>
+                    <button
+                      className="quietButton"
+                      type="button"
+                      disabled={busy || ledgerOffset + ledgerPageSize >= data.ledger_total}
+                      onClick={() => void loadAccount(studentId || data.student_id, ledgerOffset + ledgerPageSize).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "加载下一页失败。"))}
+                    >
+                      下一页
+                    </button>
+                  </div>
+                ) : null}
               </section>
             </>
           ) : null}
