@@ -306,6 +306,31 @@ def get_student_lesson_hours(
         if packages
         else {}
     )
+    package_titles = {item.id: item.title for item in packages}
+    ledger_ids = [item.id for item in ledger]
+    ledger_allocations = (
+        list(
+            db.scalars(
+                select(LessonHourLedgerAllocation)
+                .where(LessonHourLedgerAllocation.ledger_id.in_(ledger_ids))
+                .order_by(LessonHourLedgerAllocation.id)
+            )
+        )
+        if ledger_ids
+        else []
+    )
+    allocations_by_ledger: dict[UUID, list[LessonHourLedgerAllocation]] = {}
+    for allocation in ledger_allocations:
+        allocations_by_ledger.setdefault(allocation.ledger_id, []).append(allocation)
+    actor_ids = {item.actor_id for item in ledger if item.actor_id is not None}
+    ledger_actors = (
+        {
+            user.id: user.display_name or user.username
+            for user in db.scalars(select(User).where(User.id.in_(actor_ids)))
+        }
+        if actor_ids
+        else {}
+    )
     return {
         "student_id": str(student.id),
         "account_id": str(account.id),
@@ -330,6 +355,22 @@ def get_student_lesson_hours(
                 "balance_after_units": item.balance_after_units,
                 "entry_type": item.entry_type,
                 "reason": item.reason,
+                "actor_id": str(item.actor_id) if item.actor_id else None,
+                "actor_name": ledger_actors.get(item.actor_id),
+                "package_id": str(item.package_id) if item.package_id else None,
+                "allocations": [
+                    {
+                        "package_id": str(allocation.package_id),
+                        "package_title": package_titles.get(allocation.package_id),
+                        "delta_units": allocation.delta_units,
+                        "reverses_allocation_id": (
+                            str(allocation.reverses_allocation_id)
+                            if allocation.reverses_allocation_id
+                            else None
+                        ),
+                    }
+                    for allocation in allocations_by_ledger.get(item.id, [])
+                ],
                 "created_at": item.created_at,
             }
             for item in ledger
