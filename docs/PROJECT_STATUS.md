@@ -767,6 +767,6 @@
 ### 2026-12-25：Runner keyring 合并与 ASGI 适配推进
 
 - PR #107 已 squash 合并至 main，merge commit `3a7ff9b150292c9357c317619b155767fa0fc797`；最新 PR CI run `51747092909` 的 backend、frontend、container-images 全部 success。主线现有有界不可变 keyring（最多 8 个 key）、严格 JSON 配置解析、key-ID 解析及 HMAC/replay verifier 适配层。
-- PR #108 已整理为基于 main 的独立差异，仅涉及 `runner_gateway_http.py`、其 ASGI 集成测试和 Runner 进度文档；不再重复携带 #107 已合并的 keyring 文件。当前 head `70251c8ba10baf1e1ef69b492e361209a70e2798`，CI 正在运行，未合并。
+- PR #108 已 squash 合并至 main，merge commit `769034573d2321664cdcbc00373d9c410a037eae`；head `d17bc92fc07c4b60efe27dd8648f8a90e2597769` 的 CI run `51747676634` 中 backend、frontend、container-images 全部 success。PR 仅增加 ASGI 层 keyring 认证接入与集成测试，不重复携带 #107 的 keyring 实现。
 - #107/#108 均属于认证控制面原语，不构成生产 HTTP 网关。trusted transport/workload identity、生产密钥注入与轮换运维、反向代理预缓冲限制、独立执行节点和 sandbox supervisor、内核级资源/网络隔离、主机级对抗验收仍未交付。
 - 学生代码不得在 API 或普通 worker 执行；没有真实隔离 Runner 的端到端 C++17 判题证据前，继续 fail closed，禁止将 queued/compiling/judging 误报为 AC/WA，`ALLOW_PROBLEM_PUBLICATION=false`。
