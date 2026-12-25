@@ -328,4 +328,6 @@ The backend now contains a small identity resolver for a future gateway:
 - The TLS server remains responsible for certificate-chain validation, client-certificate-required handshake behavior, validity and revocation checks before ASGI dispatch. Fingerprint allowlisting is an additional application authorization layer, not a substitute for PKI validation.
 - The allowlist must be provisioned separately for each environment and updated through reviewed deployment configuration. Fingerprint rotation must support an explicit bounded overlap and revocation procedure; no dynamic reload endpoint is provided by this module.
 
+The HTTP adapter also exposes a TLS-bound entry point that derives the identity from this resolver before reading the request body or claiming a replay nonce; callers do not pass an arbitrary identity string to that entry point.
+
 This module does not select or certify an ASGI server, establish TLS, validate a certificate chain, or open a Runner endpoint. It must be integrated only after a pinned server integration test proves that the ASGI TLS extension contains the actual peer certificate from the completed authenticated TLS handshake.
