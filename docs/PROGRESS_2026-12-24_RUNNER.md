@@ -71,3 +71,11 @@
 - Additional candidate review: current PyPI metadata lists h2corn 7.0.0 (2026-12-17) and one maintainer; CPython 3.11+ is compatible with this repository's Python 3.12 floor, but the release line is recent and the maintenance footprint is limited. Direct TLS documents no CRL/OCSP. The design now distinguishes transport handshake validation from app-side leaf-fingerprint authorization revocation (rejected before body read); h2corn remains unapproved and no dependency was added.
 
 - PR #113 squash merged as `be8060d53c498c43e66a448d6f608fdca9e3ed6b`; final head `27e32abe70a2cd068fcfc63e816137db9d971230`, CI run `51752413737`: backend/frontend/container-images all passed.
+
+
+## 2026-12-25：课时包发放 allocation 一致性修复（PR pending）
+
+- 发现新课时包发放路径创建了 package、package balance 和聚合 ledger，却漏写正向 `LessonHourLedgerAllocation`。这会导致新增 grant 的总账无法逐包追溯，也会破坏 ledger delta 与 allocation delta 的守恒审计。
+- 发放路径现在在同一事务中 flush 正向 grant ledger，再写入同额、指向新 package 的正向 allocation；幂等重放不重复写入。
+- 回归测试覆盖首笔与第二笔发放的 allocation 数量、包 ID 和分钟数；FIFO 实现文档同步更新。
+- 这是对现有课时管理能力的正确性修复，不改变历史数据，不为旧流水补造 allocation。
