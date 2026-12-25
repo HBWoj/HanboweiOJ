@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.authorization import get_authenticated_user
-from app.contest_routes import _contestant_alias
+from app.contest_routes import _contestant_alias, _spreadsheet_safe_text
 from app.db import Base, get_db
 from app.domain_models import (
     Classroom,
@@ -1500,3 +1500,10 @@ def test_contest_leaderboard_csv_is_hidden_from_non_owner_teacher(monkeypatch):
         assert response.status_code == 404
     finally:
         cleanup(engine, db)
+
+
+def test_csv_formula_guard_trims_actual_leading_whitespace():
+    assert _spreadsheet_safe_text("  =1+1") == "'  =1+1"
+    assert _spreadsheet_safe_text("\t+1+1") == "'\t+1+1"
+    assert _spreadsheet_safe_text("\n@SUM(A1:A2)") == "'\n@SUM(A1:A2)"
+    assert _spreadsheet_safe_text("ordinary text") == "ordinary text"
