@@ -51,7 +51,7 @@ def test_load_keyring_file_rejects_non_regular_file(tmp_path):
 
 def test_load_keyring_file_rejects_invalid_utf8_without_echoing_secret(tmp_path):
     path = tmp_path / "invalid.json"
-    path.write_bytes(b"\\xff")
+    path.write_bytes(b"\xff")
     path.chmod(0o600)
 
     with pytest.raises(ValueError, match="UTF-8"):
