@@ -696,3 +696,68 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         assert [entry.delta_units for entry in entries] == [-20, -20]
     finally:
         cleanup(engine, db)
+
+
+def test_student_lesson_sessions_support_stable_limit_and_offset():
+    from datetime import UTC, datetime, timedelta
+
+    engine, db, student, client = setup_client("student", "sessionpaginationstudent")
+    try:
+        classroom = Classroom(
+            teacher_id=student.id,
+            name="Pagination fixture",
+        )
+        # The classroom owner is a teacher in production; create a separate teacher.
+        teacher = User(
+            username="sessionpaginationteacher",
+            display_name="Pagination Teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add(teacher)
+        db.flush()
+        classroom.teacher_id = teacher.id
+        db.add(classroom)
+        db.flush()
+        start = datetime(2027, 3, 1, 9, 0, tzinfo=UTC)
+        sessions = [
+            LessonSession(
+                classroom_id=classroom.id,
+                title=f"Pagination {index}",
+                starts_at=start + timedelta(days=index),
+                ends_at=start + timedelta(days=index, hours=1),
+                unit_cost_minutes=30,
+                created_by=teacher.id,
+            )
+            for index in range(3)
+        ]
+        db.add_all(sessions)
+        db.flush()
+        db.add_all(
+            [
+                LessonAttendance(session_id=session.id, student_id=student.id, status="pending")
+                for session in sessions
+            ]
+        )
+        db.commit()
+
+        first = client.get(
+            f"/api/v1/students/{student.id}/lesson-sessions?limit=2&offset=0"
+        )
+        second = client.get(
+            f"/api/v1/students/{student.id}/lesson-sessions?limit=2&offset=2"
+        )
+        assert first.status_code == 200
+        assert second.status_code == 200
+        assert [item["title"] for item in first.json()] == ["Pagination 2", "Pagination 1"]
+        assert [item["title"] for item in second.json()] == ["Pagination 0"]
+        assert not set(item["id"] for item in first.json()).intersection(
+            item["id"] for item in second.json()
+        )
+
+        invalid = client.get(
+            f"/api/v1/students/{student.id}/lesson-sessions?limit=201"
+        )
+        assert invalid.status_code == 422
+    finally:
+        cleanup(engine, db)
