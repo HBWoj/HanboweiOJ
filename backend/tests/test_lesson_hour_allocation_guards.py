@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -154,3 +156,49 @@ def test_postgres_rejects_cross_account_package_allocation():
                 _force_deferred_constraints(session)
         finally:
             session.rollback()
+
+
+def test_postgres_account_row_lock_serializes_competing_consumption():
+    """Two concurrent spends cannot both consume a balance that covers only one."""
+    with Session(engine) as setup:
+        actor, account = _new_account(setup)
+        account.balance_units = 10
+        student_id = account.student_id
+        setup.commit()
+
+    start = Barrier(2)
+
+    def attempt_consumption() -> bool:
+        with Session(engine) as session:
+            start.wait(timeout=10)
+            locked_account = session.scalar(
+                select(LessonHourAccount)
+                .where(LessonHourAccount.student_id == student_id)
+                .with_for_update()
+            )
+            assert locked_account is not None
+            if locked_account.balance_units < 7:
+                session.rollback()
+                return False
+            locked_account.balance_units -= 7
+            session.commit()
+            return True
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _index: attempt_consumption(), range(2)))
+        assert sorted(results) == [False, True]
+        with Session(engine) as verify:
+            remaining = verify.scalar(
+                select(LessonHourAccount.balance_units).where(
+                    LessonHourAccount.student_id == student_id
+                )
+            )
+            assert remaining == 3
+    finally:
+        with Session(engine) as cleanup_session:
+            cleanup_session.query(LessonHourAccount).filter_by(
+                student_id=student_id
+            ).delete()
+            cleanup_session.query(User).filter_by(id=actor.id).delete()
+            cleanup_session.commit()
