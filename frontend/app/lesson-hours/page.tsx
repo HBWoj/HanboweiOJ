@@ -33,6 +33,7 @@ type LessonHours = {
   account_id: string | null;
   balance_units: number;
   unit: "minute";
+  ledger_total: number;
   packages: Array<{
     id: string;
     title: string;
@@ -74,16 +75,32 @@ export default function LessonHoursPage() {
   const [classroomId, setClassroomId] = useState("");
   const [sessions, setSessions] = useState<LessonSessionSummary[]>([]);
   const [studentSessions, setStudentSessions] = useState<StudentLessonSession[]>([]);
+  const [studentSessionOffset, setStudentSessionOffset] = useState(0);
+  const [ledgerOffset, setLedgerOffset] = useState(0);
   const [sessionTitle, setSessionTitle] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("60");
   const [costMinutes, setCostMinutes] = useState("60");
 
-  const loadAccount = useCallback(async (id: string) => {
+  const loadAccount = useCallback(async (id: string, offset = 0) => {
+    const query = new URLSearchParams({
+      ledger_limit: "100",
+      ledger_offset: String(offset),
+    });
     const result = await apiRequest<LessonHours>(
-      `/api/v1/students/${encodeURIComponent(id)}/lesson-hours`,
+      `/api/v1/students/${encodeURIComponent(id)}/lesson-hours?${query.toString()}`,
     );
     setData(result);
+    setLedgerOffset(offset);
+  }, []);
+
+  const loadStudentSessions = useCallback(async (id: string, offset = 0) => {
+    const query = new URLSearchParams({ limit: "200", offset: String(offset) });
+    const result = await apiRequest<StudentLessonSession[]>(
+      `/api/v1/students/${encodeURIComponent(id)}/lesson-sessions?${query.toString()}`,
+    );
+    setStudentSessions(result);
+    setStudentSessionOffset(offset);
   }, []);
 
   const loadSessions = useCallback(async (id: string) => {
@@ -104,15 +121,17 @@ export default function LessonHoursPage() {
           setStudentId(current.id);
           const [result, schedule] = await Promise.all([
             apiRequest<LessonHours>(
-              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-hours`,
+              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-hours?ledger_limit=100&ledger_offset=0`,
             ),
             apiRequest<StudentLessonSession[]>(
-              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-sessions`,
+              `/api/v1/students/${encodeURIComponent(current.id)}/lesson-sessions?limit=200&offset=0`,
             ),
           ]);
           if (active) {
             setData(result);
+            setLedgerOffset(0);
             setStudentSessions(schedule);
+            setStudentSessionOffset(0);
           }
         }
       } catch (caught) {
@@ -322,6 +341,21 @@ export default function LessonHoursPage() {
                   <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : ""}</p>
                 </article>
               )) : <p className="cardDescription">暂时没有课程安排。</p>}
+              <div className="learningActions" aria-label="课程安排分页">
+                <button
+                  className="quietButton"
+                  type="button"
+                  disabled={busy || studentSessionOffset === 0}
+                  onClick={() => void loadStudentSessions(user.id, Math.max(0, studentSessionOffset - 200))}
+                >上一页</button>
+                <span>当前第 {Math.floor(studentSessionOffset / 200) + 1} 页</span>
+                <button
+                  className="quietButton"
+                  type="button"
+                  disabled={busy || studentSessions.length < 200 || studentSessionOffset >= 10_000}
+                  onClick={() => void loadStudentSessions(user.id, studentSessionOffset + 200)}
+                >下一页</button>
+              </div>
             </section>
           ) : null}
 
@@ -446,6 +480,7 @@ export default function LessonHoursPage() {
               </section>
               <section className="dashboardCard">
                 <h2>课时流水</h2>
+                <p className="cardDescription">共 {data.ledger_total} 条记录，每页显示 100 条。</p>
                 {data.ledger.length ? data.ledger.map((item) => (
                   <article className="problemCard" key={item.id}>
                     <h3>{item.reason}</h3>
@@ -453,6 +488,25 @@ export default function LessonHoursPage() {
                     <p className="cardDescription">{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</p>
                   </article>
                 )) : <p className="cardDescription">暂无课时流水。</p>}
+                <div className="learningActions" aria-label="课时流水分页">
+                  <button
+                    className="quietButton"
+                    type="button"
+                    disabled={busy || ledgerOffset === 0}
+                    onClick={() => void loadAccount(data.student_id, Math.max(0, ledgerOffset - 100))}
+                  >上一页</button>
+                  <span>
+                    {data.ledger_total === 0
+                      ? "暂无记录"
+                      : `第 ${Math.floor(ledgerOffset / 100) + 1} / ${Math.max(1, Math.ceil(data.ledger_total / 100))} 页`}
+                  </span>
+                  <button
+                    className="quietButton"
+                    type="button"
+                    disabled={busy || ledgerOffset + data.ledger.length >= data.ledger_total || ledgerOffset >= 10_000}
+                    onClick={() => void loadAccount(data.student_id, ledgerOffset + 100)}
+                  >下一页</button>
+                </div>
               </section>
             </>
           ) : null}
