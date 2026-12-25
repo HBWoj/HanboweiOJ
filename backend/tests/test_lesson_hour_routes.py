@@ -696,3 +696,99 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         assert [entry.delta_units for entry in entries] == [-20, -20]
     finally:
         cleanup(engine, db)
+
+
+def test_multi_package_attendance_reversal_restores_exact_source_packages(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "multipackagereversaladmin")
+    try:
+        student = User(
+            username="multipackagereversalstudent",
+            display_name="Multi Package Reversal Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=admin.id, name="Multi Package Reversal Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=50)
+        db.add(account)
+        db.flush()
+
+        now = datetime.now(UTC)
+        earlier = add_package_balance(db, account, admin, 20, now + timedelta(days=10))
+        later = add_package_balance(db, account, admin, 30, now + timedelta(days=20))
+        db.commit()
+
+        starts = now + timedelta(days=30)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Multi-package reversal lesson",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert created.status_code == 201
+        attendance_response = client.post(
+            f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert attendance_response.status_code == 200
+        attendance = db.scalar(select(LessonAttendance))
+        original = db.get(LessonHourLedger, attendance.ledger_id)
+        original_allocations = list(
+            db.scalars(
+                select(LessonHourLedgerAllocation)
+                .where(LessonHourLedgerAllocation.ledger_id == original.id)
+                .order_by(LessonHourLedgerAllocation.package_id)
+            )
+        )
+        assert {(item.package_id, item.delta_units) for item in original_allocations} == {
+            (earlier.id, -20),
+            (later.id, -10),
+        }
+        assert db.get(LessonHourAccount, account.id).balance_units == 20
+
+        reversed_response = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance.id}/reverse",
+            json={"reason": "Correct multi-package attendance"},
+        )
+        assert reversed_response.status_code == 200
+        assert reversed_response.json()["refunded_minutes"] == 30
+        assert reversed_response.json()["balance_units"] == 50
+
+        assert db.scalar(
+            select(LessonHourPackageBalance.remaining_units).where(
+                LessonHourPackageBalance.package_id == earlier.id
+            )
+        ) == 20
+        assert db.scalar(
+            select(LessonHourPackageBalance.remaining_units).where(
+                LessonHourPackageBalance.package_id == later.id
+            )
+        ) == 30
+        reversal = db.get(LessonHourLedger, attendance.reversal_ledger_id)
+        reversal_allocations = list(
+            db.scalars(
+                select(LessonHourLedgerAllocation).where(
+                    LessonHourLedgerAllocation.ledger_id == reversal.id
+                )
+            )
+        )
+        assert {(item.package_id, item.delta_units) for item in reversal_allocations} == {
+            (earlier.id, 20),
+            (later.id, 10),
+        }
+        assert {
+            item.reverses_allocation_id for item in reversal_allocations
+        } == {item.id for item in original_allocations}
+        assert reversal.delta_units == 30
+    finally:
+        cleanup(engine, db)
