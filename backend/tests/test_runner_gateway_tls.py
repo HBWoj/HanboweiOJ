@@ -36,9 +36,7 @@ def signed_headers(body: bytes, nonce: str) -> list[tuple[bytes, bytes]]:
 
     path = b"/v1/jobs"
     timestamp = str(NOW).encode()
-    signed = b".".join(
-        (b"POST", path, b"default", timestamp, nonce.encode(), body)
-    )
+    signed = b".".join((b"POST", path, b"default", timestamp, nonce.encode(), body))
     signature = hmac.new(SECRET.encode(), signed, hashlib.sha256).hexdigest()
     return [
         (b"x-runner-key-id", b"default"),
@@ -94,9 +92,7 @@ def test_gateway_derives_identity_from_tls_certificate_before_hmac_auth():
     )
 
     assert request.state.runner_identity == IDENTITY
-    assert store.calls == [
-        (f"{IDENTITY}:default:0123456789abcdef0123456789abcdef", 61)
-    ]
+    assert store.calls == [(f"{IDENTITY}:default:0123456789abcdef0123456789abcdef", 61)]
 
 
 def test_gateway_rejects_request_without_tls_peer_before_body_or_nonce_claim():
