@@ -463,7 +463,7 @@ export default function LessonHoursPage() {
                     {item.allocations.length ? (
                       <p className="cardDescription">
                         课时包分配：{item.allocations.map((allocation) =>
-                          `${allocation.package_title ?? "课时包"} ${allocation.delta_units > 0 ? "+" : ""}${allocation.delta_units} 分钟`
+                          `${allocation.package_title ?? "课时包"} ${allocation.delta_units > 0 ? "+" : ""}${allocation.delta_units} 分钟${allocation.reverses_allocation_id ? "（冲正）" : ""}`
                         ).join("；")}
                       </p>
                     ) : <p className="cardDescription">未记录逐包分配。</p>}
