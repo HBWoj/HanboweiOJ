@@ -1,11 +1,14 @@
 """Contest creation, registration and deterministic live/final standings APIs."""
 
+import csv
+import io
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -948,3 +951,72 @@ def list_contest_participants(
         )
         for participant, user in rows
     ]
+
+
+
+@router.get("/{contest_id}/leaderboard.csv")
+def export_contest_leaderboard_csv(
+    contest_id: UUID,
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> StreamingResponse:
+    """Export the owner-visible standings as an Excel-friendly UTF-8 CSV."""
+    contest = _owned_contest(db, contest_id, actor)
+    standings = contest_leaderboard(contest_id, actor, db)
+    contest_problems = list(
+        db.scalars(
+            select(ContestProblem)
+            .where(ContestProblem.contest_id == contest.id)
+            .order_by(ContestProblem.display_order)
+        )
+    )
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "排名",
+            "选手",
+            "总分",
+            "解题数",
+            "罚时（秒）",
+            *[
+                column
+                for problem in contest_problems
+                for column in (f"{problem.label}得分", f"{problem.label}尝试次数")
+            ],
+        ]
+    )
+    for row in standings:
+        score_by_problem = {
+            item.contest_problem_id: item for item in row.problem_scores
+        }
+        writer.writerow(
+            [
+                row.rank,
+                row.display_name,
+                row.total_score,
+                row.solved_count,
+                row.penalty_seconds,
+                *[
+                    value
+                    for problem in contest_problems
+                    for value in (
+                        score_by_problem[str(problem.id)].score,
+                        score_by_problem[str(problem.id)].attempts,
+                    )
+                ],
+            ]
+        )
+
+    content = "\\ufeff" + output.getvalue()
+    output.close()
+    return StreamingResponse(
+        iter([content]),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="contest-{contest.id}-leaderboard.csv"'
+            )
+        },
+    )
