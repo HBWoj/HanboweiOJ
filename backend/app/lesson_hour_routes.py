@@ -540,16 +540,12 @@ def update_lesson_attendance(
         if account is None:
             raise HTTPException(status_code=409, detail="Insufficient lesson-hour balance.")
         settled = _settle_expired_packages(db, account, actor)
-        if settled:
-            # Expiry is a contractual balance event and must persist even when the
-            # attendance attempt below is rejected for insufficient remaining hours.
-            db.commit()
-            account = db.scalar(
-                select(LessonHourAccount)
-                .where(LessonHourAccount.id == account.id)
-                .with_for_update()
-            )
-        if account is None or account.balance_units < session.unit_cost_minutes:
+        if account.balance_units < session.unit_cost_minutes:
+            # Persist expiry even when attendance is rejected, but do not commit
+            # mid-consumption when enough balance remains: commit would release
+            # the attendance row lock and let a concurrent retry observe stale state.
+            if settled:
+                db.commit()
             raise HTTPException(status_code=409, detail="Insufficient lesson-hour balance.")
         before = account.balance_units
         after = before - session.unit_cost_minutes
