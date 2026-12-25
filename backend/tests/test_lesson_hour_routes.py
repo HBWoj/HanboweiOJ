@@ -254,7 +254,7 @@ def test_attended_session_consumes_once_and_absence_does_not(monkeypatch):
             },
         )
         assert created.status_code == 201
-        session_id = UUID(created.json()["id"])
+        session_id = created.json()["id"]
 
         first = client.post(
             f"/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student.id}",
@@ -732,7 +732,7 @@ def test_teacher_can_cancel_unconsumed_session_with_audit_and_idempotent_replay(
             },
         )
         assert created.status_code == 201
-        session_id = created.json()["id"]
+        session_id = UUID(created.json()["id"])
 
         cancelled = client.post(
             f"/api/v1/teacher/lesson-sessions/{session_id}/cancel",
@@ -797,7 +797,7 @@ def test_session_cannot_be_cancelled_until_consumed_attendance_is_reversed(monke
             },
         )
         assert created.status_code == 201
-        session_id = created.json()["id"]
+        session_id = UUID(created.json()["id"])
         attendance = client.post(
             f"/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student.id}",
             json={"status": "attended"},
