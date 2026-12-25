@@ -1484,6 +1484,7 @@ def test_contest_leaderboard_csv_is_hidden_from_non_owner_teacher(monkeypatch):
         created = client.post("/api/v1/contests", json=contest_payload())
         assert created.status_code == 201
         contest_id = created.json()["id"]
+        assert owner.role == "teacher"
         other_teacher = User(
             username="contestcsvother",
             display_name="Other teacher",
