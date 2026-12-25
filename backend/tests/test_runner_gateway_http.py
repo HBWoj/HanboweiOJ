@@ -6,6 +6,7 @@ from starlette.requests import Request as StarletteRequest
 
 from app.runner_gateway_auth import RunnerAuthenticationError, RunnerReplayStoreUnavailable
 from app.runner_gateway_http import authenticate_runner_http_request
+from app.runner_keyring import RunnerKeyring
 
 SECRET = "runner-shared-secret-that-is-at-least-32-bytes"
 IDENTITY = "judge-worker-test"
@@ -55,6 +56,7 @@ def make_client(
     *,
     max_body_bytes: int = 1024,
     key_id: str = "default",
+    keyring: RunnerKeyring | None = None,
 ):
     app = FastAPI()
 
@@ -63,7 +65,8 @@ def make_client(
         try:
             await authenticate_runner_http_request(
                 request,
-                shared_secret=SECRET,
+                shared_secret=None if keyring is not None else SECRET,
+                keyring=keyring,
                 identity=IDENTITY,
                 nonce_store=store,
                 key_id=key_id,
@@ -143,6 +146,40 @@ def test_asgi_adapter_accepts_an_explicit_rotated_key_identifier():
 
     assert response.status_code == 200
     assert store.calls == [(f"{IDENTITY}:worker-rotation-2:0123456789abcdef0123456789abcdef", 61)]
+
+
+def test_asgi_adapter_authenticates_with_keyring_and_preserves_raw_body():
+    store = MemoryNonceStore()
+    keyring = RunnerKeyring({"worker-current": SECRET})
+    client = make_client(store, keyring=keyring)
+    body = b'{"job_id":"keyring"}'
+    nonce = "abababababababababababababababab"
+    headers = sign("POST", "/v1/jobs", body, nonce, key_id="worker-current")
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"identity": IDENTITY, "payload": {"job_id": "keyring"}}
+    assert store.calls == [(f"{IDENTITY}:worker-current:{nonce}", 61)]
+
+
+def test_asgi_adapter_rejects_revoked_key_before_replay_claim():
+    store = MemoryNonceStore()
+    client = make_client(store, keyring=RunnerKeyring({"worker-current": SECRET}))
+    body = b'{"job_id":"revoked"}'
+    headers = sign(
+        "POST",
+        "/v1/jobs",
+        body,
+        "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        key_id="worker-revoked",
+    )
+
+    response = client.post("/v1/jobs", content=body, headers=headers)
+
+    assert response.status_code == 401
+    assert "unknown or inactive" in response.json()["detail"]
+    assert store.calls == []
 
 
 def test_asgi_adapter_rejects_replayed_nonce():
