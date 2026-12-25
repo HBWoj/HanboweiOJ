@@ -2,11 +2,12 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.authorization import get_authenticated_user
 from app.db import SessionLocal, engine, get_db
@@ -72,8 +73,18 @@ def test_concurrent_overlapping_sessions_for_one_teacher_are_serialized(monkeypa
                 json=payloads[index],
             )
 
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            responses = list(executor.map(create_session, (0, 1)))
+        teacher_lock_barrier = Barrier(2)
+
+        def synchronize_teacher_lock(conn, cursor, statement, parameters, context, executemany):
+            if "FROM users" in statement and "FOR UPDATE" in statement:
+                teacher_lock_barrier.wait(timeout=15)
+
+        event.listen(engine, "before_cursor_execute", synchronize_teacher_lock)
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                responses = list(executor.map(create_session, (0, 1)))
+        finally:
+            event.remove(engine, "before_cursor_execute", synchronize_teacher_lock)
 
         assert sorted(response.status_code for response in responses) == [201, 409]
         with SessionLocal() as verify:
