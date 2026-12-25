@@ -192,9 +192,21 @@ def get_admin_lesson_hour_summary(
                     case(
                         (
                             LessonHourLedger.entry_type.in_(
-                                ("purchase_record", "gift", "adjustment")
+                                ("purchase_record", "gift")
                             )
                             & (LessonHourLedger.delta_units > 0),
+                            LessonHourLedger.delta_units,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            LessonHourLedger.entry_type == "adjustment",
                             LessonHourLedger.delta_units,
                         ),
                         else_=0,
@@ -254,9 +266,10 @@ def get_admin_lesson_hour_summary(
         "ledger_by_type": ledger_by_type,
         "month_to_date": {
             "granted_minutes": monthly[0],
-            "consumed_minutes": monthly[1],
-            "expired_minutes": monthly[2],
-            "refunded_minutes": monthly[3],
+            "adjusted_minutes": monthly[1],
+            "consumed_minutes": monthly[2],
+            "expired_minutes": monthly[3],
+            "refunded_minutes": monthly[4],
         },
     }
 
