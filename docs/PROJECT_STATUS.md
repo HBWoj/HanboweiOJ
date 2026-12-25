@@ -802,3 +802,11 @@
 - 新增 TLS 绑定 HTTP 认证入口：先从 TLS peer 证书解析可信 identity，再验证 HMAC、原始请求体和 replay nonce；伪造 identity header 不参与身份判定。
 - HMAC verifier 的 Runner identity 校验扩展为最长 128 字符的受限 URI 形式，以支持 SPIFFE 风格 workload identity。
 - 边界：TLS server 必须先在握手阶段验证证书链、有效期和吊销状态；该代码不执行 PKI 验证、不选定/认证 ASGI server、不创建生产 TLS listener 或 sandbox。学生代码执行继续关闭。
+
+
+### 2026-12-25：ASGI mTLS server candidate review merged
+
+- PR #113 merged as `be8060d53c498c43e66a448d6f608fdca9e3ed6b`; final head `27e32abe70a2cd068fcfc63e816137db9d971230`; PR CI run `51752413737`: backend, frontend and container-images all passed.
+- Documented h2corn as an **unapproved candidate only**, not a production dependency. The repo runtime is Python 3.12, compatible with its published Python 3.11+ floor, but PyPI currently lists release 7.0.0 uploaded 2026-12-17 and one maintainer; pinning, source/artifact review and real socket tests remain mandatory.
+- Identified direct-TLS limitation: h2corn documents no CRL/OCSP. The existing leaf fingerprint allowlist can revoke application authorization before body read/replay claim, but this is not TLS-handshake revocation; CA-valid removed certificates can still complete the handshake and must be rejected by the app.
+- No server dependency or deployment changed. Ordinary API remains on Uvicorn; no Runner listener is exposed; student-code execution remains disabled.
