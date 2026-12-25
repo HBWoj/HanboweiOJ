@@ -1434,3 +1434,43 @@ def test_contest_leaderboard_fails_closed_for_unknown_scoring_version(monkeypatc
         assert response.json()["detail"] == "Contest scoring version is not supported."
     finally:
         cleanup(engine, db)
+
+
+
+def test_contest_owner_can_export_excel_friendly_leaderboard_csv(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "contestcsvteacher")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        assert created.status_code == 201
+        contest_id = UUID(created.json()["id"])
+        student = User(
+            username="contestcsvstudent",
+            display_name="CSV测试学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        db.add(
+            ContestParticipant(
+                contest_id=contest_id,
+                user_id=student.id,
+                status="registered",
+                registered_at=datetime.now(UTC),
+            )
+        )
+        db.commit()
+
+        response = client.get(f"/api/v1/contests/{contest_id}/leaderboard.csv")
+
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/csv")
+        assert f'contest-{contest_id}-leaderboard.csv' in response.headers[
+            "content-disposition"
+        ]
+        assert response.content.startswith(b"\\xef\\xbb\\xbf")
+        assert "排名,选手,总分,解题数,罚时（秒）".encode() in response.content
+        assert "CSV测试学生".encode() in response.content
+    finally:
+        cleanup(engine, db)
