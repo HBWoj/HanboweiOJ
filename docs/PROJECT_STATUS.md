@@ -834,3 +834,11 @@
 - 使用 PostgreSQL deferred constraint triggers，支持同一事务内跨多个课时包分配；旧 ledger 不被回溯触发。
 - 新增 PostgreSQL 集成测试：合法跨包分配通过；漏 allocation、分配总额不符、跨账户 package 均被拒绝。
 - CI 改为先执行 `alembic upgrade head` 再跑后端测试，使数据库触发器可在真实 PostgreSQL 服务上被验证。
+
+
+### 2026-12-25：课时 allocation PostgreSQL 数据库级约束合并
+
+- PR #116 squash merged as `d94119187ed8bb11e55c86f63929fc7fd617aa2a`; final head `2dc934094bae0dd92b06c51b9820d1aaadf2e38b`; CI run `51754777811`: backend, frontend and container-images all passed.
+- Alembic 0020 adds deferred PostgreSQL constraint triggers: every newly inserted lesson-hour ledger must have at least one allocation; allocation deltas must sum exactly to ledger.delta_units; every allocation package must belong to the same account.
+- PostgreSQL tests validate valid multi-package allocation, missing allocation rejection, mismatched allocation total rejection and cross-account package rejection. CI now runs Alembic upgrade before backend tests, so these cases exercise the actual PostgreSQL triggers.
+- Existing historical ledger rows are not retroactively checked or modified. Real production-data reconciliation and concurrency/load rehearsal remain outstanding.
