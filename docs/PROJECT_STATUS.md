@@ -859,3 +859,6 @@ Contest owners/admins can disqualify a registered contestant with a required rea
 - 新增 owner/admin 专用排行榜 CSV 下载接口，复用现有 JSON 排行榜的权限、计分、封榜和选手名称规则，避免导出路径与页面排行榜产生两套计分口径。
 - 导出包含排名、选手、总分、解题数、罚时，以及每题得分和尝试次数；使用 UTF-8 BOM 兼容常见表格软件，附件文件名使用比赛 UUID。
 - 新增后端回归测试覆盖响应类型、文件名、BOM、表头和选手数据。等待 CI 验证，不宣称测试通过。
+
+
+- CSV 导出安全补强：对选手显示名和题目标识中的表格公式前缀进行中和（包含前导空白后的公式前缀）；回归测试使用公式样式的学生显示名验证导出结果不会直接以公式形式呈现。CI pending。
