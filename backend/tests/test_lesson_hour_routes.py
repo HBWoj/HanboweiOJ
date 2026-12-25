@@ -14,6 +14,7 @@ from app.domain_models import (
     LessonHourLedgerAllocation,
     LessonHourPackage,
     LessonHourPackageBalance,
+    LessonSession,
 )
 from app.main import app
 from app.models import User
@@ -694,5 +695,151 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         )
         assert [entry.entry_type for entry in entries] == ["expiry", "consumption"]
         assert [entry.delta_units for entry in entries] == [-20, -20]
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_admin_lesson_hour_summary_reports_balances_sessions_and_monthly_ledger(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "summaryadmin")
+    try:
+        teacher = User(
+            username="summaryteacherowner",
+            display_name="Summary Teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        student = User(
+            username="summarystudent",
+            display_name="Summary Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([teacher, student])
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Summary Class")
+        account = LessonHourAccount(student_id=student.id, balance_units=60)
+        db.add_all([classroom, account])
+        db.flush()
+        package = add_package_balance(db, account, admin, 90)
+        package_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id == package.id
+            )
+        )
+        package_balance.remaining_units = 60
+
+        grant = LessonHourLedger(
+            account_id=account.id,
+            package_id=package.id,
+            delta_units=90,
+            balance_before_units=0,
+            balance_after_units=90,
+            entry_type="gift",
+            reason="Summary gift",
+            idempotency_key="summary-gift-ledger",
+            actor_id=admin.id,
+        )
+        db.add(grant)
+        db.flush()
+        db.add(
+            LessonHourLedgerAllocation(
+                ledger_id=grant.id,
+                package_id=package.id,
+                delta_units=90,
+            )
+        )
+        consumption = LessonHourLedger(
+            account_id=account.id,
+            package_id=None,
+            delta_units=-30,
+            balance_before_units=90,
+            balance_after_units=60,
+            entry_type="consumption",
+            reason="Summary lesson consumption",
+            idempotency_key="summary-consumption-ledger",
+            actor_id=teacher.id,
+        )
+        db.add(consumption)
+        db.flush()
+        db.add(
+            LessonHourLedgerAllocation(
+                ledger_id=consumption.id,
+                package_id=package.id,
+                delta_units=-30,
+            )
+        )
+
+        starts = datetime.now(UTC) + timedelta(days=2)
+        scheduled = LessonSession(
+            classroom_id=classroom.id,
+            title="Summary scheduled session",
+            starts_at=starts,
+            ends_at=starts + timedelta(hours=1),
+            unit_cost_minutes=30,
+            created_by=teacher.id,
+        )
+        cancelled = LessonSession(
+            classroom_id=classroom.id,
+            title="Summary cancelled session",
+            starts_at=starts + timedelta(days=1),
+            ends_at=starts + timedelta(days=1, hours=1),
+            unit_cost_minutes=30,
+            status="cancelled",
+            created_by=teacher.id,
+        )
+        db.add_all([scheduled, cancelled])
+        db.flush()
+        db.add_all(
+            [
+                LessonAttendance(
+                    session_id=scheduled.id,
+                    student_id=student.id,
+                    status="pending",
+                ),
+                LessonAttendance(
+                    session_id=cancelled.id,
+                    student_id=student.id,
+                    status="cancelled",
+                ),
+            ]
+        )
+        db.commit()
+
+        response = client.get("/api/v1/admin/lesson-hours/summary")
+        assert response.status_code == 200
+        summary = response.json()
+        assert summary["accounts"] == {
+            "count": 1,
+            "students_with_positive_balance": 1,
+            "total_balance_minutes": 60,
+        }
+        assert summary["packages"]["count"] == 1
+        assert summary["sessions_by_status"] == {"scheduled": 1, "cancelled": 1}
+        assert summary["attendance_by_status"] == {"pending": 1, "cancelled": 1}
+        assert summary["month_to_date"] == {
+            "granted_minutes": 90,
+            "consumed_minutes": 30,
+            "expired_minutes": 0,
+            "refunded_minutes": 0,
+        }
+        ledger_types = {item["entry_type"]: item for item in summary["ledger_by_type"]}
+        assert ledger_types["gift"]["count"] == 1
+        assert ledger_types["gift"]["delta_units"] == 90
+        assert ledger_types["consumption"]["count"] == 1
+        assert ledger_types["consumption"]["delta_units"] == -30
+    finally:
+        cleanup(engine, db)
+
+
+def test_teacher_cannot_read_school_wide_lesson_hour_summary(monkeypatch):
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _teacher, client = setup_client("teacher", "summarydeniedteacher")
+    try:
+        response = client.get("/api/v1/admin/lesson-hours/summary")
+        assert response.status_code == 403
     finally:
         cleanup(engine, db)
