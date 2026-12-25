@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -888,12 +888,13 @@ def disqualify_contest_participant(
         }
     if participant.status != "registered":
         raise HTTPException(status_code=409, detail="Only registered contestants can be disqualified.")
+    reason = payload.reason.strip()
+    if len(reason) < 3:
+        raise HTTPException(status_code=422, detail="Disqualification reason is required.")
     participant.status = "disqualified"
     participant.disqualified_by = actor.id
     participant.disqualified_at = _now()
-    participant.disqualification_reason = payload.reason.strip()
-    if len(participant.disqualification_reason) < 3:
-        raise HTTPException(status_code=422, detail="Disqualification reason is required.")
+    participant.disqualification_reason = reason
     db.commit()
     return {
         "contest_id": contest.id,
