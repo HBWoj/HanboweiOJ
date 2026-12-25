@@ -41,6 +41,7 @@ type LessonHours = {
     expires_at: string | null;
     remaining_units: number;
     }>;
+  ledger_total?: number;
   ledger: Array<{
     id: string;
     delta_units: number;
@@ -62,6 +63,8 @@ export default function LessonHoursPage() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [studentId, setStudentId] = useState("");
   const [data, setData] = useState<LessonHours | null>(null);
+  const [ledgerOffset, setLedgerOffset] = useState(0);
+  const ledgerPageSize = 100;
   const [title, setTitle] = useState("常规课程课时包");
   const [hours, setHours] = useState("10");
   const [sourceType, setSourceType] = useState<"purchase_record" | "gift" | "adjustment">("purchase_record");
@@ -79,11 +82,16 @@ export default function LessonHoursPage() {
   const [durationMinutes, setDurationMinutes] = useState("60");
   const [costMinutes, setCostMinutes] = useState("60");
 
-  const loadAccount = useCallback(async (id: string) => {
+  const loadAccount = useCallback(async (id: string, offset = 0) => {
+    const params = new URLSearchParams({
+      ledger_limit: String(ledgerPageSize),
+      ledger_offset: String(offset),
+    });
     const result = await apiRequest<LessonHours>(
-      `/api/v1/students/${encodeURIComponent(id)}/lesson-hours`,
+      `/api/v1/students/${encodeURIComponent(id)}/lesson-hours?${params.toString()}`,
     );
     setData(result);
+    setLedgerOffset(offset);
   }, []);
 
   const loadSessions = useCallback(async (id: string) => {
@@ -139,6 +147,19 @@ export default function LessonHoursPage() {
       await loadAccount(studentId.trim());
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "查询课时失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLedgerPage(offset: number) {
+    if (!studentId.trim() || busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      await loadAccount(studentId.trim(), offset);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "课时流水加载失败。");
     } finally {
       setBusy(false);
     }
@@ -453,6 +474,29 @@ export default function LessonHoursPage() {
                     <p className="cardDescription">{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</p>
                   </article>
                 )) : <p className="cardDescription">暂无课时流水。</p>}
+                {(data.ledger_total ?? data.ledger.length) > ledgerPageSize ? (
+                  <div className="buttonRow">
+                    <button
+                      className="secondaryButton"
+                      type="button"
+                      disabled={busy || ledgerOffset === 0}
+                      onClick={() => void handleLedgerPage(Math.max(0, ledgerOffset - ledgerPageSize))}
+                    >
+                      上一页
+                    </button>
+                    <span className="cardDescription">
+                      第 {Math.floor(ledgerOffset / ledgerPageSize) + 1} / {Math.ceil((data.ledger_total ?? data.ledger.length) / ledgerPageSize)} 页 · 共 {data.ledger_total ?? "—"} 条
+                    </span>
+                    <button
+                      className="secondaryButton"
+                      type="button"
+                      disabled={busy || ledgerOffset + ledgerPageSize >= (data.ledger_total ?? data.ledger.length)}
+                      onClick={() => void handleLedgerPage(ledgerOffset + ledgerPageSize)}
+                    >
+                      下一页
+                    </button>
+                  </div>
+                ) : null}
               </section>
             </>
           ) : null}
