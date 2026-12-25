@@ -39,3 +39,11 @@
 - PR #114（merge `50ea67266473db64ce160c752919533634adea6e`）修复新发放流程遗漏正向 allocation 的问题。
 - 新 grant 的 ledger delta 与其 package allocation delta 相等，allocation 指向同一事务新建的 package；重复幂等请求复用原 grant，不重复写入。
 - 后端/前端/容器 CI 全部通过（run `51753052167`）。历史流水不变更，不为旧消费补造 allocation。
+
+
+## 2026-12-25：历史 grant allocation 回填迁移（PR pending）
+
+- Migration `0019_backfill_lesson_hour_grants` 为迁移前已存在的正向 `purchase_record`、`gift`、`adjustment` ledger 补齐 allocation。
+- 这些历史 grant ledger 原本就保存了确切的 `package_id`；迁移只按该明确外键写入等额正向 allocation，不推断历史消费来源、不修改 ledger、不重写余额。
+- 回填前先检查 grant 的 package 引用存在且属于同一账户；缺失或跨账户关联时迁移整体失败关闭。
+- 已有 allocation 的 ledger 跳过，迁移可重复验证；回滚此数据修复不删除追加式 allocation。
