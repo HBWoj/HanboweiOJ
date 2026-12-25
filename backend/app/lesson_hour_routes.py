@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import case, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -266,7 +266,13 @@ def get_student_lesson_hours(
     student_id: UUID,
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
+    ledger_limit: int = 100,
+    ledger_offset: int = 0,
 ) -> dict:
+    if not 1 <= ledger_limit <= 100:
+        raise HTTPException(status_code=422, detail="ledger_limit must be between 1 and 100.")
+    if not 0 <= ledger_offset <= 10_000:
+        raise HTTPException(status_code=422, detail="ledger_offset must be between 0 and 10000.")
     student = _visible_student(db, actor, student_id)
     account = db.scalar(select(LessonHourAccount).where(LessonHourAccount.student_id == student.id))
     if account is None:
@@ -277,6 +283,7 @@ def get_student_lesson_hours(
             "unit": LESSON_HOUR_UNIT,
             "packages": [],
             "ledger": [],
+            "ledger_total": 0,
         }
 
     packages = list(
@@ -286,12 +293,18 @@ def get_student_lesson_hours(
             .order_by(LessonHourPackage.created_at.desc())
         )
     )
+    ledger_total = db.scalar(
+        select(func.count(LessonHourLedger.id)).where(
+            LessonHourLedger.account_id == account.id
+        )
+    ) or 0
     ledger = list(
         db.scalars(
             select(LessonHourLedger)
             .where(LessonHourLedger.account_id == account.id)
             .order_by(LessonHourLedger.created_at.desc(), LessonHourLedger.id.desc())
-            .limit(100)
+            .limit(ledger_limit)
+            .offset(ledger_offset)
         )
     )
     package_balances = (
@@ -322,6 +335,7 @@ def get_student_lesson_hours(
             }
             for item in packages
         ],
+        "ledger_total": ledger_total,
         "ledger": [
             {
                 "id": str(item.id),
