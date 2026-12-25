@@ -38,9 +38,12 @@
 - This is a reusable library primitive only. It is not wired into a deployed gateway, does not create a secret manager or file watcher, and does not enable student code execution.
 
 
-## 2026-12-25：ASGI mTLS peer-certificate server contract (PR pending)
+## 2026-12-25：ASGI mTLS peer-certificate server contract (merged)
 
 - Added an explicit requirement that the ASGI server itself terminate TLS, require and validate client certificates before dispatch, and expose the validated peer chain through `scope["extensions"]["tls"]["client_cert_chain"]`.
 - Added fail-closed rules for absent/malformed TLS extensions, empty chains, unapproved URI SAN/fingerprint mappings, and prohibited fallback to caller-controlled identity headers/body fields.
 - Recorded a compatibility caution: Uvicorn documentation describes mTLS handshake configuration but does not document exposing the peer certificate through the ASGI TLS extension; TLS configuration alone is not proof that application-level identity extraction works.
 - Added a pinned-server acceptance gate covering trusted/untrusted/missing/expired/revoked certs, proxy bypass, and identity mapping. No ASGI server is yet selected or certified for production.
+
+- PR #111 squash merged: `b4bd17d0008a327610e001943b8791e9c155f34a`; CI run `51749160299` backend/frontend/container-images all succeeded.
+- Contract only; no ASGI server has yet been selected or certified, and no production gateway/sandbox is deployed.
