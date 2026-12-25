@@ -152,6 +152,19 @@ export default function LessonHoursPage() {
     }
   }
 
+  async function handleLedgerPage(offset: number) {
+    if (!studentId.trim() || busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      await loadAccount(studentId.trim(), offset);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "课时流水加载失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleGrant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!studentId.trim()) {
@@ -467,7 +480,7 @@ export default function LessonHoursPage() {
                       className="secondaryButton"
                       type="button"
                       disabled={busy || ledgerOffset === 0}
-                      onClick={() => void loadAccount(studentId, Math.max(0, ledgerOffset - ledgerPageSize))}
+                      onClick={() => void handleLedgerPage(Math.max(0, ledgerOffset - ledgerPageSize))}
                     >
                       上一页
                     </button>
@@ -478,7 +491,7 @@ export default function LessonHoursPage() {
                       className="secondaryButton"
                       type="button"
                       disabled={busy || ledgerOffset + ledgerPageSize >= (data.ledger_total ?? data.ledger.length)}
-                      onClick={() => void loadAccount(studentId, ledgerOffset + ledgerPageSize)}
+                      onClick={() => void handleLedgerPage(ledgerOffset + ledgerPageSize)}
                     >
                       下一页
                     </button>
