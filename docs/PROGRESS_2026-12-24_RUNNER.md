@@ -9,7 +9,7 @@
 - CI 曾发现 Ruff import 排序及格式问题，均依据失败日志修正；重复 JSON key 的 ValueError 也已避免被通用解析异常覆盖。PR #107 最新 head 的完整 CI 已通过。
 - **范围边界：PR #106/#107 没有交付生产执行。** PR #107 的 keyring/verifier adapter 已合并，但生产密钥注入/轮换运维、trusted transport identity、部署级网关授权、独立执行主机/沙箱监督器、资源/网络限制、对抗性验证及端到端 C++17 评测仍未交付。
 - 学生代码不得在 API 或普通 worker 容器执行；生产代码执行保持关闭，`ALLOW_PROBLEM_PUBLICATION=false`。
-- Issue #102 保持开放，直到生产实现与安全验收完成。下一步：完成 #108 的 CI/合并，再推进可信传输身份与独立 Runner gateway/sandbox supervisor。
+- Issue #102 保持开放，直到生产实现与安全验收完成。下一步：在独立部署边界建立可信 workload identity、网关授权与密钥文件注入/轮换操作；随后实现专用执行节点和 sandbox supervisor，始终禁止 API/普通 worker 执行学生代码。
 
 ## 2026-12-25：ASGI 请求适配层接入 keyring
 
