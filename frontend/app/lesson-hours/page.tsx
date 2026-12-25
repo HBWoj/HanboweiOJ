@@ -48,6 +48,15 @@ type LessonHours = {
     balance_after_units: number;
     entry_type: string;
     reason: string;
+    actor_id: string | null;
+    actor_name: string | null;
+    package_id: string | null;
+    allocations: Array<{
+      package_id: string;
+      package_title: string | null;
+      delta_units: number;
+      reverses_allocation_id: string | null;
+    }>;
     created_at: string;
   }>;
 };
@@ -450,6 +459,14 @@ export default function LessonHoursPage() {
                   <article className="problemCard" key={item.id}>
                     <h3>{item.reason}</h3>
                     <p>{item.delta_units > 0 ? "+" : ""}{displayUnits(item.delta_units)} 小时 · 余额 {displayUnits(item.balance_after_units)} 小时</p>
+                    <p className="cardDescription">操作人：{item.actor_name ?? "历史记录未标注"}</p>
+                    {item.allocations.length ? (
+                      <p className="cardDescription">
+                        课时包分配：{item.allocations.map((allocation) =>
+                          `${allocation.package_title ?? "课时包"} ${allocation.delta_units > 0 ? "+" : ""}${allocation.delta_units} 分钟`
+                        ).join("；")}
+                      </p>
+                    ) : <p className="cardDescription">未记录逐包分配。</p>}
                     <p className="cardDescription">{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</p>
                   </article>
                 )) : <p className="cardDescription">暂无课时流水。</p>}
