@@ -27,3 +27,11 @@
 - CI run `51748174483`, head `415d1c7fff7d0cef5d8047e0c5dbd5047368621b`: backend, frontend and container-images all succeeded.
 - Added deployment requirements for direct mTLS, exact URI SAN identity mapping, environment-specific trust roots, rejecting caller-supplied identity, proxy trust constraints, file-backed secret provisioning, atomic keyring rotation, overlap/revocation and audit/integration tests.
 - Documentation only: no production mTLS endpoint, secret manager, gateway or sandbox has been deployed. Student code execution remains disabled outside a separately validated isolated Runner.
+
+
+## 2026-12-25：file-backed keyring provider implementation (PR pending)
+
+- Added `runner_keyring_file.py`: bounded (16 KiB) file loading through an `O_NOFOLLOW` descriptor, regular-file validation, POSIX group/world permission rejection, optional owner UID pinning, strict UTF-8 and existing keyring schema validation.
+- Added thread-safe `RunnerKeyringProvider`: validate the entire replacement before atomically swapping the immutable in-memory keyring; invalid replacement leaves the last known-good snapshot unchanged.
+- Added tests for private files, symlink rejection, broad permissions, non-regular files, invalid UTF-8, size limits, successful rotation and failed-reload preservation.
+- This is a reusable library primitive only. It is not wired into a deployed gateway, does not create a secret manager or file watcher, and does not enable student code execution. CI evidence is pending on PR.
