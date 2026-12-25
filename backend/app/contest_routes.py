@@ -920,6 +920,19 @@ def list_contest_participants(
         .where(ContestParticipant.contest_id == contest.id)
         .order_by(ContestParticipant.registered_at, User.username)
     ).all()
+    disqualifier_ids = {
+        participant.disqualified_by
+        for participant, _user in rows
+        if participant.disqualified_by is not None
+    }
+    disqualifier_names = (
+        {
+            user.id: user.display_name or user.username
+            for user in db.scalars(select(User).where(User.id.in_(disqualifier_ids)))
+        }
+        if disqualifier_ids
+        else {}
+    )
     return [
         ContestParticipantSummary(
             user_id=user.id,
@@ -928,11 +941,7 @@ def list_contest_participants(
             status=participant.status,
             registered_at=participant.registered_at,
             disqualified_by=participant.disqualified_by,
-            disqualified_by_name=(
-                db.scalar(select(User.display_name).where(User.id == participant.disqualified_by))
-                if participant.disqualified_by
-                else None
-            ),
+            disqualified_by_name=disqualifier_names.get(participant.disqualified_by),
             disqualified_at=participant.disqualified_at,
             disqualification_reason=participant.disqualification_reason,
         )
