@@ -61,7 +61,7 @@
 - PR #112 squash merged: `444f18905ce137ae16661a87f82802507a54b0c3`; final head `b577f6f4bf942ec51b54b91244d039ba6610fe14`, CI run `51751375397`: backend, frontend and container-images all succeeded; backend reports 648 passed.
 
 
-## 2026-12-25：ASGI mTLS server candidate assessment (PR pending)
+## 2026-12-25：ASGI mTLS server candidate assessment (merged)
 
 - Evaluated current ASGI TLS extension and h2corn public documentation. h2corn explicitly documents direct TLS termination, the TLS ASGI scope extension, leaf-first PEM client certificate chain, and handshake rejection for certificates that fail verification.
 - Recorded h2corn only as the first candidate for a pinned socket-level proof; no server has been approved or added as a production dependency.
@@ -69,3 +69,5 @@
 - No deployment or execution behavior changed; ordinary API remains on its existing server and Runner remains unexposed/fail-closed.
 
 - Additional candidate review: current PyPI metadata lists h2corn 7.0.0 (2026-12-17) and one maintainer; CPython 3.11+ is compatible with this repository's Python 3.12 floor, but the release line is recent and the maintenance footprint is limited. Direct TLS documents no CRL/OCSP. The design now distinguishes transport handshake validation from app-side leaf-fingerprint authorization revocation (rejected before body read); h2corn remains unapproved and no dependency was added.
+
+- PR #113 squash merged as `be8060d53c498c43e66a448d6f608fdca9e3ed6b`; final head `27e32abe70a2cd068fcfc63e816137db9d971230`, CI run `51752413737`: backend/frontend/container-images all passed.
