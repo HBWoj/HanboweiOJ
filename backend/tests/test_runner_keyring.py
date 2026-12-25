@@ -1,4 +1,5 @@
 import pytest
+
 from app.runner_gateway_auth import RunnerAuthenticationError
 from app.runner_keyring import RunnerKeyring
 
@@ -19,6 +20,7 @@ def test_keyring_resolves_current_and_overlap_keys_without_exposing_secrets():
     assert keyring.resolve("worker-next") == SECRET_B.encode()
     assert keyring.key_ids == ("worker-current", "worker-next")
     assert SECRET_A not in repr(keyring.key_ids)
+
 
 def test_keyring_rejects_unknown_or_revoked_key_identifier():
     keyring = RunnerKeyring({"worker-current": SECRET_A})
@@ -42,11 +44,25 @@ def test_keyring_json_rejects_duplicate_identifiers():
         '{"worker-current": 123}',
         '{"worker current":"' + SECRET_A + '"}',
         '{"worker-current":"short"}',
-        '{"worker-current":"' + SECRET_A + '","worker-next":"' + SECRET_B
-        + '","k3":"' + SECRET_A + '","k4":"' + SECRET_A
-        + '","k5":"' + SECRET_A + '","k6":"' + SECRET_A
-        + '","k7":"' + SECRET_A + '","k8":"' + SECRET_A
-        + '","k9":"' + SECRET_A + '"}',
+        '{"worker-current":"'
+        + SECRET_A
+        + '","worker-next":"'
+        + SECRET_B
+        + '","k3":"'
+        + SECRET_A
+        + '","k4":"'
+        + SECRET_A
+        + '","k5":"'
+        + SECRET_A
+        + '","k6":"'
+        + SECRET_A
+        + '","k7":"'
+        + SECRET_A
+        + '","k8":"'
+        + SECRET_A
+        + '","k9":"'
+        + SECRET_A
+        + '"}',
     ],
 )
 def test_keyring_json_rejects_invalid_configuration(raw):
