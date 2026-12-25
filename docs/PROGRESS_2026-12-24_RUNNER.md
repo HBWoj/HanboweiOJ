@@ -33,5 +33,5 @@
 
 - Added `runner_keyring_file.py`: bounded (16 KiB) file loading through an `O_NOFOLLOW` descriptor, regular-file validation, POSIX group/world permission rejection, optional owner UID pinning, strict UTF-8 and existing keyring schema validation.
 - Added thread-safe `RunnerKeyringProvider`: validate the entire replacement before atomically swapping the immutable in-memory keyring; invalid replacement leaves the last known-good snapshot unchanged.
-- Added tests for private files, symlink rejection, broad permissions, non-regular files, invalid UTF-8, size limits, successful rotation and failed-reload preservation.
+- Added tests for private files, symlink rejection, broad permissions, non-regular files, invalid UTF-8, size limits, optional owner-UID pinning, successful rotation and failed-reload preservation.
 - This is a reusable library primitive only. It is not wired into a deployed gateway, does not create a secret manager or file watcher, and does not enable student code execution. CI evidence is pending on PR.
