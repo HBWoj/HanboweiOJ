@@ -19,3 +19,11 @@
 - 增加 ASGI 集成覆盖：keyring 当前密钥验签、nonce 按 identity/key-id 分区、撤销 key 在 replay claim 前拒绝；新增合法 JSON keyring 配置解析测试。
 - **边界：这仍是可复用 ASGI 认证适配器，不是生产 HTTP gateway。** 尚未建立可信 mTLS/workload identity、网关路由/授权、生产环境密钥注入和轮换操作；没有执行端点，也没有执行学生代码。
 - PR #108 已 squash 合并至 `main`，merge commit：`769034573d2321664cdcbc00373d9c410a037eae`；head `d17bc92fc07c4b60efe27dd8648f8a90e2597769` 的 PR CI run `51747676634` 三个 Job 全部 success。
+
+
+## PR #109 — workload identity and key rotation design (merged)
+
+- Squash merge: `f8acfe30a8c0b8dcc1b36b02309e4088a5210062`.
+- CI run `51748174483`, head `415d1c7fff7d0cef5d8047e0c5dbd5047368621b`: backend, frontend and container-images all succeeded.
+- Added deployment requirements for direct mTLS, exact URI SAN identity mapping, environment-specific trust roots, rejecting caller-supplied identity, proxy trust constraints, file-backed secret provisioning, atomic keyring rotation, overlap/revocation and audit/integration tests.
+- Documentation only: no production mTLS endpoint, secret manager, gateway or sandbox has been deployed. Student code execution remains disabled outside a separately validated isolated Runner.
