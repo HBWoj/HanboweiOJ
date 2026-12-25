@@ -2,11 +2,12 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.authorization import get_authenticated_user
 from app.db import SessionLocal, engine, get_db
@@ -114,11 +115,21 @@ def test_session_cancellation_and_attendance_confirmation_serialize(monkeypatch)
                 json={"reason": "Concurrent cancellation race test."},
             )
 
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            attendance_future = executor.submit(confirm_attendance)
-            cancellation_future = executor.submit(cancel_session)
-            attendance_response = attendance_future.result()
-            cancellation_response = cancellation_future.result()
+        session_lock_barrier = Barrier(2)
+
+        def synchronize_session_lock(conn, cursor, statement, parameters, context, executemany):
+            if "lesson_sessions" in statement and "FOR UPDATE" in statement:
+                session_lock_barrier.wait(timeout=15)
+
+        event.listen(engine, "before_cursor_execute", synchronize_session_lock)
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                attendance_future = executor.submit(confirm_attendance)
+                cancellation_future = executor.submit(cancel_session)
+                attendance_response = attendance_future.result()
+                cancellation_response = cancellation_future.result()
+        finally:
+            event.remove(engine, "before_cursor_execute", synchronize_session_lock)
 
         with SessionLocal() as verify:
             stored_session = verify.get(LessonSession, session_id)
