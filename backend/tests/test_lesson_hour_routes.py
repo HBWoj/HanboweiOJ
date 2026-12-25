@@ -237,7 +237,7 @@ def test_attended_session_consumes_once_and_absence_does_not(monkeypatch):
         db.add(classroom)
         db.flush()
         db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
-        account = LessonHourAccount(student_id=student.id, balance_units=60)
+        account = LessonHourAccount(student_id=student.id, balance_units=55)
         db.add(account)
         db.flush()
         add_package_balance(db, account, teacher, 60)
@@ -730,7 +730,7 @@ def test_admin_lesson_hour_summary_reports_balances_sessions_and_monthly_ledger(
                 LessonHourPackageBalance.package_id == package.id
             )
         )
-        package_balance.remaining_units = 60
+        package_balance.remaining_units = 55
 
         grant = LessonHourLedger(
             account_id=account.id,
@@ -770,6 +770,26 @@ def test_admin_lesson_hour_summary_reports_balances_sessions_and_monthly_ledger(
                 ledger_id=consumption.id,
                 package_id=package.id,
                 delta_units=-30,
+            )
+        )
+        adjustment = LessonHourLedger(
+            account_id=account.id,
+            package_id=package.id,
+            delta_units=-5,
+            balance_before_units=60,
+            balance_after_units=55,
+            entry_type="adjustment",
+            reason="Summary correction",
+            idempotency_key="summary-adjustment-ledger",
+            actor_id=admin.id,
+        )
+        db.add(adjustment)
+        db.flush()
+        db.add(
+            LessonHourLedgerAllocation(
+                ledger_id=adjustment.id,
+                package_id=package.id,
+                delta_units=-5,
             )
         )
 
@@ -815,13 +835,14 @@ def test_admin_lesson_hour_summary_reports_balances_sessions_and_monthly_ledger(
         assert summary["accounts"] == {
             "count": 1,
             "students_with_positive_balance": 1,
-            "total_balance_minutes": 60,
+            "total_balance_minutes": 55,
         }
         assert summary["packages"]["count"] == 1
         assert summary["sessions_by_status"] == {"scheduled": 1, "cancelled": 1}
         assert summary["attendance_by_status"] == {"pending": 1, "cancelled": 1}
         assert summary["month_to_date"] == {
             "granted_minutes": 90,
+            "adjusted_minutes": -5,
             "consumed_minutes": 30,
             "expired_minutes": 0,
             "refunded_minutes": 0,
