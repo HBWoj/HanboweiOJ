@@ -451,6 +451,45 @@ def register_for_contest(
     return {"contest_id": contest.id, "user_id": actor.id, "status": "registered"}
 
 
+@router.post("/{contest_id}/withdraw")
+def withdraw_from_contest(
+    contest_id: UUID,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("student"))],
+) -> dict:
+    """Allow a registered student to withdraw before the contest starts."""
+    _require_origin_and_csrf(request)
+    contest = db.scalar(
+        select(Contest)
+        .where(Contest.id == contest_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if contest is None:
+        raise HTTPException(status_code=404, detail="Contest not found.")
+    if _effective_status(contest, _now()) != ContestStatus.SCHEDULED.value:
+        raise HTTPException(status_code=409, detail="Withdrawal is closed after the contest starts.")
+    participant = db.scalar(
+        select(ContestParticipant)
+        .where(
+            ContestParticipant.contest_id == contest.id,
+            ContestParticipant.user_id == actor.id,
+        )
+        .with_for_update()
+    )
+    if participant is None:
+        raise HTTPException(status_code=404, detail="Contest registration not found.")
+    if participant.status == "disqualified":
+        raise HTTPException(status_code=409, detail="Disqualified contestants cannot withdraw.")
+    if participant.status == "registered":
+        participant.status = "withdrawn"
+        db.commit()
+    else:
+        db.rollback()
+    return {"contest_id": contest.id, "user_id": actor.id, "status": "withdrawn"}
+
+
 @router.get("/{contest_id}/leaderboard", response_model=list[StandingResponse])
 def contest_leaderboard(
     contest_id: UUID,
