@@ -1,5 +1,5 @@
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -696,3 +696,72 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         assert [entry.delta_units for entry in entries] == [-20, -20]
     finally:
         cleanup(engine, db)
+
+def test_teacher_lesson_session_list_bulk_loads_attendance_for_all_sessions(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "bulkreadteacher")
+    statements = []
+    try:
+        students = [
+            User(
+                username=f"bulkstudent{index}",
+                display_name=f"Bulk Student {index}",
+                password_hash="test-hash",
+                role="student",
+            )
+            for index in range(2)
+        ]
+        db.add_all(students)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Bulk Read Class")
+        db.add(classroom)
+        db.flush()
+        db.add_all(
+            [ClassroomMembership(classroom_id=classroom.id, student_id=student.id) for student in students]
+        )
+        db.commit()
+
+        start = datetime(2027, 2, 1, 9, 0, tzinfo=UTC)
+        created_ids = []
+        for index in range(2):
+            begins = start + timedelta(days=index)
+            response = client.post(
+                f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+                json={
+                    "title": f"Bulk lesson {index}",
+                    "starts_at": begins.isoformat(),
+                    "ends_at": (begins + timedelta(hours=1)).isoformat(),
+                    "unit_cost_minutes": 30,
+                },
+            )
+            assert response.status_code == 201
+            created_ids.append(response.json()["id"])
+
+        def capture_selects(_connection, _cursor, statement, _parameters, _context, _many):
+            if statement.lstrip().upper().startswith("SELECT"):
+                statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", capture_selects)
+        try:
+            response = client.get(
+                f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions"
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", capture_selects)
+
+        assert response.status_code == 200
+        payload = response.json()
+        assert [row["id"] for row in payload] == list(reversed(created_ids))
+        assert all(len(row["attendance"]) == 2 for row in payload)
+        assert all(
+            [entry["display_name"] for entry in row["attendance"]]
+            == ["Bulk Student 0", "Bulk Student 1"]
+            for row in payload
+        )
+        # One classroom lookup, one session query, and one batched attendance query.
+        assert len(statements) == 3
+    finally:
+        cleanup(engine, db)
+
