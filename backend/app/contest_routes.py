@@ -1009,7 +1009,7 @@ def export_contest_leaderboard_csv(
             ]
         )
 
-    content = "\\ufeff" + output.getvalue()
+    content = chr(0xFEFF) + output.getvalue()
     output.close()
     return StreamingResponse(
         iter([content]),
