@@ -59,10 +59,10 @@ jobs:
         run: |
           python -m ruff check .
           python -m ruff format --check .
-      - name: Run backend tests
-        run: python -m pytest
       - name: Verify database migrations
         run: python -m alembic upgrade head
+      - name: Run backend tests
+        run: python -m pytest
 
   frontend:
     runs-on: ubuntu-latest
