@@ -785,3 +785,11 @@
 - 新增 `runner_keyring_file.py`：通过 `O_NOFOLLOW` 打开 keyring 文件，限制 16 KiB，校验普通文件、POSIX group/world 权限、可选 owner UID、UTF-8 和既有 keyring schema；不支持 no-follow 的平台 fail closed。
 - 新增线程安全 `RunnerKeyringProvider`：先完整加载/验证，再原子替换不可变 keyring；失败 reload 保留旧快照。测试覆盖符号链接、权限、owner、非法 UTF-8、大小上限、成功轮换和失败回滚。
 - 该模块尚未接入生产 gateway，也不提供 secret manager、文件 watcher 或生产密钥运维；学生代码执行继续关闭。
+
+
+### 2026-12-25：ASGI mTLS peer-certificate 接入契约
+
+- PR #111 已 squash 合并，merge commit `b4bd17d0008a327610e001943b8791e9c155f34a`；head `f1c9e435eb9ce411e23c37222c924ec4363fd53b` 的 CI run `51749160299` backend、frontend、container-images 全部 success。
+- 明确 ASGI 服务端必须在握手阶段校验客户端证书，并通过标准 TLS scope extension 提供 peer certificate chain；应用层只允许从证书 URI SAN/批准的指纹映射身份，禁止从 header/body/query/IP 推断身份。
+- 明确 Uvicorn 虽有 mTLS 握手配置说明，但目前文档未证明它会将 peer cert 暴露到 ASGI TLS extension；不能仅凭能启用 mTLS 就认定满足网关身份提取需求。
+- 本 PR 是部署兼容性/验收契约，不代表已选择或认证生产 ASGI server，更不代表生产网关和沙箱已部署。真实学生代码执行仍保持关闭。
