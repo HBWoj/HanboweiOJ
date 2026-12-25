@@ -789,8 +789,9 @@ class LessonSession(Base):
         ),
         CheckConstraint(
             "(cancelled_by IS NULL AND cancelled_at IS NULL AND cancellation_reason IS NULL) "
-            "OR (cancelled_by IS NOT NULL AND cancelled_at IS NOT NULL "
-            "AND cancellation_reason IS NOT NULL)",
+            "OR (status = 'cancelled' AND cancelled_by IS NOT NULL AND cancelled_at IS NOT NULL "
+            "AND cancellation_reason IS NOT NULL "
+            "AND length(cancellation_reason) BETWEEN 3 AND 500)",
             name="ck_lesson_sessions_cancellation_audit_complete",
         ),
         Index("ix_lesson_sessions_classroom_starts", "classroom_id", "starts_at"),
