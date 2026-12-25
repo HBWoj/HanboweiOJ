@@ -810,3 +810,11 @@
 - Documented h2corn as an **unapproved candidate only**, not a production dependency. The repo runtime is Python 3.12, compatible with its published Python 3.11+ floor, but PyPI currently lists release 7.0.0 uploaded 2026-12-17 and one maintainer; pinning, source/artifact review and real socket tests remain mandatory.
 - Identified direct-TLS limitation: h2corn documents no CRL/OCSP. The existing leaf fingerprint allowlist can revoke application authorization before body read/replay claim, but this is not TLS-handshake revocation; CA-valid removed certificates can still complete the handshake and must be rejected by the app.
 - No server dependency or deployment changed. Ordinary API remains on Uvicorn; no Runner listener is exposed; student-code execution remains disabled.
+
+
+### 2026-12-25：课时包发放 allocation 守恒修复
+
+- PR #114 squash merged as `50ea67266473db64ce160c752919533634adea6e`; final head `87a6f2a9dfae273ff1743a2ac092acb2c1b48299`; CI run `51753052167`: backend, frontend and container-images all passed.
+- 修复课时包发放路径遗漏正向 allocation 的问题：新 grant 现在与 package balance、聚合 ledger 在同一事务内写入等额正向 allocation，明确绑定发放包。
+- 测试验证首笔和后续发放均有正确 package ID 与分钟数；幂等重放不会重复分配。历史流水不回填、不伪造来源。
+- 这修复了新发放账本的逐包审计守恒；课时管理仍需继续完成真实 PostgreSQL 并发测试、历史对账/人工迁移流程和定时到期任务等剩余验收。
