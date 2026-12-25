@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import case, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -130,6 +130,135 @@ def _settle_expired_packages(
         settled_units += expired_units
     db.flush()
     return settled_units
+
+
+@router.get("/api/v1/admin/lesson-hours/summary")
+def get_admin_lesson_hour_summary(
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin"))],
+) -> dict:
+    """Return school-wide lesson-hour and teaching-operation aggregates."""
+    now = datetime.now(UTC)
+    month_start = datetime(now.year, now.month, 1, tzinfo=UTC)
+
+    account_count = db.scalar(select(func.count(LessonHourAccount.id))) or 0
+    students_with_balance = (
+        db.scalar(
+            select(func.count(LessonHourAccount.id)).where(
+                LessonHourAccount.balance_units > 0
+            )
+        )
+        or 0
+    )
+    total_balance = (
+        db.scalar(select(func.coalesce(func.sum(LessonHourAccount.balance_units), 0))) or 0
+    )
+    package_count = db.scalar(select(func.count(LessonHourPackage.id))) or 0
+
+    session_counts = {
+        status_value: count
+        for status_value, count in db.execute(
+            select(LessonSession.status, func.count(LessonSession.id)).group_by(
+                LessonSession.status
+            )
+        )
+    }
+    attendance_counts = {
+        status_value: count
+        for status_value, count in db.execute(
+            select(LessonAttendance.status, func.count(LessonAttendance.id)).group_by(
+                LessonAttendance.status
+            )
+        )
+    }
+    ledger_by_type = [
+        {
+            "entry_type": entry_type,
+            "count": count,
+            "delta_units": delta_units,
+        }
+        for entry_type, count, delta_units in db.execute(
+            select(
+                LessonHourLedger.entry_type,
+                func.count(LessonHourLedger.id),
+                func.coalesce(func.sum(LessonHourLedger.delta_units), 0),
+            ).group_by(LessonHourLedger.entry_type)
+        )
+    ]
+    monthly = db.execute(
+        select(
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            LessonHourLedger.entry_type.in_(
+                                ("purchase_record", "gift", "adjustment")
+                            )
+                            & (LessonHourLedger.delta_units > 0),
+                            LessonHourLedger.delta_units,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            LessonHourLedger.entry_type == "consumption",
+                            -LessonHourLedger.delta_units,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            LessonHourLedger.entry_type == "expiry",
+                            -LessonHourLedger.delta_units,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            LessonHourLedger.entry_type == "reversal",
+                            LessonHourLedger.delta_units,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+        ).where(LessonHourLedger.created_at >= month_start)
+    ).one()
+
+    return {
+        "as_of": now,
+        "accounts": {
+            "count": account_count,
+            "students_with_positive_balance": students_with_balance,
+            "total_balance_minutes": total_balance,
+        },
+        "packages": {"count": package_count},
+        "sessions_by_status": session_counts,
+        "attendance_by_status": attendance_counts,
+        "ledger_by_type": ledger_by_type,
+        "month_to_date": {
+            "granted_minutes": monthly[0],
+            "consumed_minutes": monthly[1],
+            "expired_minutes": monthly[2],
+            "refunded_minutes": monthly[3],
+        },
+    }
 
 
 @router.post(
