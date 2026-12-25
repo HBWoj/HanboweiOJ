@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import case, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -812,14 +812,17 @@ def list_student_lesson_sessions(
     student_id: UUID,
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0, le=10_000),
 ) -> list[dict]:
     student = _visible_student(db, actor, student_id)
     rows = db.execute(
         select(LessonAttendance, LessonSession)
         .join(LessonSession, LessonSession.id == LessonAttendance.session_id)
         .where(LessonAttendance.student_id == student.id)
-        .order_by(LessonSession.starts_at.desc())
-        .limit(200)
+        .order_by(LessonSession.starts_at.desc(), LessonSession.id.desc())
+        .offset(offset)
+        .limit(limit)
     ).all()
     return [
         {
