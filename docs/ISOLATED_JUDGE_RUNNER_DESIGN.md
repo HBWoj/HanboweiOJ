@@ -341,21 +341,22 @@ The current public documentation makes **h2corn** the first candidate for a cont
 - Its scope documentation describes `client_cert_chain` as PEM certificates in leaf-first order, empty unless client-certificate requirements are configured, and states that a certificate failing verification fails the TLS handshake and does not reach the application.
 - The ASGI TLS extension specification likewise defines `client_cert_chain` as a leaf-first iterable of PEM certificates and prohibits advertising the TLS extension on non-TLS connections.
 
-This is a better documented match for the peer-certificate resolver than assuming that generic Uvicorn mTLS settings expose the peer certificate. However, public documentation is not an integration test and does not establish that any particular h2corn release is safe for this deployment.
+This is a better documented match for the peer-certificate resolver than assuming that generic Uvicorn mTLS settings expose the peer certificate. The repository currently targets CPython 3.12, which is within h2corn's documented CPython 3.11+ floor. However, the PyPI record currently shows a 7.0.0 release uploaded on 2026-12-17 and one maintainer; that is a limited maintenance footprint and a very recent release line, so it must not be treated as a mature or approved production dependency. Public documentation is not an integration test and does not establish that any particular h2corn release is safe for this deployment.
 
 ### Required proof before adoption
 
 1. Pin an exact h2corn release and its artifact hashes; review its release history, source, license, supported Python/platform matrix and security response process.
 2. Configure direct TLS termination on a private Runner-only listener. Do not place a TLS-terminating proxy in front of this listener for the first proof.
 3. Configure client-certificate verification against a dedicated Runner-client CA and require a certificate during the TLS handshake. The app must not treat an empty `client_cert_chain` as an anonymous or fallback identity.
-4. Run real socket-level tests proving: trusted certificate accepted; no certificate rejected at handshake; untrusted CA rejected; expired certificate rejected; revoked certificate rejected under the chosen revocation mechanism; wrong environment certificate rejected by the fingerprint allowlist; TLS extension absent on cleartext; extension absent when TLS is terminated upstream; request-supplied identity headers ignored.
-5. Capture the actual ASGI scope from the pinned server in tests and prove that the first PEM certificate hashes to the configured leaf fingerprint. Test key/certificate rotation and restart behavior as well.
-6. Keep the listener private, restrict ingress to the controller network, enforce request/body limits at the server/edge, and deploy no student-code execution path until the separate sandbox supervisor and host-level isolation acceptance are complete.
+4. h2corn documents no CRL or OCSP support in its direct-TLS listener. Do not claim transport-layer certificate revocation. The existing exact leaf-certificate fingerprint allowlist can provide application authorization revocation: remove a fingerprint and reject that identity before reading the request body or claiming a replay nonce. Document the residual fact that TLS handshake still succeeds for a CA-valid but no-longer-allowlisted certificate; assess short-lived certificates and CA rotation for the deployment's revocation requirements.
+5. Run real socket-level tests proving: trusted certificate accepted; no certificate rejected at handshake; untrusted CA rejected; expired certificate rejected; revoked certificate rejected under the chosen revocation mechanism; wrong environment certificate rejected by the fingerprint allowlist; TLS extension absent on cleartext; extension absent when TLS is terminated upstream; request-supplied identity headers ignored.
+6. Capture the actual ASGI scope from the pinned server in tests and prove that the first PEM certificate hashes to the configured leaf fingerprint. Test key/certificate rotation and restart behavior as well.
+7. Keep the listener private, restrict ingress to the controller network, enforce request/body limits at the server/edge, and deploy no student-code execution path until the separate sandbox supervisor and host-level isolation acceptance are complete.
 
 Until these tests and a deployment review pass, keep the existing Uvicorn deployment unchanged for the ordinary API and do not expose a Runner listener. The candidate evaluation does not change the fail-closed state.
 
 References:
 - [h2corn ASGI surface and TLS extension availability](https://h2corn.monicz.dev/asgi/)
 - [h2corn scope types and client certificate semantics](https://h2corn.monicz.dev/api/scopes/)
-- [h2corn package capabilities](https://pypi.org/project/h2corn/)
+- [h2corn package capabilities, Python floor, release date and maintainer metadata](https://pypi.org/project/h2corn/)
 - [ASGI TLS extension specification](https://asgi.readthedocs.io/en/latest/specs/tls.html)
