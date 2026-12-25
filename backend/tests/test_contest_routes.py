@@ -534,6 +534,98 @@ def test_disqualified_student_cannot_self_register_again(monkeypatch):
         cleanup(engine, db)
 
 
+def test_contest_owner_disqualification_records_actor_time_and_reason(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "disqualificationauditteacher")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        student = User(
+            username="disqualificationauditstudent",
+            display_name="竞赛学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        participant = ContestParticipant(
+            contest_id=UUID(contest_id),
+            user_id=student.id,
+            status="registered",
+        )
+        db.add(participant)
+        db.commit()
+
+        response = client.post(
+            f"/api/v1/contests/{contest_id}/participants/{student.id}/disqualify",
+            json={"reason": "违反比赛规则，经核实取消资格。"},
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "disqualified"
+        stored = db.query(ContestParticipant).one()
+        assert stored.status == "disqualified"
+        assert stored.disqualified_by == teacher.id
+        assert stored.disqualified_at is not None
+        assert stored.disqualification_reason == "违反比赛规则，经核实取消资格。"
+
+        repeated = client.post(
+            f"/api/v1/contests/{contest_id}/participants/{student.id}/disqualify",
+            json={"reason": "重复操作不应覆盖原记录。"},
+        )
+        assert repeated.status_code == 200
+        assert repeated.json()["reason"] == "违反比赛规则，经核实取消资格。"
+
+        participants = client.get(f"/api/v1/contests/{contest_id}/participants")
+        assert participants.status_code == 200
+        row = participants.json()[0]
+        assert row["disqualified_by"] == str(teacher.id)
+        assert row["disqualified_by_name"] == "disqualificationauditteacher"
+        assert row["disqualification_reason"] == "违反比赛规则，经核实取消资格。"
+        assert row["disqualified_at"] is not None
+    finally:
+        cleanup(engine, db)
+
+
+def test_non_owner_teacher_cannot_disqualify_contestant(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, owner, client = setup_client("teacher", "disqualificationowner")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        student = User(
+            username="disqualificationtarget",
+            display_name="竞赛学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        other_teacher = User(
+            username="disqualificationoutsider",
+            display_name="其他教师",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        db.add_all([student, other_teacher])
+        db.flush()
+        db.add(
+            ContestParticipant(
+                contest_id=UUID(contest_id),
+                user_id=student.id,
+                status="registered",
+            )
+        )
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: other_teacher
+        rejected = client.post(
+            f"/api/v1/contests/{contest_id}/participants/{student.id}/disqualify",
+            json={"reason": "不应拥有此操作权限。"},
+        )
+        assert rejected.status_code == 404
+        assert db.query(ContestParticipant).one().status == "registered"
+        assert db.query(ContestParticipant).one().disqualified_by is None
+    finally:
+        cleanup(engine, db)
+
+
 def test_withdrawn_student_rejoining_contest_refreshes_registration_time(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, _teacher, client = setup_client("teacher", "withdrawnregisterteacher")
