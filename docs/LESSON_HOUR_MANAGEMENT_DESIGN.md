@@ -67,3 +67,11 @@
 - 不允许覆盖或删除历史流水。
 - 首版不接支付渠道、不保存银行卡或支付凭据。
 - 不在消课规则未经机构确认前自动扣减请假或缺勤课时。
+
+
+## Lesson-session cancellation and refund rules
+- A teacher may cancel only a session in `scheduled` state belonging to their classroom; administrators may cancel any active classroom's session.
+- Cancellation requires a reason and records `cancelled_by`, `cancelled_at`, and `cancellation_reason` in the session row. The database requires the three audit fields to be populated together.
+- Pending attendance rows become `cancelled` without creating a lesson-hour ledger entry. Excused/absent records remain historical attendance outcomes.
+- A session cannot be cancelled while any attendance has a consumption ledger without a corresponding reversal ledger. An administrator must first create the compensating reversal; then cancellation may close the reversed attendance while preserving both ledger references.
+- Cancellation and attendance confirmation lock the session row before attendance rows, serializing check-in against cancellation. Repeated cancellation is idempotent and returns the original cancellation record.
