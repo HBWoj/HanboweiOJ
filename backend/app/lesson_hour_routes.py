@@ -238,6 +238,14 @@ def grant_lesson_hour_package(
     )
     account.balance_units = after
     db.add(ledger)
+    db.flush()
+    db.add(
+        LessonHourLedgerAllocation(
+            ledger_id=ledger.id,
+            package_id=package.id,
+            delta_units=payload.units,
+        )
+    )
     try:
         db.commit()
     except IntegrityError as exc:
