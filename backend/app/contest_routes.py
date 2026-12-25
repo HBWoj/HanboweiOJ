@@ -954,6 +954,13 @@ def list_contest_participants(
 
 
 
+def _spreadsheet_safe_text(value: str) -> str:
+    """Prevent untrusted text from being interpreted as a spreadsheet formula."""
+    if value.lstrip(" \\t\\r\\n").startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 @router.get("/{contest_id}/leaderboard.csv")
 def export_contest_leaderboard_csv(
     contest_id: UUID,
@@ -983,7 +990,7 @@ def export_contest_leaderboard_csv(
             *[
                 column
                 for problem in contest_problems
-                for column in (f"{problem.label}得分", f"{problem.label}尝试次数")
+                for column in (\n                    f"{_spreadsheet_safe_text(problem.label)}得分",\n                    f"{_spreadsheet_safe_text(problem.label)}尝试次数",\n                )
             ],
         ]
     )
@@ -994,7 +1001,7 @@ def export_contest_leaderboard_csv(
         writer.writerow(
             [
                 row.rank,
-                row.display_name,
+                _spreadsheet_safe_text(row.display_name),
                 row.total_score,
                 row.solved_count,
                 row.penalty_seconds,
