@@ -145,6 +145,19 @@ export default function LessonHoursPage() {
     return () => { active = false; };
   }, [router]);
 
+  async function handleStudentSessionPage(offset: number) {
+    if (!studentId.trim() || busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      await loadStudentSessions(studentId.trim(), offset);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "课程记录加载失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleLookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -343,7 +356,7 @@ export default function LessonHoursPage() {
                     className="secondaryButton"
                     type="button"
                     disabled={busy || studentSessionOffset === 0}
-                    onClick={() => void loadStudentSessions(studentId, Math.max(0, studentSessionOffset - studentSessionPageSize))}
+                    onClick={() => void handleStudentSessionPage(Math.max(0, studentSessionOffset - studentSessionPageSize))}
                   >
                     上一页
                   </button>
@@ -354,7 +367,7 @@ export default function LessonHoursPage() {
                     className="secondaryButton"
                     type="button"
                     disabled={busy || studentSessions.length < studentSessionPageSize}
-                    onClick={() => void loadStudentSessions(studentId, studentSessionOffset + studentSessionPageSize)}
+                    onClick={() => void handleStudentSessionPage(studentSessionOffset + studentSessionPageSize)}
                   >
                     下一页
                   </button>
