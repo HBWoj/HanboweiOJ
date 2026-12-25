@@ -34,8 +34,6 @@ class MemoryNonceStore:
 def signed_headers(body: bytes, nonce: str) -> list[tuple[bytes, bytes]]:
     import hmac
 
-    import hashlib
-
     path = b"/v1/jobs"
     timestamp = str(NOW).encode()
     signed = b".".join(
