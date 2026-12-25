@@ -348,6 +348,10 @@ class AttendanceUpdate(BaseModel):
     status: str = Field(pattern="^(attended|excused|absent|cancelled)$")
 
 
+class LessonSessionCancellation(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
 def _authorized_classroom(db: Session, actor: User, classroom_id: UUID) -> Classroom:
     classroom = db.get(Classroom, classroom_id)
     if (
@@ -467,6 +471,9 @@ def list_lesson_sessions(
                 "ends_at": session.ends_at,
                 "unit_cost_minutes": session.unit_cost_minutes,
                 "status": session.status,
+                "cancelled_at": session.cancelled_at,
+                "cancelled_by": str(session.cancelled_by) if session.cancelled_by else None,
+                "cancellation_reason": session.cancellation_reason,
                 "attendance": [
                     {
                         "id": str(item.id),
@@ -474,13 +481,84 @@ def list_lesson_sessions(
                         "display_name": display_name,
                         "username": username,
                         "status": item.status,
-                        "consumed": item.ledger_id is not None,
+                        "consumed": item.ledger_id is not None and item.reversal_ledger_id is None,
+                        "reversed": item.reversal_ledger_id is not None,
                     }
                     for item, display_name, username in attendance
                 ],
             }
         )
     return result
+
+
+@router.post("/api/v1/teacher/lesson-sessions/{session_id}/cancel")
+def cancel_lesson_session(
+    session_id: UUID,
+    payload: LessonSessionCancellation,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> dict:
+    """Cancel an unconsumed session and retain who cancelled it and why."""
+    _require_origin_and_csrf(request)
+    session = db.scalar(
+        select(LessonSession).where(LessonSession.id == session_id).with_for_update()
+    )
+    if session is None:
+        raise HTTPException(status_code=404, detail="Lesson session not found.")
+    _authorized_classroom(db, actor, session.classroom_id)
+
+    if session.status == "cancelled":
+        return {
+            "session_id": str(session.id),
+            "status": session.status,
+            "cancelled_at": session.cancelled_at,
+            "cancelled_by": str(session.cancelled_by) if session.cancelled_by else None,
+            "cancellation_reason": session.cancellation_reason,
+            "replayed": True,
+        }
+    if session.status != "scheduled":
+        raise HTTPException(status_code=409, detail="Only scheduled sessions can be cancelled.")
+
+    attendance_rows = list(
+        db.scalars(
+            select(LessonAttendance)
+            .where(LessonAttendance.session_id == session.id)
+            .order_by(LessonAttendance.id)
+            .with_for_update()
+        )
+    )
+    if any(
+        item.ledger_id is not None and item.reversal_ledger_id is None
+        for item in attendance_rows
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Reverse consumed attendance before cancelling this session.",
+        )
+
+    cancelled_at = datetime.now(UTC)
+    session.status = "cancelled"
+    session.cancelled_by = actor.id
+    session.cancelled_at = cancelled_at
+    session.cancellation_reason = payload.reason
+    for item in attendance_rows:
+        if item.status == "pending" or (
+            item.status == "attended" and item.reversal_ledger_id is not None
+        ):
+            item.status = "cancelled"
+            item.confirmed_by = actor.id
+            item.confirmed_at = cancelled_at
+
+    db.commit()
+    return {
+        "session_id": str(session.id),
+        "status": session.status,
+        "cancelled_at": session.cancelled_at,
+        "cancelled_by": str(session.cancelled_by),
+        "cancellation_reason": session.cancellation_reason,
+        "replayed": False,
+    }
 
 
 @router.post("/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student_id}")
@@ -497,6 +575,7 @@ def update_lesson_attendance(
         select(LessonSession)
         .join(Classroom, Classroom.id == LessonSession.classroom_id)
         .where(LessonSession.id == session_id)
+        .with_for_update()
     )
     if session is None or session.status == "cancelled":
         raise HTTPException(status_code=404, detail="Lesson session not found.")
@@ -528,7 +607,10 @@ def update_lesson_attendance(
             }
         raise HTTPException(
             status_code=409,
-            detail="This attendance has already consumed lesson hours; use a compensating ledger entry to correct it.",
+            detail=(
+                "This attendance has already consumed lesson hours; "
+                "use a compensating ledger entry to correct it."
+            ),
         )
 
     if payload.status == "attended":
@@ -828,6 +910,8 @@ def list_student_lesson_sessions(
             "starts_at": session.starts_at,
             "ends_at": session.ends_at,
             "status": session.status,
+            "cancelled_at": session.cancelled_at,
+            "cancellation_reason": session.cancellation_reason,
             "attendance_status": attendance.status,
             "unit_cost_minutes": session.unit_cost_minutes,
             "consumed": (
