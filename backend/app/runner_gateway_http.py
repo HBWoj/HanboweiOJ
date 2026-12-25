@@ -19,6 +19,10 @@ from app.runner_gateway_auth import (
 )
 from app.runner_keyring import RunnerKeyring
 from app.runner_keyring_auth import verify_runner_request_with_keyring
+from app.runner_tls_identity import (
+    RunnerTLSIdentityMap,
+    resolve_runner_identity_from_asgi_scope,
+)
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -186,3 +190,36 @@ async def authenticate_runner_http_request(
         )
     request._body = body
     request.state.runner_identity = identity
+
+
+
+async def authenticate_runner_tls_http_request(
+    request: Request,
+    *,
+    identity_map: RunnerTLSIdentityMap,
+    nonce_store: NonceStore,
+    shared_secret: str | None = None,
+    key_id: str = "default",
+    keyring: RunnerKeyring | None = None,
+    now: int | None = None,
+    allowed_clock_skew_seconds: int = 30,
+    max_body_bytes: int = MAX_RUNNER_REQUEST_BYTES,
+) -> None:
+    """Derive identity from the ASGI TLS peer certificate, then verify the request.
+
+    This wrapper prevents a gateway caller from accidentally passing a
+    request-derived identity to the HMAC adapter. The TLS server must already
+    have validated the peer certificate chain during the handshake.
+    """
+    identity = resolve_runner_identity_from_asgi_scope(request.scope, identity_map)
+    await authenticate_runner_http_request(
+        request,
+        shared_secret=shared_secret,
+        identity=identity,
+        nonce_store=nonce_store,
+        key_id=key_id,
+        keyring=keyring,
+        now=now,
+        allowed_clock_skew_seconds=allowed_clock_skew_seconds,
+        max_body_bytes=max_body_bytes,
+    )
