@@ -481,7 +481,8 @@ def list_lesson_sessions(
                         "display_name": display_name,
                         "username": username,
                         "status": item.status,
-                        "consumed": item.ledger_id is not None,
+                        "consumed": item.ledger_id is not None and item.reversal_ledger_id is None,
+                        "reversed": item.reversal_ledger_id is not None,
                     }
                     for item, display_name, username in attendance
                 ],
@@ -527,7 +528,10 @@ def cancel_lesson_session(
             .with_for_update()
         )
     )
-    if any(item.ledger_id is not None for item in attendance_rows):
+    if any(
+        item.ledger_id is not None and item.reversal_ledger_id is None
+        for item in attendance_rows
+    ):
         raise HTTPException(
             status_code=409,
             detail="Reverse consumed attendance before cancelling this session.",
@@ -539,7 +543,9 @@ def cancel_lesson_session(
     session.cancelled_at = cancelled_at
     session.cancellation_reason = payload.reason
     for item in attendance_rows:
-        if item.status == "pending":
+        if item.status == "pending" or (
+            item.status == "attended" and item.reversal_ledger_id is not None
+        ):
             item.status = "cancelled"
             item.confirmed_by = actor.id
             item.confirmed_at = cancelled_at
