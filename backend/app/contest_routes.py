@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -71,6 +71,10 @@ class ContestParticipantCreateRequest(BaseModel):
     student_id: UUID
 
 
+class ContestDisqualificationRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
 class ContestClassroomInviteRequest(BaseModel):
     classroom_id: UUID
 
@@ -88,6 +92,10 @@ class ContestParticipantSummary(BaseModel):
     username: str
     status: str
     registered_at: datetime
+    disqualified_by: UUID | None = None
+    disqualified_by_name: str | None = None
+    disqualified_at: datetime | None = None
+    disqualification_reason: str | None = None
 
 
 class ContestProblemCreateRequest(BaseModel):
@@ -848,6 +856,54 @@ def invite_classroom_to_contest(
     )
 
 
+@router.post("/{contest_id}/participants/{student_id}/disqualify")
+def disqualify_contest_participant(
+    contest_id: UUID,
+    student_id: UUID,
+    payload: ContestDisqualificationRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    actor: Annotated[User, Depends(require_roles("admin", "teacher"))],
+) -> dict:
+    """Record an auditable owner/admin decision to disqualify a contestant."""
+    _require_origin_and_csrf(request)
+    contest = _owned_contest(db, contest_id, actor, for_update=True)
+    participant = db.scalar(
+        select(ContestParticipant)
+        .where(
+            ContestParticipant.contest_id == contest.id,
+            ContestParticipant.user_id == student_id,
+        )
+        .with_for_update()
+    )
+    if participant is None:
+        raise HTTPException(status_code=404, detail="Contest participant not found.")
+    if participant.status == "disqualified":
+        return {
+            "contest_id": contest.id,
+            "user_id": student_id,
+            "status": "disqualified",
+            "disqualified_at": participant.disqualified_at,
+            "reason": participant.disqualification_reason,
+        }
+    if participant.status != "registered":
+        raise HTTPException(status_code=409, detail="Only registered contestants can be disqualified.")
+    participant.status = "disqualified"
+    participant.disqualified_by = actor.id
+    participant.disqualified_at = _now()
+    participant.disqualification_reason = payload.reason.strip()
+    if len(participant.disqualification_reason) < 3:
+        raise HTTPException(status_code=422, detail="Disqualification reason is required.")
+    db.commit()
+    return {
+        "contest_id": contest.id,
+        "user_id": student_id,
+        "status": "disqualified",
+        "disqualified_at": participant.disqualified_at,
+        "reason": participant.disqualification_reason,
+    }
+
+
 @router.get(
     "/{contest_id}/participants",
     response_model=list[ContestParticipantSummary],
@@ -871,6 +927,14 @@ def list_contest_participants(
             username=user.username,
             status=participant.status,
             registered_at=participant.registered_at,
+            disqualified_by=participant.disqualified_by,
+            disqualified_by_name=(
+                db.scalar(select(User.display_name).where(User.id == participant.disqualified_by))
+                if participant.disqualified_by
+                else None
+            ),
+            disqualified_at=participant.disqualified_at,
+            disqualification_reason=participant.disqualification_reason,
         )
         for participant, user in rows
     ]
