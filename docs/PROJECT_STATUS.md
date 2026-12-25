@@ -853,3 +853,5 @@
 
 ### School-wide lesson-hour statistics (pending CI)
 An admin-only summary API and dashboard panel now report account/positive-balance counts, total minutes outstanding, package count, session and attendance statuses, ledger totals by type, and month-to-date grants/consumption/expiry/refunds. Values are derived from the authoritative ledger and relational counts. CI pending.
+
+Monthly lesson-hour statistics distinguish positive purchase/gift records from signed manual adjustments. This preserves visibility of negative corrections and avoids presenting them as grants.
