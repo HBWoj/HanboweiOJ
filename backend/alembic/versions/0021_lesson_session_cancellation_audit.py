@@ -4,8 +4,9 @@ Revision ID: 0021_lesson_session_cancel_audit
 Revises: 0020_lesson_alloc_guards
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0021_lesson_session_cancel_audit"
 down_revision = "0020_lesson_alloc_guards"
