@@ -219,7 +219,9 @@ def test_postgres_rejected_ledger_rolls_back_account_and_package_balance_changes
         session.add(package_balance)
         session.commit()
         student_id = account.student_id
+        actor_id = actor.id
         package_id = package.id
+        ledger_key = f"rollback-atomicity:{uuid4().hex}"
 
         try:
             ledger = _new_ledger(
@@ -229,6 +231,7 @@ def test_postgres_rejected_ledger_rolls_back_account_and_package_balance_changes
                 delta=-7,
                 package_id=package.id,
             )
+            ledger.idempotency_key = ledger_key
             account.balance_units = 3
             package_balance.remaining_units = 3
             session.flush()
@@ -249,10 +252,10 @@ def test_postgres_rejected_ledger_rolls_back_account_and_package_balance_changes
             )
         ) == 10
         assert verify.query(LessonHourLedger).filter_by(
-            idempotency_key=ledger.idempotency_key
+            idempotency_key=ledger_key
         ).count() == 0
         verify.query(LessonHourAccount).filter_by(
             student_id=student_id
         ).delete()
-        verify.query(User).filter_by(id=actor.id).delete()
+        verify.query(User).filter_by(id=actor_id).delete()
         verify.commit()
