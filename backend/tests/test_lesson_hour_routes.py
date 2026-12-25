@@ -696,3 +696,49 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         assert [entry.delta_units for entry in entries] == [-20, -20]
     finally:
         cleanup(engine, db)
+
+
+def test_student_lesson_hour_ledger_supports_bounded_pagination():
+    engine, db, student, client = setup_client("student", "ledgerpaginationstudent")
+    try:
+        account = LessonHourAccount(student_id=student.id, balance_units=30)
+        db.add(account)
+        db.flush()
+        entries = []
+        for index in range(3):
+            entries.append(
+                LessonHourLedger(
+                    account_id=account.id,
+                    delta_units=10,
+                    balance_before_units=index * 10,
+                    balance_after_units=(index + 1) * 10,
+                    entry_type="gift",
+                    reason=f"Grant {index}",
+                    idempotency_key=f"pagination-ledger-{index:03d}",
+                    actor_id=student.id,
+                )
+            )
+        db.add_all(entries)
+        db.commit()
+
+        first = client.get(
+            f"/api/v1/students/{student.id}/lesson-hours?ledger_limit=2&ledger_offset=0"
+        )
+        second = client.get(
+            f"/api/v1/students/{student.id}/lesson-hours?ledger_limit=2&ledger_offset=2"
+        )
+        assert first.status_code == 200
+        assert second.status_code == 200
+        assert first.json()["ledger_total"] == 3
+        assert len(first.json()["ledger"]) == 2
+        assert len(second.json()["ledger"]) == 1
+        first_ids = {item["id"] for item in first.json()["ledger"]}
+        second_ids = {item["id"] for item in second.json()["ledger"]}
+        assert first_ids.isdisjoint(second_ids)
+
+        invalid = client.get(
+            f"/api/v1/students/{student.id}/lesson-hours?ledger_limit=101"
+        )
+        assert invalid.status_code == 422
+    finally:
+        cleanup(engine, db)

@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import case, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -266,6 +266,8 @@ def get_student_lesson_hours(
     student_id: UUID,
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
+    ledger_limit: int = Query(default=100, ge=1, le=100),
+    ledger_offset: int = Query(default=0, ge=0, le=10_000),
 ) -> dict:
     student = _visible_student(db, actor, student_id)
     account = db.scalar(select(LessonHourAccount).where(LessonHourAccount.student_id == student.id))
@@ -277,6 +279,7 @@ def get_student_lesson_hours(
             "unit": LESSON_HOUR_UNIT,
             "packages": [],
             "ledger": [],
+            "ledger_total": 0,
         }
 
     packages = list(
@@ -286,12 +289,18 @@ def get_student_lesson_hours(
             .order_by(LessonHourPackage.created_at.desc())
         )
     )
+    ledger_total = db.scalar(
+        select(func.count(LessonHourLedger.id)).where(
+            LessonHourLedger.account_id == account.id
+        )
+    ) or 0
     ledger = list(
         db.scalars(
             select(LessonHourLedger)
             .where(LessonHourLedger.account_id == account.id)
             .order_by(LessonHourLedger.created_at.desc(), LessonHourLedger.id.desc())
-            .limit(100)
+            .offset(ledger_offset)
+            .limit(ledger_limit)
         )
     )
     package_balances = (
@@ -311,6 +320,7 @@ def get_student_lesson_hours(
         "account_id": str(account.id),
         "balance_units": account.balance_units,
         "unit": LESSON_HOUR_UNIT,
+        "ledger_total": ledger_total,
         "packages": [
             {
                 "id": str(item.id),
