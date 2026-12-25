@@ -14,7 +14,6 @@ from app.domain_models import (
     LessonHourLedgerAllocation,
     LessonHourPackage,
     LessonHourPackageBalance,
-    LessonAttendance,
     LessonSession,
 )
 from app.main import app
