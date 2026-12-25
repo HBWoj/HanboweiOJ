@@ -71,3 +71,5 @@
 
 ## School-wide statistics
 The admin-only summary endpoint reports account count, count of accounts with positive balances, total outstanding account minutes, package count, session counts by lifecycle status, attendance counts by status, and ledger count/net movement by entry type. Month-to-date totals are derived from ledger entries created since the first day of the current UTC month: positive purchase/gift/adjustment entries, consumption, expiry, and reversal. These are operational totals, not payment-revenue figures; purchase entries are manual records and do not imply payment processing.
+
+Monthly accounting metrics report positive purchase/gift minutes separately from the signed net total of adjustment entries. Negative adjustments remain visible as negative values and are not silently excluded from the operational summary.
