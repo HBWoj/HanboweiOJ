@@ -254,7 +254,7 @@ def test_attended_session_consumes_once_and_absence_does_not(monkeypatch):
             },
         )
         assert created.status_code == 201
-        session_id = created.json()["id"]
+        session_id = UUID(created.json()["id"])
 
         first = client.post(
             f"/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student.id}",
@@ -702,6 +702,7 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
 
 def test_teacher_can_cancel_unconsumed_session_with_audit_and_idempotent_replay(monkeypatch):
     from datetime import UTC, datetime, timedelta
+    from uuid import UUID
 
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
     engine, db, teacher, client = setup_client("teacher", "cancelteacher")
@@ -762,6 +763,7 @@ def test_teacher_can_cancel_unconsumed_session_with_audit_and_idempotent_replay(
 
 def test_session_cannot_be_cancelled_until_consumed_attendance_is_reversed(monkeypatch):
     from datetime import UTC, datetime, timedelta
+    from uuid import UUID
 
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
     engine, db, teacher, client = setup_client("teacher", "cancelconsumedteacher")
