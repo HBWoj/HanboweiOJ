@@ -14,6 +14,7 @@ from app.domain_models import (
     LessonHourLedgerAllocation,
     LessonHourPackage,
     LessonHourPackageBalance,
+    LessonSession,
 )
 from app.main import app
 from app.models import User
@@ -694,5 +695,123 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         )
         assert [entry.entry_type for entry in entries] == ["expiry", "consumption"]
         assert [entry.delta_units for entry in entries] == [-20, -20]
+    finally:
+        cleanup(engine, db)
+
+
+
+def test_teacher_can_cancel_unconsumed_session_with_audit_and_idempotent_replay(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "cancelteacher")
+    try:
+        student = User(
+            username="cancelstudent",
+            display_name="Cancel Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Cancellation Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        db.commit()
+
+        starts = datetime.now(UTC) + timedelta(days=2)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Session to cancel",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert created.status_code == 201
+        session_id = created.json()["id"]
+
+        cancelled = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session_id}/cancel",
+            json={"reason": "Teacher unavailable; reschedule required."},
+        )
+        assert cancelled.status_code == 200
+        assert cancelled.json()["status"] == "cancelled"
+        assert cancelled.json()["replayed"] is False
+
+        session = db.scalar(select(LessonSession).where(LessonSession.id == session_id))
+        attendance = db.scalar(select(LessonAttendance))
+        assert session.cancelled_by == teacher.id
+        assert session.cancelled_at is not None
+        assert session.cancellation_reason == "Teacher unavailable; reschedule required."
+        assert attendance.status == "cancelled"
+        assert attendance.ledger_id is None
+
+        replay = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session_id}/cancel",
+            json={"reason": "A different retry reason."},
+        )
+        assert replay.status_code == 200
+        assert replay.json()["replayed"] is True
+        assert replay.json()["cancellation_reason"] == "Teacher unavailable; reschedule required."
+    finally:
+        cleanup(engine, db)
+
+
+def test_session_cannot_be_cancelled_until_consumed_attendance_is_reversed(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "cancelconsumedteacher")
+    try:
+        student = User(
+            username="cancelconsumedstudent",
+            display_name="Consumed Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Consumed Cancellation Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=60)
+        db.add(account)
+        db.flush()
+        add_package_balance(db, account, teacher, 60)
+        db.commit()
+
+        starts = datetime.now(UTC) + timedelta(days=2)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Consumed session",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert created.status_code == 201
+        session_id = created.json()["id"]
+        attendance = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session_id}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert attendance.status_code == 200
+
+        rejected = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session_id}/cancel",
+            json={"reason": "Attempt to cancel after attendance."},
+        )
+        assert rejected.status_code == 409
+        session = db.scalar(select(LessonSession).where(LessonSession.id == session_id))
+        stored_attendance = db.scalar(select(LessonAttendance))
+        assert session.status == "scheduled"
+        assert session.cancelled_at is None
+        assert stored_attendance.status == "attended"
+        assert stored_attendance.ledger_id is not None
     finally:
         cleanup(engine, db)
