@@ -812,14 +812,21 @@ def list_student_lesson_sessions(
     student_id: UUID,
     actor: Annotated[User, Depends(get_authenticated_user)],
     db: Annotated[Session, Depends(get_db)],
+    limit: int = 100,
+    offset: int = 0,
 ) -> list[dict]:
+    if not 1 <= limit <= 200:
+        raise HTTPException(status_code=422, detail="limit must be between 1 and 200.")
+    if not 0 <= offset <= 10_000:
+        raise HTTPException(status_code=422, detail="offset must be between 0 and 10000.")
     student = _visible_student(db, actor, student_id)
     rows = db.execute(
         select(LessonAttendance, LessonSession)
         .join(LessonSession, LessonSession.id == LessonAttendance.session_id)
         .where(LessonAttendance.student_id == student.id)
-        .order_by(LessonSession.starts_at.desc())
-        .limit(200)
+        .order_by(LessonSession.starts_at.desc(), LessonSession.id.desc())
+        .limit(limit)
+        .offset(offset)
     ).all()
     return [
         {
