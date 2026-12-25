@@ -901,6 +901,8 @@ def list_student_lesson_sessions(
             "starts_at": session.starts_at,
             "ends_at": session.ends_at,
             "status": session.status,
+            "cancelled_at": session.cancelled_at,
+            "cancellation_reason": session.cancellation_reason,
             "attendance_status": attendance.status,
             "unit_cost_minutes": session.unit_cost_minutes,
             "consumed": (
