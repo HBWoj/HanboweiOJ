@@ -990,8 +990,12 @@ def export_contest_leaderboard_csv(
             *[
                 column
                 for problem in contest_problems
-                for column in (\n                    f"{_spreadsheet_safe_text(problem.label)}得分",\n                    f"{_spreadsheet_safe_text(problem.label)}尝试次数",\n                )
+                for column in (
+                    f"{_spreadsheet_safe_text(problem.label)}得分",
+                    f"{_spreadsheet_safe_text(problem.label)}尝试次数",
+                )
             ],
+
         ]
     )
     for row in standings:
