@@ -48,9 +48,7 @@ def signed_headers(key_id, secret, nonce):
 
 
 def test_keyring_adapter_accepts_current_and_overlap_keys():
-    keyring = RunnerKeyring(
-        {"worker-current": SECRET_CURRENT, "worker-next": SECRET_NEXT}
-    )
+    keyring = RunnerKeyring({"worker-current": SECRET_CURRENT, "worker-next": SECRET_NEXT})
     store = MemoryNonceStore()
 
     verify_runner_request_with_keyring(
