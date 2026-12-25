@@ -5,7 +5,6 @@ import pytest
 from app.runner_gateway_auth import RunnerAuthenticationError
 from app.runner_keyring import RunnerKeyring
 
-
 SECRET_A = "runner-key-current-secret-with-32-bytes-minimum"
 SECRET_B = "runner-key-overlap-secret-with-32-bytes-minimum"
 
