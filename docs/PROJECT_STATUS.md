@@ -818,3 +818,11 @@
 - 修复课时包发放路径遗漏正向 allocation 的问题：新 grant 现在与 package balance、聚合 ledger 在同一事务内写入等额正向 allocation，明确绑定发放包。
 - 测试验证首笔和后续发放均有正确 package ID 与分钟数；幂等重放不会重复分配。历史流水不回填、不伪造来源。
 - 这修复了新发放账本的逐包审计守恒；课时管理仍需继续完成真实 PostgreSQL 并发测试、历史对账/人工迁移流程和定时到期任务等剩余验收。
+
+
+### 2026-12-25：历史课时包 grant allocation 回填迁移
+
+- PR #115 squash merged as `5e69a9041ed6f0a757daed42bb42f11c090dfc32`; final head `b5a52af628b177e137e9c180f4f43653654377ff`; CI run `51753594604`: backend, frontend and container-images all passed, including PostgreSQL `alembic upgrade head`.
+- Alembic 0019 为旧版正向 `purchase_record/gift/adjustment` grant ledger 补齐等额正向 package allocation。只使用原始 ledger 已有且同账户的 `package_id`，不推断历史消费/撤销来源。
+- 迁移遇到缺失 package 或跨账户引用时 fail closed；已有 allocation 跳过；追加式历史分配不会在该数据修复 downgrade 中被删除。
+- 仍需在真实教学数据副本上做逐账户对账和迁移演练；CI 的空库全量迁移通过不等于生产数据迁移已验收。
