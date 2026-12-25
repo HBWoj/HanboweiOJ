@@ -849,3 +849,9 @@
 - CI 等待期间推进不依赖该结果的工作；只在失败时读取失败 job 日志，合并前集中确认必要门槛，并用 expected head SHA 防止竞态。
 - 安全门槛不因提速而降低：生产数据迁移先只读审计/副本演练；未完成独立隔离 Runner 验收前，不执行学生代码、不开放正式判题。
 - PR #116 已通过 PostgreSQL 真实触发器集成测试；下一步聚焦课时并发/原子性验证和生产数据只读对账，不重复检查已完成的 FIFO 实现。
+
+
+### Teacher scheduling concurrency coverage (pending CI)
+A PostgreSQL-only integration test now races overlapping session creation requests for one teacher across two classrooms. It verifies the teacher-row lock prevents both reservations from being accepted. The test skips SQLite; validation awaits PostgreSQL CI.
+
+The PostgreSQL schedule-overlap race uses a barrier immediately before the teacher-row lock statements to ensure the two overlapping requests contend on the same teacher lock.
