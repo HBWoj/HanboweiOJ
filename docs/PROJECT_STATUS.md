@@ -826,3 +826,11 @@
 - Alembic 0019 为旧版正向 `purchase_record/gift/adjustment` grant ledger 补齐等额正向 package allocation。只使用原始 ledger 已有且同账户的 `package_id`，不推断历史消费/撤销来源。
 - 迁移遇到缺失 package 或跨账户引用时 fail closed；已有 allocation 跳过；追加式历史分配不会在该数据修复 downgrade 中被删除。
 - 仍需在真实教学数据副本上做逐账户对账和迁移演练；CI 的空库全量迁移通过不等于生产数据迁移已验收。
+
+
+### 2026-12-25：课时 ledger / allocation 数据库级守恒约束（PR pending）
+
+- 新增 Alembic 0020：所有新插入课时 ledger 在事务提交时必须有 allocation；allocation 总分钟数必须等于 ledger.delta_units，且每个 allocation 的 package 必须属于 ledger.account。
+- 使用 PostgreSQL deferred constraint triggers，支持同一事务内跨多个课时包分配；旧 ledger 不被回溯触发。
+- 新增 PostgreSQL 集成测试：合法跨包分配通过；漏 allocation、分配总额不符、跨账户 package 均被拒绝。
+- CI 改为先执行 `alembic upgrade head` 再跑后端测试，使数据库触发器可在真实 PostgreSQL 服务上被验证。
