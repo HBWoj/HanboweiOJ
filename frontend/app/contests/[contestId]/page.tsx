@@ -394,6 +394,26 @@ export default function ContestDetailPage() {
     }
   }
 
+  async function handleWithdraw() {
+    setError("");
+    setNotice("");
+    setRegistering(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest<{ status: string }>(`/api/v1/contests/${contestId}/withdraw`, {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+      setRegistered(false);
+      setNotice("已退出本场比赛；比赛开始前可以重新报名。");
+      await loadContestData();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "退出比赛失败。");
+    } finally {
+      setRegistering(false);
+    }
+  }
+
   async function handleSubmit(problem: ContestProblem) {
     setError("");
     setNotice("");
@@ -561,6 +581,16 @@ export default function ContestDetailPage() {
               ) : (
                 <p className="cardDescription">目前还没有学生报名或受邀参赛。</p>
               )}
+            </section>
+          ) : null}
+
+          {user?.role === "student" && registered && contest.status === "scheduled" ? (
+            <section className="dashboardCard contestRegister">
+              <h2>已报名参赛</h2>
+              <p className="cardDescription">如果无法参加，可以在比赛开始前退出；退出后可重新报名。</p>
+              <button className="quietButton" type="button" onClick={handleWithdraw} disabled={registering}>
+                {registering ? "正在处理…" : "退出本场比赛"}
+              </button>
             </section>
           ) : null}
 
