@@ -1469,7 +1469,7 @@ def test_contest_owner_can_export_excel_friendly_leaderboard_csv(monkeypatch):
         assert f'contest-{contest_id}-leaderboard.csv' in response.headers[
             "content-disposition"
         ]
-        assert response.content.startswith(b"\\xef\\xbb\\xbf")
+        assert response.content.startswith(bytes.fromhex("efbbbf"))
         assert "排名,选手,总分,解题数,罚时（秒）".encode() in response.content
         assert "CSV测试学生".encode() in response.content
     finally:
