@@ -793,3 +793,12 @@
 - 明确 ASGI 服务端必须在握手阶段校验客户端证书，并通过标准 TLS scope extension 提供 peer certificate chain；应用层只允许从证书 URI SAN/批准的指纹映射身份，禁止从 header/body/query/IP 推断身份。
 - 明确 Uvicorn 虽有 mTLS 握手配置说明，但目前文档未证明它会将 peer cert 暴露到 ASGI TLS extension；不能仅凭能启用 mTLS 就认定满足网关身份提取需求。
 - 本 PR 是部署兼容性/验收契约，不代表已选择或认证生产 ASGI server，更不代表生产网关和沙箱已部署。真实学生代码执行仍保持关闭。
+
+
+### 2026-12-25：Runner mTLS 身份解析与 TLS 绑定认证入口
+
+- PR #112 已 squash 合并，merge commit `444f18905ce137ae16661a87f82802507a54b0c3`；最终 head `b577f6f4bf942ec51b54b91244d039ba6610fe14` 的 CI run `51751375397` backend、frontend、container-images 全部 success（backend 648 tests passed）。
+- 新增 `runner_tls_identity.py`：仅从 ASGI TLS extension 的 peer certificate chain 读取叶证书，限制 ASCII PEM 最大 64 KiB，计算 SHA-256 指纹并匹配不可变 1–128 项 allowlist；缺失 TLS extension/证书、错误 PEM、超限或未知指纹均 fail closed。
+- 新增 TLS 绑定 HTTP 认证入口：先从 TLS peer 证书解析可信 identity，再验证 HMAC、原始请求体和 replay nonce；伪造 identity header 不参与身份判定。
+- HMAC verifier 的 Runner identity 校验扩展为最长 128 字符的受限 URI 形式，以支持 SPIFFE 风格 workload identity。
+- 边界：TLS server 必须先在握手阶段验证证书链、有效期和吊销状态；该代码不执行 PKI 验证、不选定/认证 ASGI server、不创建生产 TLS listener 或 sandbox。学生代码执行继续关闭。
