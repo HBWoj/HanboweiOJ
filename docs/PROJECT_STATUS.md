@@ -853,3 +853,9 @@
 
 ### Contest disqualification audit (pending CI)
 Contest owners/admins can disqualify a registered contestant with a required reason. The decision records actor, timestamp, and reason; repeat calls preserve the original audit. Migration 0021 adds the fields and database constraint while leaving historical disqualifications unattributed rather than fabricating data. Participant management exposes the audit details and a reason-required control. CI pending.
+
+
+### 比赛排行榜 CSV 导出（PR #126 后续提交，CI pending）
+- 新增 owner/admin 专用排行榜 CSV 下载接口，复用现有 JSON 排行榜的权限、计分、封榜和选手名称规则，避免导出路径与页面排行榜产生两套计分口径。
+- 导出包含排名、选手、总分、解题数、罚时，以及每题得分和尝试次数；使用 UTF-8 BOM 兼容常见表格软件，附件文件名使用比赛 UUID。
+- 新增后端回归测试覆盖响应类型、文件名、BOM、表头和选手数据。等待 CI 验证，不宣称测试通过。
