@@ -485,11 +485,21 @@ def test_consumption_allocates_earliest_expiring_packages_first(monkeypatch):
             },
         )
         assert created.status_code == 201
+        commit_count = 0
+        original_commit = db.commit
+
+        def count_commit():
+            nonlocal commit_count
+            commit_count += 1
+            original_commit()
+
+        db.commit = count_commit
         response = client.post(
             f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
             json={"status": "attended"},
         )
         assert response.status_code == 200
+        assert commit_count == 1, "expiry and consumption must commit atomically when attendance succeeds"
         balances = {
             package.id: db.scalar(
                 select(LessonHourPackageBalance.remaining_units).where(
