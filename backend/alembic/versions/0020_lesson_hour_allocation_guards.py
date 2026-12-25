@@ -103,7 +103,9 @@ def downgrade() -> None:
         "DROP TRIGGER IF EXISTS trg_lesson_hour_allocation_matches_ledger "
         "ON lesson_hour_ledger_allocations"
     )
-    op.execute("DROP TRIGGER IF EXISTS trg_lesson_hour_ledger_requires_allocations ON lesson_hour_ledger")
+    op.execute(
+        "DROP TRIGGER IF EXISTS trg_lesson_hour_ledger_requires_allocations ON lesson_hour_ledger"
+    )
     op.execute("DROP FUNCTION IF EXISTS validate_lesson_hour_allocation_insert()")
     op.execute("DROP FUNCTION IF EXISTS validate_lesson_hour_ledger_insert()")
     op.execute("DROP FUNCTION IF EXISTS assert_lesson_hour_ledger_allocation(uuid)")
