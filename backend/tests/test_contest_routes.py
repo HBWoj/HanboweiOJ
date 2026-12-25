@@ -440,6 +440,73 @@ def test_student_can_register_and_view_initial_leaderboard(monkeypatch):
         cleanup(engine, db)
 
 
+def test_student_can_withdraw_before_contest_starts_and_registration_can_be_reopened(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "withdrawcontestteacher")
+    try:
+        created = client.post("/api/v1/contests", json=contest_payload())
+        contest_id = created.json()["id"]
+        client.post(f"/api/v1/contests/{contest_id}/schedule")
+        student = User(
+            username="withdrawconteststudent",
+            display_name="退赛学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        before_start = datetime.now(UTC)
+        monkeypatch.setattr("app.contest_routes._now", lambda: before_start)
+
+        registered = client.post(f"/api/v1/contests/{contest_id}/register")
+        assert registered.status_code == 201
+        withdrawn = client.post(f"/api/v1/contests/{contest_id}/withdraw")
+        assert withdrawn.status_code == 200
+        assert withdrawn.json()["status"] == "withdrawn"
+        participant = db.query(ContestParticipant).one()
+        assert participant.status == "withdrawn"
+
+        repeated = client.post(f"/api/v1/contests/{contest_id}/withdraw")
+        assert repeated.status_code == 200
+        assert repeated.json()["status"] == "withdrawn"
+
+        rejoined = client.post(f"/api/v1/contests/{contest_id}/register")
+        assert rejoined.status_code == 201
+        assert db.query(ContestParticipant).one().status == "registered"
+    finally:
+        cleanup(engine, db)
+
+
+def test_student_cannot_withdraw_after_contest_start(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "latewithdrawteacher")
+    try:
+        payload = contest_payload()
+        starts_at = datetime.fromisoformat(payload["starts_at"])
+        created = client.post("/api/v1/contests", json=payload)
+        contest_id = created.json()["id"]
+        client.post(f"/api/v1/contests/{contest_id}/schedule")
+        student = User(
+            username="latewithdrawstudent",
+            display_name="开赛后退赛学生",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.commit()
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        monkeypatch.setattr("app.contest_routes._now", lambda: starts_at - timedelta(seconds=1))
+        assert client.post(f"/api/v1/contests/{contest_id}/register").status_code == 201
+
+        monkeypatch.setattr("app.contest_routes._now", lambda: starts_at)
+        rejected = client.post(f"/api/v1/contests/{contest_id}/withdraw")
+        assert rejected.status_code == 409
+        assert db.query(ContestParticipant).one().status == "registered"
+    finally:
+        cleanup(engine, db)
+
+
 def test_public_contest_registration_closes_at_exact_start(monkeypatch):
     monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
     engine, db, teacher, client = setup_client("teacher", "exactstartteacher")
