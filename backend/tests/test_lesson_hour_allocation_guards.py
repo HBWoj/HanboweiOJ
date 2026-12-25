@@ -3,7 +3,7 @@ from threading import Barrier
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -164,6 +164,7 @@ def test_postgres_account_row_lock_serializes_competing_consumption():
         actor, account = _new_account(setup)
         account.balance_units = 10
         student_id = account.student_id
+        actor_id = actor.id
         setup.commit()
 
     start = Barrier(2)
@@ -200,5 +201,5 @@ def test_postgres_account_row_lock_serializes_competing_consumption():
             cleanup_session.query(LessonHourAccount).filter_by(
                 student_id=student_id
             ).delete()
-            cleanup_session.query(User).filter_by(id=actor.id).delete()
+            cleanup_session.query(User).filter_by(id=actor_id).delete()
             cleanup_session.commit()
