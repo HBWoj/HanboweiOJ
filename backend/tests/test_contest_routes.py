@@ -1446,7 +1446,7 @@ def test_contest_owner_can_export_excel_friendly_leaderboard_csv(monkeypatch):
         contest_id = UUID(created.json()["id"])
         student = User(
             username="contestcsvstudent",
-            display_name="CSV测试学生",
+            display_name="=1+1",
             password_hash="test-hash",
             role="student",
         )
@@ -1471,6 +1471,6 @@ def test_contest_owner_can_export_excel_friendly_leaderboard_csv(monkeypatch):
         ]
         assert response.content.startswith(bytes.fromhex("efbbbf"))
         assert "排名,选手,总分,解题数,罚时（秒）".encode() in response.content
-        assert "CSV测试学生".encode() in response.content
+        assert b"'=1+1" in response.content
     finally:
         cleanup(engine, db)
