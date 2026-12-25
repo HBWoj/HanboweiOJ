@@ -247,3 +247,34 @@ Do not put the controller, API and Runner on one unrestricted bridge and call th
 The Runner client now sends `X-Runner-Key-Id` and includes that identifier in the HMAC canonical byte sequence. The reusable verifier requires the expected active key identifier, rejects unknown/mismatched identifiers before replay-store access, and namespaces nonce claims by authenticated identity plus key identifier. This provides the protocol hook needed for bounded key-rotation overlap and independent per-environment keyrings.
 
 Regression tests cover client emission, signature binding, mismatched/revoked identifiers, invalid identifier syntax, and nonce namespace separation. This is **not** a deployed keyring or production gateway: the worker currently uses the compatibility identifier `default` unless explicitly configured in a later deployment slice; no gateway endpoint, trusted transport identity, rotation operator workflow, or isolated execution supervisor is delivered by this change. Production execution remains disabled.
+
+
+## 11. Production workload identity and credential operations
+
+This section specifies how a production gateway establishes the controller identity and provisions HMAC keyrings. It is a deployment contract only; it does not claim that certificates, secret stores or a production gateway have been provisioned.
+
+### Authenticated transport identity
+
+- Prefer direct mutual TLS from the dedicated judge controller to the Runner gateway over a private endpoint. The gateway validates the client certificate chain against a dedicated Runner-client CA, checks validity/revocation policy, and maps the certificate's exact URI SAN to a pre-provisioned controller identity such as `spiffe://hanbowei.example/runner/controller/prod`.
+- The gateway derives `identity` exclusively from the validated TLS peer certificate. The HMAC verifier's `identity` argument must equal this derived value. Never accept an identity supplied by a JSON field, query parameter, ordinary HTTP header or untrusted proxy header.
+- Do not terminate mTLS at a general-purpose public ingress and then trust `X-Forwarded-Client-Cert` by default. If a dedicated proxy must terminate mTLS, the gateway must accept traffic only from that proxy over a separately authenticated private hop; the proxy must strip all client-supplied identity headers and inject a cryptographically protected, single-source identity assertion. This proxy mode needs its own spoofing and path-bypass tests. Direct mTLS is the simpler default.
+- Use distinct identities and trust roots for development, staging and production. A development certificate or HMAC key must never authenticate to production. Reject missing, expired, unknown-CA, wrong-SAN and revoked certificates before reading or dispatching a job.
+- Certificate rotation uses an overlap window: trust the new certificate/CA before switching the controller, verify successful new-identity handshakes, then revoke the old certificate. Record certificate serial/fingerprint and mapped identity in audit events, never private key material.
+
+### HMAC keyring provisioning and rotation
+
+- Provision the bounded JSON keyring through the host's secret manager or an orchestrator-mounted secret file readable only by the gateway service account (for example, root-owned directory and a read-only file with restrictive permissions). Do not commit secrets, place them in image layers, expose them in diagnostics, or log their values. Avoid ordinary environment variables for long-lived production secrets when a file-backed secret facility is available.
+- The gateway validates the complete keyring at startup using the existing strict parser. Startup fails closed on missing/oversized/malformed configuration, duplicate IDs, invalid IDs, weak secrets or an empty key set. Never fall back to a development/default secret.
+- Rotation procedure: provision a new key ID and high-entropy secret to the gateway; deploy the matching client key; verify signed requests using the new ID; retain the old ID only for the explicitly bounded overlap period; then remove the old ID and confirm it is rejected before replay-store access. Each environment has an independent keyring.
+- Reload must be atomic: build and validate a new immutable keyring off-path, then swap the active reference only after full validation. A failed reload leaves the last known-good configuration active only if policy explicitly permits it; otherwise the gateway stops accepting new work. Never partially apply a keyring.
+- Audit rotation actor, environment, key ID, timestamps and outcome. Never record secret bytes or derived HMAC signatures. Restrict who can read, write or rotate the secret source and alert on failed reloads, unknown key IDs and repeated authentication failures.
+
+### Required integration tests
+
+- A client certificate with the expected URI SAN authenticates; missing, expired, wrong-CA, wrong-SAN and revoked certificates fail before request-body dispatch.
+- A request identity header/body field cannot override the identity derived from the TLS peer certificate; proxy identity assertions cannot be spoofed from an untrusted network path.
+- Development credentials and certificates cannot authenticate to staging or production.
+- During key overlap, both explicitly active key IDs work; after revocation, the old ID fails before nonce claim. Malformed replacement configuration never partially replaces the active keyring.
+- Secret values never appear in application logs, startup errors, metrics labels, audit records or container image layers.
+
+These controls establish only the controller-to-gateway trust boundary. They do not make the sandbox safe: a separate execution node, supervisor-enforced isolation, per-submission resource/network limits, teardown guarantees and target-host adversarial acceptance remain mandatory.
