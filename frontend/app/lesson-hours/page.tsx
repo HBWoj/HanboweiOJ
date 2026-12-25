@@ -73,6 +73,7 @@ export default function LessonHoursPage() {
   const [notice, setNotice] = useState("");
   const [classroomId, setClassroomId] = useState("");
   const [sessions, setSessions] = useState<LessonSessionSummary[]>([]);
+  const [sessionOffset, setSessionOffset] = useState(0);
   const [studentSessions, setStudentSessions] = useState<StudentLessonSession[]>([]);
   const [sessionTitle, setSessionTitle] = useState("");
   const [startsAt, setStartsAt] = useState("");
@@ -86,11 +87,13 @@ export default function LessonHoursPage() {
     setData(result);
   }, []);
 
-  const loadSessions = useCallback(async (id: string) => {
+  const loadSessions = useCallback(async (id: string, offset = 0) => {
+    const query = new URLSearchParams({ limit: "100", offset: String(offset) });
     const result = await apiRequest<LessonSessionSummary[]>(
-      `/api/v1/teacher/classrooms/${encodeURIComponent(id)}/lesson-sessions`,
+      `/api/v1/teacher/classrooms/${encodeURIComponent(id)}/lesson-sessions?${query.toString()}`,
     );
     setSessions(result);
+    setSessionOffset(offset);
   }, []);
 
   useEffect(() => {
@@ -203,6 +206,19 @@ export default function LessonHoursPage() {
       await loadAccount(studentId.trim());
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "到期课时核销失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSessionPage(offset: number) {
+    if (!classroomId.trim()) return;
+    setError("");
+    setBusy(true);
+    try {
+      await loadSessions(classroomId.trim(), offset);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "课次信息暂时无法加载。");
     } finally {
       setBusy(false);
     }
@@ -405,6 +421,21 @@ export default function LessonHoursPage() {
                   ))}
                 </article>
               ))}
+              <div className="learningActions" aria-label="班级课次分页">
+                <button
+                  className="quietButton"
+                  type="button"
+                  disabled={busy || sessionOffset === 0}
+                  onClick={() => void handleSessionPage(Math.max(0, sessionOffset - 100))}
+                >上一页</button>
+                <span>第 {Math.floor(sessionOffset / 100) + 1} 页</span>
+                <button
+                  className="quietButton"
+                  type="button"
+                  disabled={busy || sessions.length < 100 || sessionOffset >= 10_000}
+                  onClick={() => void handleSessionPage(sessionOffset + 100)}
+                >下一页</button>
+              </div>
             </section>
           ) : null}
 
