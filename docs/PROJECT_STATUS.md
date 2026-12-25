@@ -853,3 +853,5 @@
 
 ### Teacher scheduling concurrency coverage (pending CI)
 A PostgreSQL-only integration test now races overlapping session creation requests for one teacher across two classrooms. It verifies the teacher-row lock prevents both reservations from being accepted. The test skips SQLite; validation awaits PostgreSQL CI.
+
+The PostgreSQL schedule-overlap race uses a barrier immediately before the teacher-row lock statements to ensure the two overlapping requests contend on the same teacher lock.
