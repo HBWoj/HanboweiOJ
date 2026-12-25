@@ -254,6 +254,10 @@ def test_postgres_rejected_ledger_rolls_back_account_and_package_balance_changes
         assert verify.query(LessonHourLedger).filter_by(
             idempotency_key=ledger_key
         ).count() == 0
+        verify.query(LessonHourPackageBalance).filter_by(
+            package_id=package_id
+        ).delete()
+        verify.query(LessonHourPackage).filter_by(id=package_id).delete()
         verify.query(LessonHourAccount).filter_by(
             student_id=student_id
         ).delete()
