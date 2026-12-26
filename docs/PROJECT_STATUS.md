@@ -965,3 +965,5 @@
 - 补强开赛后退出测试的时区夹具：兼容 SQLite 读回无 tzinfo 的时间戳，测试时显式恢复 UTC，避免把测试环境的 naive datetime 误当业务行为。
 
 - 排行榜自动刷新遇到权限撤销（服务端 404 Contest not found）时，清空旧排行榜并撤销本地 registered 状态；仅对暂时性网络/服务错误保留上次成功快照，避免已退出/被取消资格的学生继续看到过期成绩。
+
+- PR #149 第二轮 backend Ruff lint 已通过；formatter 仅要求将开赛时间测试中的条件表达式整体括号化，已按 formatter diff 修正。
