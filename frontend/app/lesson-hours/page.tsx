@@ -319,6 +319,9 @@ export default function LessonHoursPage() {
   }
 
   async function handleCancelSession(sessionId: string) {
+    if (!window.confirm("确定取消此课次吗？待确认出勤将标记为取消，已消课记录不会自动退款。")) {
+      return;
+    }
     const reason = (cancellationReasons[sessionId] ?? "").trim();
     if (reason.length < 3 || reason.length > 500) {
       setError("请填写 3 至 500 个字符的取消原因。");
