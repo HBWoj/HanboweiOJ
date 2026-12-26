@@ -16,7 +16,7 @@ type LessonSessionSummary = {
   status: string;
   cancellation_reason: string | null;
   cancelled_at: string | null;
-  attendance: Array<{ id: string; student_id: string; display_name: string; username: string; status: string; consumed: boolean }>;
+  attendance: Array<{ id: string; student_id: string; display_name: string; username: string; status: string; consumed: boolean; reversed: boolean }>;
 };
 
 type StudentLessonSession = {
@@ -83,6 +83,7 @@ export default function LessonHoursPage() {
   const [durationMinutes, setDurationMinutes] = useState("60");
   const [costMinutes, setCostMinutes] = useState("60");
   const [cancellationReasons, setCancellationReasons] = useState<Record<string, string>>({});
+  const [reversalReasons, setReversalReasons] = useState<Record<string, string>>({});
 
   const loadAccount = useCallback(async (id: string) => {
     const result = await apiRequest<LessonHours>(
@@ -288,6 +289,35 @@ export default function LessonHoursPage() {
     }
   }
 
+  async function handleReverseAttendance(sessionId: string, attendanceId: string, studentIdValue: string) {
+    const reason = (reversalReasons[attendanceId] ?? "").trim();
+    if (reason.length < 3 || reason.length > 500) {
+      setError("请填写 3 至 500 个字符的冲正原因。");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest(
+        `/api/v1/admin/lesson-attendance/${encodeURIComponent(attendanceId)}/reverse`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({ reason }),
+        },
+      );
+      setNotice("课时冲正已登记，原消课流水保留并追加反向流水。");
+      await loadSessions(classroomId.trim());
+      if (studentId.trim() === studentIdValue) await loadAccount(studentIdValue);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "课时冲正失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleCancelSession(sessionId: string) {
     const reason = (cancellationReasons[sessionId] ?? "").trim();
     if (reason.length < 3 || reason.length > 500) {
@@ -433,7 +463,30 @@ export default function LessonHoursPage() {
                   ) : null}
                   {session.attendance.map((item) => (
                     <div className="learningActions" key={item.id}>
-                      <span>{item.display_name}（{item.username}） · {item.status}{item.consumed ? " · 已消课" : ""}</span>
+                      <span>{item.display_name}（{item.username}） · {item.status}{item.consumed ? " · 已消课" : item.reversed ? " · 已冲正" : ""}</span>
+                      {user.role === "admin" && item.consumed ? (
+                        <div className="compactForm">
+                          <label htmlFor={`reversal-reason-${item.id}`}>冲正原因（必填，3–500 字符）</label>
+                          <input
+                            id={`reversal-reason-${item.id}`}
+                            value={reversalReasons[item.id] ?? ""}
+                            maxLength={500}
+                            onChange={(event) => setReversalReasons((current) => ({
+                              ...current,
+                              [item.id]: event.target.value,
+                            }))}
+                            placeholder="例如：误确认出勤，需要退回课时"
+                          />
+                          <button
+                            className="quietButton"
+                            type="button"
+                            disabled={busy || (reversalReasons[item.id] ?? "").trim().length < 3}
+                            onClick={() => void handleReverseAttendance(session.id, item.id, item.student_id)}
+                          >
+                            {busy ? "处理中…" : "冲正消课"}
+                          </button>
+                        </div>
+                      ) : null}
                       {item.status === "pending" ? (
                         <>
                           <button className="quietButton" type="button" disabled={busy} onClick={() => void handleAttendance(session.id, item.student_id, "attended")}>确认出勤并消课</button>
