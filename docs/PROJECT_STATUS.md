@@ -891,3 +891,5 @@
 - PR #144 第二轮 CI 暴露两处历史课时测试格式不符合 Ruff formatter；已按 formatter 输出修正 `test_lesson_hour_expiry_worker.py` 与 `test_lesson_hour_routes.py`，等待重新验证。
 
 - PR #144 第二次 Ruff formatter 检查进一步指出两处断言应合并 `select(...).where(...)` 行；已按实际 formatter diff 修正，等待第三轮 backend CI。
+
+- PR #144 第三轮后端测试发现账户故障隔离测试夹具中的学生用户名超出规范长度；已缩短用户名，修正后待重新运行 657 项后端测试。
