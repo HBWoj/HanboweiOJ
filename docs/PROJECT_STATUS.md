@@ -910,3 +910,5 @@
 - PR #143 已合并 PR #144 的 worker 实现并同步 main；PR #145 分支已同步合并后的 expiry worker 基线，保留跨班级排课保护变更。
 
 - PR #143 已合并 main（含课时到期核销 worker）；PR #145 已改为直接基于 main，验证跨班级排课和成员课次同步的完整测试集。
+
+- PR #145 首轮 CI 的 Ruff 检查发现新增测试中一处未使用模型导入、一个无用 package_id 变量和一个未使用 admin 解包变量；均已清理，并按 Ruff import sorting 拆分数据库导入。
