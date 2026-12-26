@@ -58,3 +58,15 @@
 - 每条 allocation 必须指向与 ledger 相同账户下的课时包；跨账户分配、漏分配或金额不守恒均由 PostgreSQL 在提交时拒绝。
 - 采用 DEFERRABLE INITIALLY DEFERRED，允许一次消课/撤销跨多个包写入多条 allocation，在事务提交时统一核验；旧历史 ledger 不会被追溯触发或改写。
 - 新增 PostgreSQL 集成测试覆盖合法跨包分配、缺少 allocation、allocation 合计不符和跨账户引用。CI 顺序调整为先升级迁移，再执行后端测试。
+
+
+## 2026-12-26：外部调度式课时到期核销 worker（实现待 CI）
+
+- 新增 `backend/app/lesson_hour_expiry_worker.py`，提供单次批处理入口 `python -m app.lesson_hour_expiry_worker`，可由受控 cron/Kubernetes CronJob 等外部调度器周期触发。
+- worker 先只读发现到期且仍有余额的账户，再逐账户开启独立事务并锁定账户行；调用现有追加式到期核销服务，逐账户提交，避免一个账户异常回滚其他账户。
+- 使用 PostgreSQL `FOR UPDATE SKIP LOCKED` 支持多个 worker 实例并行；启动时拒绝非 PostgreSQL，避免 SQLite 忽略行锁而被误当成并发安全环境。
+- 必须配置 `LESSON_HOUR_EXPIRY_ACTOR_ID` 指向一个启用状态的管理员用户，核销流水保留可追溯操作人；缺失、无效或非管理员身份均拒绝启动。
+- 单账户失败会回滚该账户、记录不含个人信息的异常类型并继续处理其他账户；本轮有失败时进程以非零退出，供外部调度器告警/重试。
+- 新增测试覆盖到期包只核销一次、有效包余额保留、ledger/allocation金额与包来源一致，以及拒绝非管理员系统操作人。
+- **部署边界：** 本提交只提供单次 worker 程序，不自动创建定时任务，不代表生产环境已部署。正式启用前需在 PostgreSQL 部署中配置受保护的数据库凭据和管理员 actor UUID，并由运维平台配置周期调度、退出码告警及运行日志留存；不得在开发 SQLite 环境启用。
+- 本切片尚未本地执行；需由 CI 验证。到期通知、SLA/延迟指标、生产 PostgreSQL 多实例并发验收仍未完成。
