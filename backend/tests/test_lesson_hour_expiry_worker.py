@@ -132,9 +132,7 @@ def test_expiry_worker_settles_due_packages_once_per_account():
                 len(
                     list(
                         db.scalars(
-                            select(LessonHourLedger).where(
-                                LessonHourLedger.entry_type == "expiry"
-                            )
+                            select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry")
                         )
                     )
                 )
