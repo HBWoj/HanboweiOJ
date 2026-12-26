@@ -129,7 +129,11 @@ def test_expiry_worker_settles_due_packages_once_per_account():
         }
         with session_factory() as db:
             assert len(
-                list(db.scalars(select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry")))
+                list(
+                    db.scalars(
+                        select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry")
+                    )
+                )
             ) == 1
     finally:
         engine.dispose()
