@@ -347,7 +347,7 @@ def add_student_to_classroom(
                 ClassroomMembership.student_id == student.id,
                 ClassroomMembership.status == "active",
                 LessonSession.classroom_id != classroom.id,
-                LessonSession.status != "cancelled",
+                LessonSession.status == "scheduled",
                 overlaps,
             )
             .limit(1)
