@@ -885,3 +885,5 @@
 - 运行手册见 `docs/LESSON_HOUR_EXPIRY_WORKER_OPERATIONS.md`，涵盖 PostgreSQL 前置条件、外部调度、退出码告警、最小权限和账务回退边界。
 
 - 到期 worker 故障日志增加账户 UUID 与异常类型，避免打印异常消息或学生个人信息；新增测试验证故障定位字段存在且异常消息不泄露。
+
+- PR #144 首轮 CI 发现 worker 的 `Callable` 导入位置不符合 Ruff UP035；已改为 `collections.abc.Callable`，等待重新运行 backend lint/tests。
