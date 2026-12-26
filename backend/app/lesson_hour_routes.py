@@ -427,11 +427,13 @@ def create_lesson_session(
         student_conflict = db.scalar(
             select(LessonSession.id)
             .join(
-                LessonAttendance,
-                LessonAttendance.session_id == LessonSession.id,
+                ClassroomMembership,
+                ClassroomMembership.classroom_id == LessonSession.classroom_id,
             )
             .where(
-                LessonAttendance.student_id.in_(members),
+                ClassroomMembership.student_id.in_(members),
+                ClassroomMembership.status == "active",
+                LessonSession.classroom_id != classroom.id,
                 LessonSession.status == "scheduled",
                 LessonSession.starts_at < payload.ends_at,
                 LessonSession.ends_at > payload.starts_at,
