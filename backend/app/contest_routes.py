@@ -469,7 +469,9 @@ def withdraw_from_contest(
     if contest is None:
         raise HTTPException(status_code=404, detail="Contest not found.")
     if _effective_status(contest, _now()) != ContestStatus.SCHEDULED.value:
-        raise HTTPException(status_code=409, detail="Withdrawal is closed after the contest starts.")
+        raise HTTPException(
+            status_code=409, detail="Withdrawal is closed after the contest starts."
+        )
 
     participant = db.scalar(
         select(ContestParticipant)
