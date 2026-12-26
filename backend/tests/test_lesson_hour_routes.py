@@ -1167,9 +1167,7 @@ def test_cancel_lesson_session_records_reason_and_cancels_pending_attendance(mon
         db.refresh(session)
         assert session.cancellation_reason == "教师临时调整，课程改期"
 
-        teacher_schedule = client.get(
-            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions"
-        )
+        teacher_schedule = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions")
         assert teacher_schedule.status_code == 200
         assert teacher_schedule.json()[0]["cancellation_reason"] == "教师临时调整，课程改期"
         student_schedule = client.get(f"/api/v1/students/{student.id}/lesson-sessions")
