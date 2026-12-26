@@ -1201,9 +1201,7 @@ def test_adding_student_creates_attendance_for_upcoming_class_sessions(monkeypat
         assert scheduled.status_code == 201
         session_id = UUID(scheduled.json()["id"])
         assert (
-            db.scalar(
-                select(LessonAttendance).where(LessonAttendance.session_id == session_id)
-            )
+            db.scalar(select(LessonAttendance).where(LessonAttendance.session_id == session_id))
             is None
         )
 
