@@ -22,7 +22,7 @@ pytestmark = pytest.mark.skipif(
 
 def test_postgres_concurrent_scheduling_serializes_shared_student(monkeypatch):
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
-    token = uuid4().hex
+    token = uuid4().hex[:8]
     with Session(engine) as db:
         admin = User(
             username=f"schedule_admin_{token}",
