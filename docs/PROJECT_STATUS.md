@@ -941,3 +941,5 @@
 - 未硬编码请假/缺勤收费规则；仍需机构确认通知时限、扣课规则和补课期限后再配置实现。
 
 - PR #147 首轮 backend Ruff 检查仅发现 Alembic migration 与测试文件的 import 排序问题；已按 Ruff import-sort 输出修正，未改变业务逻辑。前端已通过，容器镜像和新 head backend 待重新验证。
+
+- PR #147 第二轮 backend Ruff lint 已通过，formatter 仅要求将课次锁定的 select 链压为一行；已按 CI 输出修正。前端已通过；后续 backend 迁移与测试、容器镜像检查待新 head 验证。
