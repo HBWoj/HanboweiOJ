@@ -514,7 +514,8 @@ def list_lesson_sessions(
                     "display_name": display_name,
                     "username": username,
                     "status": item.status,
-                    "consumed": item.ledger_id is not None,
+                    "consumed": item.ledger_id is not None and item.reversal_ledger_id is None,
+                    "reversed": item.reversal_ledger_id is not None,
                 }
             )
 
@@ -526,6 +527,8 @@ def list_lesson_sessions(
             "ends_at": session.ends_at,
             "unit_cost_minutes": session.unit_cost_minutes,
             "status": session.status,
+            "cancellation_reason": session.cancellation_reason,
+            "cancelled_at": session.cancelled_at,
             "attendance": attendance_by_session[session.id],
         }
         for session in sessions
@@ -950,6 +953,8 @@ def list_student_lesson_sessions(
             "starts_at": session.starts_at,
             "ends_at": session.ends_at,
             "status": session.status,
+            "cancellation_reason": session.cancellation_reason,
+            "cancelled_at": session.cancelled_at,
             "attendance_status": attendance.status,
             "unit_cost_minutes": session.unit_cost_minutes,
             "consumed": (
