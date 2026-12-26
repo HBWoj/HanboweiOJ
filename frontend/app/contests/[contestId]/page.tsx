@@ -310,7 +310,14 @@ export default function ContestDetailPage() {
       try {
         const rows = await apiRequest<Standing[]>(`/api/v1/contests/${contestId}/leaderboard`);
         if (active) setStandings(rows);
-      } catch {
+      } catch (caught) {
+        if (caught instanceof Error && caught.message.includes("Contest not found")) {
+          if (active) {
+            setStandings([]);
+            setRegistered(false);
+          }
+          return;
+        }
         // Keep the last successful scoreboard snapshot during transient network errors.
       } finally {
         refreshing = false;
