@@ -893,3 +893,5 @@
 - PR #144 第二次 Ruff formatter 检查进一步指出两处断言应合并 `select(...).where(...)` 行；已按实际 formatter diff 修正，等待第三轮 backend CI。
 
 - PR #144 第三轮后端测试发现账户故障隔离测试夹具中的学生用户名超出规范长度；已缩短用户名，修正后待重新运行 657 项后端测试。
+
+- PR #144 最终 CI 已全绿：backend 657 passed、1 warning，frontend 与 container-images 均成功；当前 PR 可进入合并流程。
