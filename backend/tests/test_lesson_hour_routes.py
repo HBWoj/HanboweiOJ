@@ -495,6 +495,30 @@ def test_legacy_attendance_reversal_uses_explicit_recovery_package(monkeypatch):
         assert reversal_allocation.delta_units == 30
         assert reversal_allocation.reverses_allocation_id is None
         assert db.get(LessonHourAccount, account.id).balance_units == 60
+
+        replay = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
+            json={"reason": "重复请求不得再次创建恢复包"},
+        )
+        assert replay.status_code == 200
+        assert replay.json()["replayed"] is True
+        assert replay.json()["balance_units"] == 60
+        assert len(
+            list(
+                db.scalars(
+                    select(LessonHourPackage).where(
+                        LessonHourPackage.source_type == "reversal_recovery"
+                    )
+                )
+            )
+        ) == 1
+        assert len(
+            list(
+                db.scalars(
+                    select(LessonHourLedger).where(LessonHourLedger.entry_type == "reversal")
+                )
+            )
+        ) == 1
     finally:
         cleanup(engine, db)
 
