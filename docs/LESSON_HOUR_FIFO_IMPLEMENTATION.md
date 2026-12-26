@@ -31,7 +31,7 @@
 - 管理员可通过 `POST /api/v1/admin/students/{student_id}/lesson-hour-expiries/settle` 手动触发某学员到期核销；该操作可重复调用，已核销包不会再次产生流水。
 - 出勤消课前，在账户锁内先核对全部逐包余额与账户聚合余额，再将到期包余额逐包写入负向 `expiry` ledger 与负 allocation，并将逐包余额置零。到期流水先独立提交，因此即使随后出勤因余额不足被拒绝，到期核销仍然保留。
 - 发放接口接受未来的带时区 `expires_at`；重复幂等请求必须连同到期时间完全一致。未到期包仍按 FIFO 参与消课。
-- 当前没有后台定时任务；管理员手动触发和出勤前结算是可用入口。生产部署前仍需补充定时调度、运行告警、到期通知、时区策略确认和真实 PostgreSQL 并发测试。自动任务未部署，不得宣称无人值守到期处理完成。
+- 当前生产环境尚未部署后台定时任务；管理员手动触发和出勤前结算是已存在入口。外部调度 worker 程序已在 PR #144 提供，但仍需运维配置 PostgreSQL 环境、审计 actor、cron/CronJob、运行告警和日志留存；到期通知、时区策略确认和真实 PostgreSQL 并发测试仍待完成。不得宣称无人值守到期处理已在生产启用。
 
 
 ## 2026-12-25：grant allocation 守恒修复
@@ -58,3 +58,17 @@
 - 每条 allocation 必须指向与 ledger 相同账户下的课时包；跨账户分配、漏分配或金额不守恒均由 PostgreSQL 在提交时拒绝。
 - 采用 DEFERRABLE INITIALLY DEFERRED，允许一次消课/撤销跨多个包写入多条 allocation，在事务提交时统一核验；旧历史 ledger 不会被追溯触发或改写。
 - 新增 PostgreSQL 集成测试覆盖合法跨包分配、缺少 allocation、allocation 合计不符和跨账户引用。CI 顺序调整为先升级迁移，再执行后端测试。
+
+
+## 2026-12-26：外部调度式课时到期核销 worker（实现待 CI）
+
+- 新增 `backend/app/lesson_hour_expiry_worker.py`，提供单次批处理入口 `python -m app.lesson_hour_expiry_worker`，可由受控 cron/Kubernetes CronJob 等外部调度器周期触发。
+- worker 先只读发现到期且仍有余额的账户，再逐账户开启独立事务并锁定账户行；调用现有追加式到期核销服务，逐账户提交，避免一个账户异常回滚其他账户。
+- 使用 PostgreSQL `FOR UPDATE SKIP LOCKED` 支持多个 worker 实例并行；启动时拒绝非 PostgreSQL，避免 SQLite 忽略行锁而被误当成并发安全环境。
+- 必须配置 `LESSON_HOUR_EXPIRY_ACTOR_ID` 指向一个启用状态的管理员用户，核销流水保留可追溯操作人；缺失、无效或非管理员身份均拒绝启动。
+- 单账户失败会回滚该账户、记录不含个人信息的异常类型并继续处理其他账户；本轮有失败时进程以非零退出，供外部调度器告警/重试。
+- 新增测试覆盖到期包只核销一次、有效包余额保留、ledger/allocation金额与包来源一致，以及拒绝非管理员系统操作人。
+- **部署边界：** 本提交只提供单次 worker 程序，不自动创建定时任务，不代表生产环境已部署。正式启用前需在 PostgreSQL 部署中配置受保护的数据库凭据和管理员 actor UUID，并由运维平台配置周期调度、退出码告警及运行日志留存；不得在开发 SQLite 环境启用。
+- 本切片尚未本地执行；需由 CI 验证。到期通知、SLA/延迟指标、生产 PostgreSQL 多实例并发验收仍未完成。
+
+- 增加账户隔离回归：模拟单个账户核销异常，确认该账户事务回滚、其他账户仍成功处理，worker 汇总失败数并可向调度器返回非零状态。

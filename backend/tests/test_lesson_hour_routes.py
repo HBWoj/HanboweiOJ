@@ -389,6 +389,146 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         cleanup(engine, db)
 
 
+def test_legacy_attendance_reversal_uses_explicit_recovery_package(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "legacyhourrefund")
+    try:
+        student = User(
+            username="legacyrefundstudent",
+            display_name="Legacy Refund Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=admin.id, name="Legacy Refund Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=60)
+        db.add(account)
+        db.flush()
+        original_package = add_package_balance(db, account, admin, 60)
+        db.commit()
+
+        starts = datetime(2027, 1, 8, 9, 0, tzinfo=UTC)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Legacy correction lesson",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert created.status_code == 201
+        attendance_id = db.scalar(select(LessonAttendance)).id
+        consumed = client.post(
+            f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert consumed.status_code == 200
+        original_consumption = db.scalar(
+            select(LessonHourLedger).where(LessonHourLedger.entry_type == "consumption")
+        )
+        original_allocations = list(
+            db.scalars(
+                select(LessonHourLedgerAllocation).where(
+                    LessonHourLedgerAllocation.ledger_id == original_consumption.id
+                )
+            )
+        )
+        assert len(original_allocations) == 1
+
+        # Model a pre-allocation historical consumption: its source package is unknown.
+        for allocation in original_allocations:
+            db.delete(allocation)
+        db.commit()
+
+        reversal = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
+            json={"reason": "历史课时记录无法追溯原始课时包"},
+        )
+        assert reversal.status_code == 200
+        assert reversal.json()["refunded_minutes"] == 30
+        assert reversal.json()["balance_units"] == 60
+
+        recovery_packages = list(
+            db.scalars(
+                select(LessonHourPackage).where(
+                    LessonHourPackage.source_type == "reversal_recovery"
+                )
+            )
+        )
+        assert len(recovery_packages) == 1
+        recovery = recovery_packages[0]
+        assert recovery.title == "Historical attendance reversal recovery"
+        assert recovery.account_id == account.id
+        assert recovery.total_units == 30
+        assert recovery.expires_at is None
+
+        original_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id == original_package.id
+            )
+        )
+        recovery_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id == recovery.id
+            )
+        )
+        assert original_balance.remaining_units == 30
+        assert recovery_balance.remaining_units == 30
+
+        reversal_ledger = db.scalar(
+            select(LessonHourLedger).where(LessonHourLedger.entry_type == "reversal")
+        )
+        assert reversal_ledger.package_id == recovery.id
+        reversal_allocation = db.scalar(
+            select(LessonHourLedgerAllocation).where(
+                LessonHourLedgerAllocation.ledger_id == reversal_ledger.id
+            )
+        )
+        assert reversal_allocation.package_id == recovery.id
+        assert reversal_allocation.delta_units == 30
+        assert reversal_allocation.reverses_allocation_id is None
+        assert db.get(LessonHourAccount, account.id).balance_units == 60
+
+        replay = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
+            json={"reason": "重复请求不得再次创建恢复包"},
+        )
+        assert replay.status_code == 200
+        assert replay.json()["replayed"] is True
+        assert replay.json()["balance_units"] == 60
+        assert (
+            len(
+                list(
+                    db.scalars(
+                        select(LessonHourPackage).where(
+                            LessonHourPackage.source_type == "reversal_recovery"
+                        )
+                    )
+                )
+            )
+            == 1
+        )
+        assert (
+            len(
+                list(
+                    db.scalars(
+                        select(LessonHourLedger).where(LessonHourLedger.entry_type == "reversal")
+                    )
+                )
+            )
+            == 1
+        )
+    finally:
+        cleanup(engine, db)
+
+
 def test_teacher_cannot_reverse_lesson_attendance(monkeypatch):
     from uuid import uuid4
 
