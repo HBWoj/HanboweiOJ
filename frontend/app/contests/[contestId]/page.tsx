@@ -435,7 +435,6 @@ export default function ContestDetailPage() {
       setRegistered(false);
       setStandings([]);
       setNotice("已退出本场比赛报名；比赛开始后不能再退出。");
-      await loadContestData();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "退出报名失败。");
     } finally {
