@@ -1232,16 +1232,19 @@ def test_adding_student_creates_attendance_for_upcoming_class_sessions(monkeypat
             json={"student_id": str(student.id)},
         )
         assert rejoined.status_code == 200
-        assert len(
-            list(
-                db.scalars(
-                    select(LessonAttendance).where(
-                        LessonAttendance.session_id == session_id,
-                        LessonAttendance.student_id == student.id,
+        assert (
+            len(
+                list(
+                    db.scalars(
+                        select(LessonAttendance).where(
+                            LessonAttendance.session_id == session_id,
+                            LessonAttendance.student_id == student.id,
+                        )
                     )
                 )
             )
-        ) == 1
+            == 1
+        )
     finally:
         cleanup(engine, db)
 
