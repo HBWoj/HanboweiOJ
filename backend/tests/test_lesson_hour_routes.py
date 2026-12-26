@@ -871,7 +871,7 @@ def test_student_cannot_be_double_booked_across_different_teachers(monkeypatch):
     from datetime import UTC, datetime, timedelta
 
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, admin, client = setup_client("admin", "scheduleadmin")
+    engine, db, _admin, client = setup_client("admin", "scheduleadmin")
     try:
         teacher_one = User(
             username="scheduleteacherone",
