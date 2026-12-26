@@ -12,7 +12,9 @@ from app.domain_models import (
     Assignment,
     Classroom,
     ClassroomMembership,
+    LessonAttendance,
     LessonProgress,
+    LessonSession,
     Problem,
     ProblemVersion,
     Submission,
@@ -1160,5 +1162,141 @@ def test_teacher_can_inspect_course_progress_only_for_active_students_in_owned_c
             f"/api/v1/teacher/classrooms/{classroom.id}/learning/curriculum/students/{active_student.id}"
         )
         assert forbidden_student.status_code == 403
+    finally:
+        cleanup(engine, db)
+
+
+def test_adding_student_creates_attendance_for_upcoming_class_sessions(monkeypatch):
+    monkeypatch.setattr("app.classroom_routes._require_origin_and_csrf", lambda request: None)
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "rosterscheduleadmin")
+    try:
+        teacher = User(
+            username="rosterscheduleteacher",
+            display_name="Roster Teacher",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        student = User(
+            username="rosterschedulestudent",
+            display_name="Roster Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([teacher, student])
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Roster Schedule Class")
+        db.add(classroom)
+        db.commit()
+
+        starts = datetime(2027, 3, 1, 9, 0, tzinfo=UTC)
+        scheduled = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Upcoming session",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert scheduled.status_code == 201
+        session_id = UUID(scheduled.json()["id"])
+        assert db.scalar(select(LessonAttendance).where(LessonAttendance.session_id == session_id)) is None
+
+        added = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/students",
+            json={"student_id": str(student.id)},
+        )
+        assert added.status_code == 200
+        attendance = db.scalar(
+            select(LessonAttendance).where(
+                LessonAttendance.session_id == session_id,
+                LessonAttendance.student_id == student.id,
+            )
+        )
+        assert attendance is not None
+        assert attendance.status == "pending"
+    finally:
+        cleanup(engine, db)
+
+
+def test_adding_student_rejects_overlapping_upcoming_class_sessions(monkeypatch):
+    monkeypatch.setattr("app.classroom_routes._require_origin_and_csrf", lambda request: None)
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "rosterconflictadmin")
+    try:
+        teacher_one = User(
+            username="rosterconflictteacherone",
+            display_name="Teacher One",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        teacher_two = User(
+            username="rosterconflictteachertwo",
+            display_name="Teacher Two",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        student = User(
+            username="rosterconflictstudent",
+            display_name="Conflict Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([teacher_one, teacher_two, student])
+        db.flush()
+        target_class = Classroom(teacher_id=teacher_one.id, name="Target Class")
+        current_class = Classroom(teacher_id=teacher_two.id, name="Current Class")
+        db.add_all([target_class, current_class])
+        db.flush()
+        db.add(
+            ClassroomMembership(
+                classroom_id=current_class.id,
+                student_id=student.id,
+                status="active",
+            )
+        )
+        db.commit()
+
+        starts = datetime(2027, 3, 2, 9, 0, tzinfo=UTC)
+        target_session = client.post(
+            f"/api/v1/teacher/classrooms/{target_class.id}/lesson-sessions",
+            json={
+                "title": "Target session",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        current_session = client.post(
+            f"/api/v1/teacher/classrooms/{current_class.id}/lesson-sessions",
+            json={
+                "title": "Existing overlapping session",
+                "starts_at": (starts + timedelta(minutes=30)).isoformat(),
+                "ends_at": (starts + timedelta(minutes=90)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert target_session.status_code == 201
+        assert current_session.status_code == 201
+
+        added = client.post(
+            f"/api/v1/teacher/classrooms/{target_class.id}/students",
+            json={"student_id": str(student.id)},
+        )
+        assert added.status_code == 409
+        assert "overlapping lesson" in added.json()["detail"].lower()
+        assert db.scalar(
+            select(ClassroomMembership).where(
+                ClassroomMembership.classroom_id == target_class.id,
+                ClassroomMembership.student_id == student.id,
+            )
+        ) is None
+        assert db.scalar(
+            select(LessonAttendance).where(
+                LessonAttendance.session_id == UUID(target_session.json()["id"]),
+                LessonAttendance.student_id == student.id,
+            )
+        ) is None
     finally:
         cleanup(engine, db)
