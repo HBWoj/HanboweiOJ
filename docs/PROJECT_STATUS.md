@@ -928,3 +928,6 @@
 ### 2026-12-26：PR #146 CI 定向修复
 - frontend 已通过；backend Ruff lint 指出新增查询计数测试在 finally 中使用宽泛 `except Exception: pass`。已改为使用 SQLAlchemy `event.contains` 判断监听器是否注册，再精确移除，避免吞掉清理错误。
 - 本轮未改变业务逻辑或测试断言；新 head CI 待验证。
+
+### 2026-12-26：PR #146 第二轮 CI 定向格式修复
+- Ruff lint 已通过；formatter 指出批量签到分组字典初始化应为单行。已按 formatter diff 调整 `backend/app/lesson_hour_routes.py`，仅格式变更。前端与容器镜像检查已通过；等待新 head backend 全量测试。
