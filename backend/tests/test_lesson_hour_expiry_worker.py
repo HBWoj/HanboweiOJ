@@ -203,7 +203,7 @@ def test_expiry_worker_rolls_back_failed_account_and_continues(monkeypatch, capl
             accounts = []
             for index in range(2):
                 student = User(
-                    username=f"expiry_worker_isolation_student_{index}",
+                    username=f"expiry_isolation_student_{index}",
                     display_name=f"Student {index}",
                     password_hash="test-hash",
                     role="student",
