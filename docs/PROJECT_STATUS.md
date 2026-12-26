@@ -897,3 +897,5 @@
 - PR #144 最终 CI 已全绿：backend 657 passed、1 warning，frontend 与 container-images 均成功；当前 PR 可进入合并流程。
 
 - PR #142 已合并至 main；PR #143 分支已同步最新 main，保留历史出勤冲正恢复测试，等待当前 head CI 验证。
+
+- PR #144 已合并进 PR #143 分支；历史冲正恢复与到期核销 worker 已组合为一个待主干合并切片，当前 head 需完成完整 CI。
