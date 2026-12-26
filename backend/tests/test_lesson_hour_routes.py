@@ -374,6 +374,12 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         assert student_sessions.status_code == 200
         assert student_sessions.json()[0]["consumed"] is False
         assert student_sessions.json()[0]["reversed"] is True
+        teacher_sessions = client.get(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions"
+        )
+        assert teacher_sessions.status_code == 200
+        assert teacher_sessions.json()[0]["attendance"][0]["consumed"] is False
+        assert teacher_sessions.json()[0]["attendance"][0]["reversed"] is True
 
         entries = list(db.scalars(select(LessonHourLedger).order_by(LessonHourLedger.created_at)))
         assert len(entries) == 2
