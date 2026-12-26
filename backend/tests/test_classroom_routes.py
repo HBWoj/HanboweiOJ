@@ -1315,17 +1315,23 @@ def test_adding_student_rejects_overlapping_upcoming_class_sessions(monkeypatch)
         )
         assert added.status_code == 409
         assert "overlapping lesson" in added.json()["detail"].lower()
-        assert db.scalar(
-            select(ClassroomMembership).where(
-                ClassroomMembership.classroom_id == target_class.id,
-                ClassroomMembership.student_id == student.id,
+        assert (
+            db.scalar(
+                select(ClassroomMembership).where(
+                    ClassroomMembership.classroom_id == target_class.id,
+                    ClassroomMembership.student_id == student.id,
+                )
             )
-        ) is None
-        assert db.scalar(
-            select(LessonAttendance).where(
-                LessonAttendance.session_id == UUID(target_session.json()["id"]),
-                LessonAttendance.student_id == student.id,
+            is None
+        )
+        assert (
+            db.scalar(
+                select(LessonAttendance).where(
+                    LessonAttendance.session_id == UUID(target_session.json()["id"]),
+                    LessonAttendance.student_id == student.id,
+                )
             )
-        ) is None
+            is None
+        )
     finally:
         cleanup(engine, db)
