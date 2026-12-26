@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -1340,5 +1340,109 @@ def test_contest_leaderboard_fails_closed_for_unknown_scoring_version(monkeypatc
         response = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
         assert response.status_code == 409
         assert response.json()["detail"] == "Contest scoring version is not supported."
+    finally:
+        cleanup(engine, db)
+
+
+def test_registered_student_can_withdraw_before_contest_start_and_register_again(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "withdrawteacher")
+    try:
+        student = User(
+            username="withdrawstudent",
+            display_name="Withdraw Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        version = create_published_problem(db, teacher)
+        created = client.post("/api/v1/contests", json=contest_payload())
+        assert created.status_code == 201
+        contest_id = created.json()["id"]
+        added = client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+                "partial_score_enabled": True,
+            },
+        )
+        assert added.status_code == 201
+        scheduled = client.post(f"/api/v1/contests/{contest_id}/schedule")
+        assert scheduled.status_code == 200
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        registered = client.post(f"/api/v1/contests/{contest_id}/register")
+        assert registered.status_code == 201
+        withdrawn = client.post(f"/api/v1/contests/{contest_id}/withdraw")
+        assert withdrawn.status_code == 200
+        assert withdrawn.json()["status"] == "withdrawn"
+        participant = db.scalar(
+            select(ContestParticipant).where(
+                ContestParticipant.contest_id == UUID(contest_id),
+                ContestParticipant.user_id == student.id,
+            )
+        )
+        assert participant.status == "withdrawn"
+
+        hidden = client.get(f"/api/v1/contests/{contest_id}/leaderboard")
+        assert hidden.status_code == 404
+        rejoined = client.post(f"/api/v1/contests/{contest_id}/register")
+        assert rejoined.status_code == 201
+        db.refresh(participant)
+        assert participant.status == "registered"
+    finally:
+        cleanup(engine, db)
+
+
+def test_contestant_cannot_withdraw_after_contest_starts(monkeypatch):
+    monkeypatch.setattr("app.contest_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "withdrawlateowner")
+    try:
+        student = User(
+            username="withdrawlatestudent",
+            display_name="Late Withdrawal Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        version = create_published_problem(db, teacher)
+        created = client.post("/api/v1/contests", json=contest_payload())
+        assert created.status_code == 201
+        contest_id = created.json()["id"]
+        added = client.post(
+            f"/api/v1/contests/{contest_id}/problems",
+            json={
+                "problem_version_id": str(version.id),
+                "display_order": 1,
+                "label": "A",
+                "max_score": 100,
+                "partial_score_enabled": True,
+            },
+        )
+        assert added.status_code == 201
+        assert client.post(f"/api/v1/contests/{contest_id}/schedule").status_code == 200
+
+        app.dependency_overrides[get_authenticated_user] = lambda: student
+        assert client.post(f"/api/v1/contests/{contest_id}/register").status_code == 201
+        contest = db.get(Contest, UUID(contest_id))
+        assert contest is not None
+        monkeypatch.setattr(
+            "app.contest_routes._now",
+            lambda: contest.starts_at + timedelta(seconds=1),
+        )
+        rejected = client.post(f"/api/v1/contests/{contest_id}/withdraw")
+        assert rejected.status_code == 409
+        participant = db.scalar(
+            select(ContestParticipant).where(
+                ContestParticipant.contest_id == contest.id,
+                ContestParticipant.user_id == student.id,
+            )
+        )
+        assert participant.status == "registered"
     finally:
         cleanup(engine, db)
