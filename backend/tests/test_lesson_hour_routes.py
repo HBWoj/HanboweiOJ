@@ -958,3 +958,71 @@ def test_student_cannot_be_double_booked_across_different_teachers(monkeypatch):
         assert len(list(db.scalars(select(LessonSession)))) == 2
     finally:
         cleanup(engine, db)
+
+
+def test_archived_class_sessions_do_not_block_new_student_schedule(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _admin, client = setup_client("admin", "archivedscheduleadmin")
+    try:
+        teacher_one = User(
+            username="archivedscheduleteacherone",
+            display_name="Teacher One",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        teacher_two = User(
+            username="archivedscheduleteachertwo",
+            display_name="Teacher Two",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        student = User(
+            username="archivedschedulestudent",
+            display_name="Archived Schedule Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([teacher_one, teacher_two, student])
+        db.flush()
+        active_class = Classroom(teacher_id=teacher_one.id, name="Active Schedule Class")
+        archived_class = Classroom(
+            teacher_id=teacher_two.id,
+            name="Archived Schedule Class",
+            status="archived",
+        )
+        db.add_all([active_class, archived_class])
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(classroom_id=active_class.id, student_id=student.id),
+                ClassroomMembership(classroom_id=archived_class.id, student_id=student.id),
+            ]
+        )
+        starts = datetime(2027, 2, 5, 9, 0, tzinfo=UTC)
+        db.add(
+            LessonSession(
+                classroom_id=archived_class.id,
+                title="Archived class old schedule",
+                starts_at=starts,
+                ends_at=starts + timedelta(hours=1),
+                unit_cost_minutes=30,
+                created_by=teacher_two.id,
+            )
+        )
+        db.commit()
+
+        scheduled = client.post(
+            f"/api/v1/teacher/classrooms/{active_class.id}/lesson-sessions",
+            json={
+                "title": "New active class",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert scheduled.status_code == 201
+        assert len(list(db.scalars(select(LessonSession)))) == 2
+    finally:
+        cleanup(engine, db)
