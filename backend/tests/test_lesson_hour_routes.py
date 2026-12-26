@@ -1097,8 +1097,6 @@ def test_list_lesson_sessions_loads_all_attendance_in_one_query(monkeypatch):
         # One classroom lookup, one session query, and one batched attendance query.
         assert select_count == 3
     finally:
-        try:
+        if event.contains(engine, "before_cursor_execute", count_selects):
             event.remove(engine, "before_cursor_execute", count_selects)
-        except Exception:
-            pass
         cleanup(engine, db)
