@@ -296,6 +296,8 @@ def add_student_to_classroom(
 ) -> dict:
     _require_origin_and_csrf(request)
     classroom = _get_owned_classroom(db, classroom_id, actor)
+    # Serialize roster changes with lesson-session creation for this classroom.
+    db.scalar(select(Classroom.id).where(Classroom.id == classroom.id).with_for_update())
     student = db.get(User, payload.student_id)
     if student is None or student.role != "student" or not student.is_active:
         raise HTTPException(status_code=404, detail="Student not found.")
