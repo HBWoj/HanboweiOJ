@@ -266,7 +266,6 @@ def test_expiry_worker_rolls_back_failed_account_and_continues(monkeypatch, capl
 
 def test_postgres_expiry_worker_skips_locked_account_and_retries_later():
     import pytest
-    from sqlalchemy import text
 
     if application_engine.dialect.name != "postgresql":
         pytest.skip("PostgreSQL row-lock semantics are required")
