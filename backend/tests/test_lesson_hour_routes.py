@@ -503,22 +503,28 @@ def test_legacy_attendance_reversal_uses_explicit_recovery_package(monkeypatch):
         assert replay.status_code == 200
         assert replay.json()["replayed"] is True
         assert replay.json()["balance_units"] == 60
-        assert len(
-            list(
-                db.scalars(
-                    select(LessonHourPackage).where(
-                        LessonHourPackage.source_type == "reversal_recovery"
+        assert (
+            len(
+                list(
+                    db.scalars(
+                        select(LessonHourPackage).where(
+                            LessonHourPackage.source_type == "reversal_recovery"
+                        )
                     )
                 )
             )
-        ) == 1
-        assert len(
-            list(
-                db.scalars(
-                    select(LessonHourLedger).where(LessonHourLedger.entry_type == "reversal")
+            == 1
+        )
+        assert (
+            len(
+                list(
+                    db.scalars(
+                        select(LessonHourLedger).where(LessonHourLedger.entry_type == "reversal")
+                    )
                 )
             )
-        ) == 1
+            == 1
+        )
     finally:
         cleanup(engine, db)
 
