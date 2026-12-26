@@ -514,7 +514,8 @@ def list_lesson_sessions(
                     "display_name": display_name,
                     "username": username,
                     "status": item.status,
-                    "consumed": item.ledger_id is not None,
+                    "consumed": item.ledger_id is not None and item.reversal_ledger_id is None,
+                    "reversed": item.reversal_ledger_id is not None,
                 }
             )
 
