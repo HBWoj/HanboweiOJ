@@ -919,6 +919,16 @@ def test_student_cannot_be_double_booked_across_different_teachers(monkeypatch):
             },
         )
         assert first.status_code == 201
+        first_session = db.scalar(
+            select(LessonSession).where(LessonSession.classroom_id == classroom_one.id)
+        )
+        legacy_missing_attendance = db.scalar(
+            select(LessonAttendance).where(LessonAttendance.session_id == first_session.id)
+        )
+        assert legacy_missing_attendance is not None
+        # Simulate a legacy scheduled session whose roster snapshot omitted this member.
+        db.delete(legacy_missing_attendance)
+        db.commit()
 
         overlapping = client.post(
             f"/api/v1/teacher/classrooms/{classroom_two.id}/lesson-sessions",
