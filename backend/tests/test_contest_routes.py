@@ -1434,11 +1434,13 @@ def test_contestant_cannot_withdraw_after_contest_starts(monkeypatch):
         monkeypatch.setattr(
             "app.contest_routes._now",
             lambda: (
-                contest.starts_at.replace(tzinfo=UTC)
-                if contest.starts_at.tzinfo is None
-                else contest.starts_at
-            )
-            + timedelta(seconds=1),
+                (
+                    contest.starts_at.replace(tzinfo=UTC)
+                    if contest.starts_at.tzinfo is None
+                    else contest.starts_at
+                )
+                + timedelta(seconds=1)
+            ),
         )
         rejected = client.post(f"/api/v1/contests/{contest_id}/withdraw")
         assert rejected.status_code == 409
