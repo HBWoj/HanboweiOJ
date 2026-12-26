@@ -111,10 +111,6 @@ def test_postgres_concurrent_scheduling_serializes_shared_student(monkeypatch):
     assert statuses == [201, 409]
     with Session(engine) as db:
         created = list(
-            db.scalars(
-                select(LessonSession).where(
-                    LessonSession.classroom_id.in_(classroom_ids)
-                )
-            )
+            db.scalars(select(LessonSession).where(LessonSession.classroom_id.in_(classroom_ids)))
         )
         assert len(created) == 1
