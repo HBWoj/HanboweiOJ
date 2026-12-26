@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from sqlalchemy import create_engine, delete, select
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -341,36 +341,3 @@ def test_postgres_expiry_worker_skips_locked_account_and_retries_later():
     finally:
         locker.rollback()
         locker.close()
-        with Session(application_engine) as db:
-            package_balance = db.scalar(
-                select(LessonHourPackageBalance).where(
-                    LessonHourPackageBalance.package_id == package_id
-                )
-            )
-            if package_balance is not None:
-                db.delete(package_balance)
-            ledgers = list(
-                db.scalars(
-                    select(LessonHourLedger).where(LessonHourLedger.account_id == account_id)
-                )
-            )
-            ledger_ids = [item.id for item in ledgers]
-            if ledger_ids:
-                db.execute(
-                    delete(LessonHourLedgerAllocation).where(
-                        LessonHourLedgerAllocation.ledger_id.in_(ledger_ids)
-                    )
-                )
-                for item in ledgers:
-                    db.delete(item)
-            package = db.get(LessonHourPackage, package_id)
-            if package is not None:
-                db.delete(package)
-            account = db.get(LessonHourAccount, account_id)
-            student_id = account.student_id if account else None
-            if account is not None:
-                db.delete(account)
-            if student_id is not None:
-                db.delete(db.get(User, student_id))
-            db.delete(db.get(User, actor_id))
-            db.commit()
