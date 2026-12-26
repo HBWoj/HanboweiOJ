@@ -412,7 +412,7 @@ def create_lesson_session(
         .join(Classroom, Classroom.id == LessonSession.classroom_id)
         .where(
             Classroom.teacher_id == classroom.teacher_id,
-            LessonSession.status != "cancelled",
+            LessonSession.status == "scheduled",
             LessonSession.starts_at < payload.ends_at,
             LessonSession.ends_at > payload.starts_at,
         )
@@ -432,7 +432,7 @@ def create_lesson_session(
             )
             .where(
                 LessonAttendance.student_id.in_(members),
-                LessonSession.status != "cancelled",
+                LessonSession.status == "scheduled",
                 LessonSession.starts_at < payload.ends_at,
                 LessonSession.ends_at > payload.starts_at,
             )
