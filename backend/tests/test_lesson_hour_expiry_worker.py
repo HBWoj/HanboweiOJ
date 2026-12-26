@@ -321,9 +321,7 @@ def test_postgres_expiry_worker_skips_locked_account_and_retries_later():
     locker = Session(application_engine)
     try:
         locker.scalar(
-            select(LessonHourAccount.id)
-            .where(LessonHourAccount.id == account_id)
-            .with_for_update()
+            select(LessonHourAccount.id).where(LessonHourAccount.id == account_id).with_for_update()
         )
         skipped = settle_due_accounts(factory, actor_id, now=now)
         assert skipped == {
