@@ -516,13 +516,16 @@ def test_legacy_attendance_reversal_uses_explicit_recovery_package(monkeypatch):
             )
             == 1
         )
-        assert len(
-            list(
-                db.scalars(
-                    select(LessonHourLedger).where(LessonHourLedger.entry_type == "reversal")
+        assert (
+            len(
+                list(
+                    db.scalars(
+                        select(LessonHourLedger).where(LessonHourLedger.entry_type == "reversal")
+                    )
                 )
             )
-        ) == 1
+            == 1
+        )
     finally:
         cleanup(engine, db)
 
