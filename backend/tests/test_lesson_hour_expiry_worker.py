@@ -163,3 +163,96 @@ def test_expiry_worker_requires_active_admin_actor():
             raise AssertionError("worker accepted a non-admin actor")
     finally:
         engine.dispose()
+
+
+
+def test_expiry_worker_rolls_back_failed_account_and_continues(monkeypatch):
+    from app import lesson_hour_expiry_worker
+
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    session_factory = sessionmaker(
+        bind=engine,
+        class_=Session,
+        autoflush=False,
+        expire_on_commit=False,
+    )
+    now = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
+    actor_id = uuid4()
+    try:
+        with session_factory() as db:
+            actor = User(
+                id=actor_id,
+                username="expiry_worker_isolation_admin",
+                display_name="Expiry Worker",
+                password_hash="test-hash",
+                role="admin",
+            )
+            db.add(actor)
+            db.flush()
+            accounts = []
+            for index in range(2):
+                student = User(
+                    username=f"expiry_worker_isolation_student_{index}",
+                    display_name=f"Student {index}",
+                    password_hash="test-hash",
+                    role="student",
+                )
+                db.add(student)
+                db.flush()
+                account = LessonHourAccount(student_id=student.id, balance_units=10)
+                db.add(account)
+                db.flush()
+                package = LessonHourPackage(
+                    account_id=account.id,
+                    title=f"Expired {index}",
+                    total_units=10,
+                    source_type="gift",
+                    note="test",
+                    expires_at=now - timedelta(seconds=1),
+                    created_by=actor.id,
+                )
+                db.add(package)
+                db.flush()
+                db.add(LessonHourPackageBalance(package_id=package.id, remaining_units=10))
+                accounts.append(account)
+            db.commit()
+            failed_account_id = accounts[0].id
+            successful_account_id = accounts[1].id
+
+        original_settle = lesson_hour_expiry_worker._settle_expired_packages
+
+        def fail_one_account(db, account, actor, settled_at):
+            if account.id == failed_account_id:
+                raise RuntimeError("simulated account-specific failure")
+            return original_settle(db, account, actor, settled_at)
+
+        monkeypatch.setattr(
+            lesson_hour_expiry_worker,
+            "_settle_expired_packages",
+            fail_one_account,
+        )
+        summary = settle_due_accounts(session_factory, actor_id, now=now)
+        assert summary == {
+            "candidate_accounts": 2,
+            "accounts_processed": 1,
+            "minutes_settled": 10,
+            "failures": 1,
+        }
+
+        with session_factory() as db:
+            failed_account = db.get(LessonHourAccount, failed_account_id)
+            successful_account = db.get(LessonHourAccount, successful_account_id)
+            assert failed_account.balance_units == 10
+            assert successful_account.balance_units == 0
+            expiry_ledgers = list(
+                db.scalars(select(LessonHourLedger).where(LessonHourLedger.entry_type == "expiry"))
+            )
+            assert len(expiry_ledgers) == 1
+            assert expiry_ledgers[0].account_id == successful_account_id
+    finally:
+        engine.dispose()
