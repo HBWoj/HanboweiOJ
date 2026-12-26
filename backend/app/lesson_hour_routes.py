@@ -344,12 +344,12 @@ class LessonSessionCreate(BaseModel):
     unit_cost_minutes: int = Field(gt=0, le=600)
 
 
-class AttendanceUpdate(BaseModel):
-    status: str = Field(pattern="^(attended|excused|absent|cancelled)$")
-
-
 class LessonSessionCancellation(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
+
+
+class AttendanceUpdate(BaseModel):
+    status: str = Field(pattern="^(attended|excused|absent|cancelled)$")
 
 
 def _authorized_classroom(db: Session, actor: User, classroom_id: UUID) -> Classroom:
@@ -489,39 +489,47 @@ def list_lesson_sessions(
         db.scalars(
             select(LessonSession)
             .where(LessonSession.classroom_id == classroom.id)
-            .order_by(LessonSession.starts_at.desc())
+            .order_by(LessonSession.starts_at.desc(), LessonSession.id.desc())
         )
     )
-    result = []
-    for session in sessions:
-        attendance = db.execute(
+    session_ids = [session.id for session in sessions]
+    attendance_by_session: dict[UUID, list[dict]] = {session_id: [] for session_id in session_ids}
+    if session_ids:
+        attendance_rows = db.execute(
             select(LessonAttendance, User.display_name, User.username)
             .join(User, User.id == LessonAttendance.student_id)
-            .where(LessonAttendance.session_id == session.id)
-            .order_by(User.display_name, User.username)
+            .where(LessonAttendance.session_id.in_(session_ids))
+            .order_by(
+                LessonAttendance.session_id,
+                User.display_name,
+                User.username,
+                LessonAttendance.id,
+            )
         ).all()
-        result.append(
-            {
-                "id": str(session.id),
-                "title": session.title,
-                "starts_at": session.starts_at,
-                "ends_at": session.ends_at,
-                "unit_cost_minutes": session.unit_cost_minutes,
-                "status": session.status,
-                "attendance": [
-                    {
-                        "id": str(item.id),
-                        "student_id": str(item.student_id),
-                        "display_name": display_name,
-                        "username": username,
-                        "status": item.status,
-                        "consumed": item.ledger_id is not None,
-                    }
-                    for item, display_name, username in attendance
-                ],
-            }
-        )
-    return result
+        for item, display_name, username in attendance_rows:
+            attendance_by_session[item.session_id].append(
+                {
+                    "id": str(item.id),
+                    "student_id": str(item.student_id),
+                    "display_name": display_name,
+                    "username": username,
+                    "status": item.status,
+                    "consumed": item.ledger_id is not None,
+                }
+            )
+
+    return [
+        {
+            "id": str(session.id),
+            "title": session.title,
+            "starts_at": session.starts_at,
+            "ends_at": session.ends_at,
+            "unit_cost_minutes": session.unit_cost_minutes,
+            "status": session.status,
+            "attendance": attendance_by_session[session.id],
+        }
+        for session in sessions
+    ]
 
 
 @router.post("/api/v1/teacher/lesson-sessions/{session_id}/cancel")
