@@ -889,3 +889,5 @@
 - PR #144 首轮 CI 发现 worker 的 `Callable` 导入位置不符合 Ruff UP035；已改为 `collections.abc.Callable`，等待重新运行 backend lint/tests。
 
 - PR #144 第二轮 CI 暴露两处历史课时测试格式不符合 Ruff formatter；已按 formatter 输出修正 `test_lesson_hour_expiry_worker.py` 与 `test_lesson_hour_routes.py`，等待重新验证。
+
+- PR #144 第二次 Ruff formatter 检查进一步指出两处断言应合并 `select(...).where(...)` 行；已按实际 formatter diff 修正，等待第三轮 backend CI。
