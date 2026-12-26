@@ -372,6 +372,8 @@ def create_lesson_session(
 ) -> dict:
     _require_origin_and_csrf(request)
     classroom = _authorized_classroom(db, actor, classroom_id)
+    # Use the same classroom lock as roster changes so attendance snapshots are stable.
+    db.scalar(select(Classroom.id).where(Classroom.id == classroom.id).with_for_update())
     if (
         payload.starts_at.tzinfo is None
         or payload.starts_at.utcoffset() is None
@@ -382,24 +384,70 @@ def create_lesson_session(
     if payload.ends_at <= payload.starts_at:
         raise HTTPException(status_code=422, detail="Session end must be after its start.")
 
-    # Serialize scheduling requests for this teacher so concurrent creates cannot
-    # both pass the overlap check and reserve the same time slot.
+    members = list(
+        db.scalars(
+            select(ClassroomMembership.student_id).where(
+                ClassroomMembership.classroom_id == classroom.id,
+                ClassroomMembership.status == "active",
+            )
+        )
+    )
+
+    # Lock the teacher and all current students in a stable order. This prevents
+    # concurrent scheduling requests from different teachers from double-booking
+    # a shared student, while preserving the existing teacher-level guard.
     db.scalar(select(User.id).where(User.id == classroom.teacher_id).with_for_update())
-    conflict = db.scalar(
+    if members:
+        list(
+            db.scalars(
+                select(User.id)
+                .where(User.id.in_(members))
+                .order_by(User.id)
+                .with_for_update()
+            )
+        )
+
+    teacher_conflict = db.scalar(
         select(LessonSession.id)
         .join(Classroom, Classroom.id == LessonSession.classroom_id)
         .where(
             Classroom.teacher_id == classroom.teacher_id,
-            LessonSession.status != "cancelled",
+            Classroom.status == "active",
+            LessonSession.status == "scheduled",
             LessonSession.starts_at < payload.ends_at,
             LessonSession.ends_at > payload.starts_at,
         )
         .limit(1)
     )
-    if conflict is not None:
+    if teacher_conflict is not None:
         raise HTTPException(
             status_code=409, detail="Teacher already has a session in this time range."
         )
+
+    if members:
+        student_conflict = db.scalar(
+            select(LessonSession.id)
+            .join(Classroom, Classroom.id == LessonSession.classroom_id)
+            .join(
+                ClassroomMembership,
+                ClassroomMembership.classroom_id == LessonSession.classroom_id,
+            )
+            .where(
+                Classroom.status == "active",
+                ClassroomMembership.student_id.in_(members),
+                ClassroomMembership.status == "active",
+                LessonSession.classroom_id != classroom.id,
+                LessonSession.status == "scheduled",
+                LessonSession.starts_at < payload.ends_at,
+                LessonSession.ends_at > payload.starts_at,
+            )
+            .limit(1)
+        )
+        if student_conflict is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="A student already has a lesson session in this time range.",
+            )
 
     session = LessonSession(
         classroom_id=classroom.id,
@@ -411,14 +459,6 @@ def create_lesson_session(
     )
     db.add(session)
     db.flush()
-    members = list(
-        db.scalars(
-            select(ClassroomMembership.student_id).where(
-                ClassroomMembership.classroom_id == classroom.id,
-                ClassroomMembership.status == "active",
-            )
-        )
-    )
     db.add_all(
         [
             LessonAttendance(session_id=session.id, student_id=student_id, status="pending")
@@ -528,7 +568,10 @@ def update_lesson_attendance(
             }
         raise HTTPException(
             status_code=409,
-            detail="This attendance has already consumed lesson hours; use a compensating ledger entry to correct it.",
+            detail=(
+                "This attendance has already consumed lesson hours; "
+                "use a compensating ledger entry to correct it."
+            ),
         )
 
     if payload.status == "attended":
