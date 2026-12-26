@@ -1169,7 +1169,7 @@ def test_teacher_can_inspect_course_progress_only_for_active_students_in_owned_c
 def test_adding_student_creates_attendance_for_upcoming_class_sessions(monkeypatch):
     monkeypatch.setattr("app.classroom_routes._require_origin_and_csrf", lambda request: None)
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, admin, client = setup_client("admin", "rosterscheduleadmin")
+    engine, db, _admin, client = setup_client("admin", "rosterscheduleadmin")
     try:
         teacher = User(
             username="rosterscheduleteacher",
@@ -1201,7 +1201,12 @@ def test_adding_student_creates_attendance_for_upcoming_class_sessions(monkeypat
         )
         assert scheduled.status_code == 201
         session_id = UUID(scheduled.json()["id"])
-        assert db.scalar(select(LessonAttendance).where(LessonAttendance.session_id == session_id)) is None
+        assert (
+            db.scalar(
+                select(LessonAttendance).where(LessonAttendance.session_id == session_id)
+            )
+            is None
+        )
 
         added = client.post(
             f"/api/v1/teacher/classrooms/{classroom.id}/students",
@@ -1223,7 +1228,7 @@ def test_adding_student_creates_attendance_for_upcoming_class_sessions(monkeypat
 def test_adding_student_rejects_overlapping_upcoming_class_sessions(monkeypatch):
     monkeypatch.setattr("app.classroom_routes._require_origin_and_csrf", lambda request: None)
     monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
-    engine, db, admin, client = setup_client("admin", "rosterconflictadmin")
+    engine, db, _admin, client = setup_client("admin", "rosterconflictadmin")
     try:
         teacher_one = User(
             username="rosterconflictteacherone",
