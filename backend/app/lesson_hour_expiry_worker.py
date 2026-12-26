@@ -17,7 +17,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import SessionLocal
+from app.db import SessionLocal, engine
 from app.domain_models import (
     LessonHourAccount,
     LessonHourPackage,
@@ -115,6 +115,9 @@ def settle_due_accounts(
 
 
 def main() -> int:
+    if engine.dialect.name != "postgresql":
+        raise RuntimeError("Lesson-hour expiry worker requires PostgreSQL row-lock semantics")
+
     raw_actor_id = os.environ.get("LESSON_HOUR_EXPIRY_ACTOR_ID", "").strip()
     if not raw_actor_id:
         raise RuntimeError("LESSON_HOUR_EXPIRY_ACTOR_ID is required")
