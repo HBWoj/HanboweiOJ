@@ -943,3 +943,12 @@
 - PR #147 首轮 backend Ruff 检查仅发现 Alembic migration 与测试文件的 import 排序问题；已按 Ruff import-sort 输出修正，未改变业务逻辑。前端已通过，容器镜像和新 head backend 待重新验证。
 
 - PR #147 第二轮 backend Ruff lint 已通过，formatter 仅要求将课次锁定的 select 链压为一行；已按 CI 输出修正。前端已通过；后续 backend 迁移与测试、容器镜像检查待新 head 验证。
+
+### 2026-12-26：比赛进行中排行榜自动刷新（PR 待验证）
+- 比赛详情页在比赛处于 running 且当前用户为参赛者或比赛管理者时，每 15 秒仅请求一次排行榜接口；不重复拉取题面、名单等无关数据。
+- 刷新请求使用单飞保护避免慢请求重叠；短暂网络错误保留最后一次成功的排行榜快照。
+- 比赛结束/离开页面/失去参赛或管理权限时清理定时器；学生代码仍只保存排队，不将排队状态当作真实评测结果。
+- CI 待验证。
+- PR #146 已合并 main（`f066791`），重复优化 PR #128 已关闭并标记为 superseded。
+- PR #147 课次取消审计与账务保护已通过 backend/frontend/container-images CI run `51892250550` 并合入 main（`7ebfaaf`）。
+
