@@ -30,6 +30,7 @@ type StudentLessonSession = {
   attendance_status: string;
   unit_cost_minutes: number;
   consumed: boolean;
+  reversed: boolean;
 };
 
 type LessonHours = {
@@ -388,7 +389,7 @@ export default function LessonHoursPage() {
                 <article className="problemCard" key={session.id}>
                   <h3>{session.title}</h3>
                   <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))}</p>
-                  <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : ""}</p>
+                  <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : session.reversed ? " · 已冲正" : ""}</p>
                   {session.status === "cancelled" && session.cancellation_reason ? (
                     <p className="cardDescription">取消原因：{session.cancellation_reason}</p>
                   ) : null}
