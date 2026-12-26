@@ -169,8 +169,7 @@ def test_expiry_worker_requires_active_admin_actor():
         engine.dispose()
 
 
-
-def test_expiry_worker_rolls_back_failed_account_and_continues(monkeypatch):
+def test_expiry_worker_rolls_back_failed_account_and_continues(monkeypatch, caplog):
     from app import lesson_hour_expiry_worker
 
     engine = create_engine(
@@ -241,6 +240,9 @@ def test_expiry_worker_rolls_back_failed_account_and_continues(monkeypatch):
             fail_one_account,
         )
         summary = settle_due_accounts(session_factory, actor_id, now=now)
+        assert f"account_id={failed_account_id}" in caplog.text
+        assert "error_type=RuntimeError" in caplog.text
+        assert "simulated account-specific failure" not in caplog.text
         assert summary == {
             "candidate_accounts": 2,
             "accounts_processed": 1,
