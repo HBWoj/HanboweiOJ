@@ -914,3 +914,8 @@
 - PR #145 首轮 CI 的 Ruff 检查发现新增测试中一处未使用模型导入、一个无用 package_id 变量和一个未使用 admin 解包变量；均已清理，并按 Ruff import sorting 拆分数据库导入。
 
 - PR #145 第二轮 Ruff lint 已通过，formatter 指出四处链式查询/断言换行不符合 Black 风格；已按 Actions diff 修正，等待再次验证。
+
+
+### 2026-12-26：PR #145 CI 定向修复
+- 最新失败 run `51885975926` 的 frontend、container-images 均通过；backend 仅在 Ruff formatter 阶段失败，定位为新增入班冲突测试中两处断言布局。
+- 已依据 Actions formatter diff 修正 `backend/tests/test_classroom_routes.py`，只调整格式，不改变断言语义；新 head 的 backend 测试、迁移和并发测试仍需 CI 验证。
