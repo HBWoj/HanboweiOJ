@@ -912,3 +912,5 @@
 - PR #143 已合并 main（含课时到期核销 worker）；PR #145 已改为直接基于 main，验证跨班级排课和成员课次同步的完整测试集。
 
 - PR #145 首轮 CI 的 Ruff 检查发现新增测试中一处未使用模型导入、一个无用 package_id 变量和一个未使用 admin 解包变量；均已清理，并按 Ruff import sorting 拆分数据库导入。
+
+- PR #145 第二轮 Ruff lint 已通过，formatter 指出四处链式查询/断言换行不符合 Black 风格；已按 Actions diff 修正，等待再次验证。
