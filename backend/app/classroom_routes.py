@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -19,7 +19,9 @@ from app.domain_models import (
     Assignment,
     Classroom,
     ClassroomMembership,
+    LessonAttendance,
     LessonProgress,
+    LessonSession,
     Problem,
     ProblemVersion,
     Submission,
@@ -296,9 +298,12 @@ def add_student_to_classroom(
 ) -> dict:
     _require_origin_and_csrf(request)
     classroom = _get_owned_classroom(db, classroom_id, actor)
+    # Serialize roster changes with lesson-session creation for this classroom.
+    db.scalar(select(Classroom.id).where(Classroom.id == classroom.id).with_for_update())
     student = db.get(User, payload.student_id)
     if student is None or student.role != "student" or not student.is_active:
         raise HTTPException(status_code=404, detail="Student not found.")
+    db.scalar(select(User.id).where(User.id == student.id).with_for_update())
 
     membership = db.scalar(
         select(ClassroomMembership).where(
@@ -306,9 +311,54 @@ def add_student_to_classroom(
             ClassroomMembership.student_id == student.id,
         )
     )
+    if membership is not None and membership.status == "active":
+        raise HTTPException(status_code=409, detail="Student is already in this class.")
+
+    now = datetime.now(UTC)
+    upcoming_sessions = list(
+        db.scalars(
+            select(LessonSession)
+            .where(
+                LessonSession.classroom_id == classroom.id,
+                LessonSession.status == "scheduled",
+                LessonSession.starts_at > now,
+            )
+            .order_by(LessonSession.starts_at, LessonSession.id)
+            .with_for_update()
+        )
+    )
+    if upcoming_sessions:
+        overlaps = or_(
+            *[
+                and_(
+                    LessonSession.starts_at < lesson.ends_at,
+                    LessonSession.ends_at > lesson.starts_at,
+                )
+                for lesson in upcoming_sessions
+            ]
+        )
+        conflict = db.scalar(
+            select(LessonSession.id)
+            .join(
+                ClassroomMembership,
+                ClassroomMembership.classroom_id == LessonSession.classroom_id,
+            )
+            .where(
+                ClassroomMembership.student_id == student.id,
+                ClassroomMembership.status == "active",
+                LessonSession.classroom_id != classroom.id,
+                LessonSession.status == "scheduled",
+                overlaps,
+            )
+            .limit(1)
+        )
+        if conflict is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Student has an overlapping lesson in another classroom.",
+            )
+
     if membership is not None:
-        if membership.status == "active":
-            raise HTTPException(status_code=409, detail="Student is already in this class.")
         membership.status = "active"
         membership.joined_at = func.now()
     else:
@@ -318,6 +368,28 @@ def add_student_to_classroom(
             status="active",
         )
         db.add(membership)
+
+    upcoming_ids = [lesson.id for lesson in upcoming_sessions]
+    if upcoming_ids:
+        existing_attendance_ids = set(
+            db.scalars(
+                select(LessonAttendance.session_id).where(
+                    LessonAttendance.student_id == student.id,
+                    LessonAttendance.session_id.in_(upcoming_ids),
+                )
+            )
+        )
+        db.add_all(
+            [
+                LessonAttendance(
+                    session_id=lesson.id,
+                    student_id=student.id,
+                    status="pending",
+                )
+                for lesson in upcoming_sessions
+                if lesson.id not in existing_attendance_ids
+            ]
+        )
     try:
         db.commit()
     except IntegrityError as exc:
