@@ -354,6 +354,12 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         assert replay.status_code == 200
         assert replay.json()["replayed"] is True
         assert replay.json()["balance_units"] == 90
+        reversal_entry = db.scalar(
+            select(LessonHourLedger).where(LessonHourLedger.entry_type == "reversal")
+        )
+        assert reversal_entry is not None
+        assert reversal_entry.reason == "管理员核实后撤销误记出勤"
+        assert reversal_entry.idempotency_key == f"attendance-reversal:{attendance_id}"
         reversed_attendance = db.get(LessonAttendance, attendance_id)
         assert reversed_attendance.status == "cancelled"
         assert reversed_attendance.confirmed_by == original_confirmed_by
