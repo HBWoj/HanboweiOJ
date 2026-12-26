@@ -696,3 +696,25 @@ def test_attendance_settles_expiry_before_consuming_active_packages(monkeypatch)
         assert [entry.delta_units for entry in entries] == [-20, -20]
     finally:
         cleanup(engine, db)
+
+
+def test_attendance_reversal_rejects_invalid_reason_lengths(monkeypatch):
+    from uuid import uuid4
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _admin, client = setup_client("admin", "invalidreversalreason")
+    try:
+        attendance_id = uuid4()
+        too_short = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
+            json={"reason": "no"},
+        )
+        too_long = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
+            json={"reason": "x" * 501},
+        )
+        assert too_short.status_code == 422
+        assert too_long.status_code == 422
+        assert list(db.scalars(select(LessonHourLedger))) == []
+    finally:
+        cleanup(engine, db)
