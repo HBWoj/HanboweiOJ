@@ -977,3 +977,5 @@
 - PR #150 首轮 backend Ruff lint 已通过；formatter 仅要求将教师课次列表 GET 测试调用压为单行，已按 CI diff 修正。
 
 - 管理员在已消课出勤行可填写原因并执行追加式冲正；成功后刷新课次和当前选中学员余额。教师无冲正入口。教师列表的 consumed 状态已排除已冲正记录，并单独返回 reversed 标记。
+
+- PR #150 第二轮 backend Ruff lint 通过；formatter 仅要求将管理员冲正后的教师课次列表 GET 测试调用压为单行，已按 CI 输出修正。
