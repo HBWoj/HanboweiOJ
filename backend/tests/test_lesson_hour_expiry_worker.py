@@ -5,7 +5,8 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db import Base, engine as application_engine
+from app.db import Base
+from app.db import engine as application_engine
 from app.domain_models import (
     LessonHourAccount,
     LessonHourLedger,
@@ -277,7 +278,6 @@ def test_postgres_expiry_worker_skips_locked_account_and_retries_later():
     actor_id = uuid4()
     token = actor_id.hex[:8]
     account_id = None
-    package_id = None
     with Session(application_engine) as db:
         actor = User(
             id=actor_id,
@@ -311,7 +311,6 @@ def test_postgres_expiry_worker_skips_locked_account_and_retries_later():
         db.add(LessonHourPackageBalance(package_id=package.id, remaining_units=12))
         db.commit()
         account_id = account.id
-        package_id = package.id
 
     factory = sessionmaker(
         bind=application_engine,
