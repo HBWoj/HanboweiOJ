@@ -374,6 +374,10 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         assert student_sessions.status_code == 200
         assert student_sessions.json()[0]["consumed"] is False
         assert student_sessions.json()[0]["reversed"] is True
+        teacher_sessions = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions")
+        assert teacher_sessions.status_code == 200
+        assert teacher_sessions.json()[0]["attendance"][0]["consumed"] is False
+        assert teacher_sessions.json()[0]["attendance"][0]["reversed"] is True
 
         entries = list(db.scalars(select(LessonHourLedger).order_by(LessonHourLedger.created_at)))
         assert len(entries) == 2
@@ -1166,6 +1170,13 @@ def test_cancel_lesson_session_records_reason_and_cancels_pending_attendance(mon
         assert replay.json()["cancellation_reason"] == "教师临时调整，课程改期"
         db.refresh(session)
         assert session.cancellation_reason == "教师临时调整，课程改期"
+
+        teacher_schedule = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions")
+        assert teacher_schedule.status_code == 200
+        assert teacher_schedule.json()[0]["cancellation_reason"] == "教师临时调整，课程改期"
+        student_schedule = client.get(f"/api/v1/students/{student.id}/lesson-sessions")
+        assert student_schedule.status_code == 200
+        assert student_schedule.json()[0]["cancellation_reason"] == "教师临时调整，课程改期"
     finally:
         cleanup(engine, db)
 
