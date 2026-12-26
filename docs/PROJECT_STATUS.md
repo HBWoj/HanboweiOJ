@@ -872,4 +872,26 @@
 
 - 补充历史恢复路径的重复请求断言：重复冲正返回 replayed，不会重复创建恢复包或第二条 reversal ledger，账户余额保持不变。
 
-- PR #142 已合并至 main；PR #143 分支已同步最新 main，保留历史出勤冲正恢复测试，等待当前 head CI 验证。
+
+### 2026-12-26：课时到期核销外部调度 worker 实现（待 CI）
+- 新增单次批处理模块 `backend/app/lesson_hour_expiry_worker.py`，供外部 cron/Kubernetes CronJob 周期调用；不将调度器耦合进 API 进程。
+- worker 只发现已到期且仍有余额的账户，随后逐账户使用 PostgreSQL 行锁（`SKIP LOCKED`）并在独立事务中复用现有追加式核销服务；单账户失败回滚并继续其他账户，最终以非零退出码反馈调度平台。
+- 强制 PostgreSQL 方可运行；必须配置有效的启用管理员 UUID 作为审计 actor，拒绝缺失/无效/非管理员 actor。
+- 新增 worker 回归测试，覆盖一次性核销、包余额与账户余额守恒、allocation 来源/金额、重复运行幂等及非管理员 actor 拒绝。
+- 本次尚未本地运行，CI 待验证；未自动部署 cron，也未完成生产调度告警、到期通知或 PostgreSQL 多实例压力验收。
+
+- 补充账户级故障隔离测试：模拟一个账户核销失败，确认失败账户不变更、其他账户继续成功，worker 返回失败计数供调度层告警。
+
+- 运行手册见 `docs/LESSON_HOUR_EXPIRY_WORKER_OPERATIONS.md`，涵盖 PostgreSQL 前置条件、外部调度、退出码告警、最小权限和账务回退边界。
+
+- 到期 worker 故障日志增加账户 UUID 与异常类型，避免打印异常消息或学生个人信息；新增测试验证故障定位字段存在且异常消息不泄露。
+
+- PR #144 首轮 CI 发现 worker 的 `Callable` 导入位置不符合 Ruff UP035；已改为 `collections.abc.Callable`，等待重新运行 backend lint/tests。
+
+- PR #144 第二轮 CI 暴露两处历史课时测试格式不符合 Ruff formatter；已按 formatter 输出修正 `test_lesson_hour_expiry_worker.py` 与 `test_lesson_hour_routes.py`，等待重新验证。
+
+- PR #144 第二次 Ruff formatter 检查进一步指出两处断言应合并 `select(...).where(...)` 行；已按实际 formatter diff 修正，等待第三轮 backend CI。
+
+- PR #144 第三轮后端测试发现账户故障隔离测试夹具中的学生用户名超出规范长度；已缩短用户名，修正后待重新运行 657 项后端测试。
+
+- PR #144 最终 CI 已全绿：backend 657 passed、1 warning，frontend 与 container-images 均成功；当前 PR 可进入合并流程。
