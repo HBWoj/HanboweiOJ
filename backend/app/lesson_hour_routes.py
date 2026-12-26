@@ -489,9 +489,7 @@ def list_lesson_sessions(
         )
     )
     session_ids = [session.id for session in sessions]
-    attendance_by_session: dict[UUID, list[dict]] = {
-        session_id: [] for session_id in session_ids
-    }
+    attendance_by_session: dict[UUID, list[dict]] = {session_id: [] for session_id in session_ids}
     if session_ids:
         attendance_rows = db.execute(
             select(LessonAttendance, User.display_name, User.username)
