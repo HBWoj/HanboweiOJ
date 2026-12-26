@@ -100,7 +100,8 @@ def settle_due_accounts(
             db.rollback()
             failures += 1
             LOGGER.error(
-                "Lesson-hour expiry account settlement failed (%s)",
+                "Lesson-hour expiry account settlement failed: account_id=%s error_type=%s",
+                account_id,
                 type(exc).__name__,
             )
         finally:
