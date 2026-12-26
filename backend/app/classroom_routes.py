@@ -339,11 +339,13 @@ def add_student_to_classroom(
         )
         conflict = db.scalar(
             select(LessonSession.id)
+            .join(Classroom, Classroom.id == LessonSession.classroom_id)
             .join(
                 ClassroomMembership,
                 ClassroomMembership.classroom_id == LessonSession.classroom_id,
             )
             .where(
+                Classroom.status == "active",
                 ClassroomMembership.student_id == student.id,
                 ClassroomMembership.status == "active",
                 LessonSession.classroom_id != classroom.id,
