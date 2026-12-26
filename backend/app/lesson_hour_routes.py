@@ -561,7 +561,10 @@ def update_lesson_attendance(
             }
         raise HTTPException(
             status_code=409,
-            detail="This attendance has already consumed lesson hours; use a compensating ledger entry to correct it.",
+            detail=(
+                "This attendance has already consumed lesson hours; "
+                "use a compensating ledger entry to correct it."
+            ),
         )
 
     if payload.status == "attended":
