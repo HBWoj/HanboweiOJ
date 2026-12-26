@@ -543,9 +543,7 @@ def cancel_lesson_session(
     """Cancel a scheduled session without silently changing consumed lesson-hour history."""
     _require_origin_and_csrf(request)
     session = db.scalar(
-        select(LessonSession)
-        .where(LessonSession.id == session_id)
-        .with_for_update()
+        select(LessonSession).where(LessonSession.id == session_id).with_for_update()
     )
     if session is None:
         raise HTTPException(status_code=404, detail="Lesson session not found.")
