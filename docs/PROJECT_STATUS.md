@@ -887,3 +887,5 @@
 - 到期 worker 故障日志增加账户 UUID 与异常类型，避免打印异常消息或学生个人信息；新增测试验证故障定位字段存在且异常消息不泄露。
 
 - PR #144 首轮 CI 发现 worker 的 `Callable` 导入位置不符合 Ruff UP035；已改为 `collections.abc.Callable`，等待重新运行 backend lint/tests。
+
+- PR #144 第二轮 CI 暴露两处历史课时测试格式不符合 Ruff formatter；已按 formatter 输出修正 `test_lesson_hour_expiry_worker.py` 与 `test_lesson_hour_routes.py`，等待重新验证。
