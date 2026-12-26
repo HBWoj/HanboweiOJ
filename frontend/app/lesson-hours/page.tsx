@@ -290,6 +290,9 @@ export default function LessonHoursPage() {
   }
 
   async function handleReverseAttendance(sessionId: string, attendanceId: string, studentIdValue: string) {
+    if (!window.confirm("确定冲正这条出勤记录吗？系统会追加反向课时流水，不会删除原始记录。")) {
+      return;
+    }
     const reason = (reversalReasons[attendanceId] ?? "").trim();
     if (reason.length < 3 || reason.length > 500) {
       setError("请填写 3 至 500 个字符的冲正原因。");
