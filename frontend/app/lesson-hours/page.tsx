@@ -14,6 +14,8 @@ type LessonSessionSummary = {
   ends_at: string;
   unit_cost_minutes: number;
   status: string;
+  cancellation_reason: string | null;
+  cancelled_at: string | null;
   attendance: Array<{ id: string; student_id: string; display_name: string; username: string; status: string; consumed: boolean }>;
 };
 
@@ -23,6 +25,8 @@ type StudentLessonSession = {
   starts_at: string;
   ends_at: string;
   status: string;
+  cancellation_reason: string | null;
+  cancelled_at: string | null;
   attendance_status: string;
   unit_cost_minutes: number;
   consumed: boolean;
@@ -78,6 +82,7 @@ export default function LessonHoursPage() {
   const [startsAt, setStartsAt] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("60");
   const [costMinutes, setCostMinutes] = useState("60");
+  const [cancellationReasons, setCancellationReasons] = useState<Record<string, string>>({});
 
   const loadAccount = useCallback(async (id: string) => {
     const result = await apiRequest<LessonHours>(
@@ -283,6 +288,34 @@ export default function LessonHoursPage() {
     }
   }
 
+  async function handleCancelSession(sessionId: string) {
+    const reason = (cancellationReasons[sessionId] ?? "").trim();
+    if (reason.length < 3 || reason.length > 500) {
+      setError("请填写 3 至 500 个字符的取消原因。");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest(
+        `/api/v1/teacher/lesson-sessions/${encodeURIComponent(sessionId)}/cancel`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({ reason }),
+        },
+      );
+      setNotice("课次已取消，取消原因和操作记录已保存。");
+      await loadSessions(classroomId.trim());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "取消课次失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="dashboardShell">
       <header className="dashboardTopbar">
@@ -320,6 +353,9 @@ export default function LessonHoursPage() {
                   <h3>{session.title}</h3>
                   <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))}</p>
                   <p>出勤状态：{session.attendance_status}{session.consumed ? " · 已扣课" : ""}</p>
+                  {session.status === "cancelled" && session.cancellation_reason ? (
+                    <p className="cardDescription">取消原因：{session.cancellation_reason}</p>
+                  ) : null}
                 </article>
               )) : <p className="cardDescription">暂时没有课程安排。</p>}
             </section>
@@ -391,6 +427,10 @@ export default function LessonHoursPage() {
                 <article className="problemCard" key={session.id}>
                   <h3>{session.title}</h3>
                   <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.starts_at))} · 每名出勤学员扣减 {session.unit_cost_minutes} 分钟</p>
+                  <p>课次状态：{session.status === "scheduled" ? "已排定" : session.status === "cancelled" ? "已取消" : session.status === "completed" ? "已完成" : session.status}</p>
+                  {session.status === "cancelled" && session.cancellation_reason ? (
+                    <p className="cardDescription">取消原因：{session.cancellation_reason}</p>
+                  ) : null}
                   {session.attendance.map((item) => (
                     <div className="learningActions" key={item.id}>
                       <span>{item.display_name}（{item.username}） · {item.status}{item.consumed ? " · 已消课" : ""}</span>
@@ -403,6 +443,29 @@ export default function LessonHoursPage() {
                       ) : null}
                     </div>
                   ))}
+                  {session.status === "scheduled" ? (
+                    <div className="compactForm">
+                      <label htmlFor={`cancel-reason-${session.id}`}>取消原因（必填，3–500 字符）</label>
+                      <input
+                        id={`cancel-reason-${session.id}`}
+                        value={cancellationReasons[session.id] ?? ""}
+                        maxLength={500}
+                        onChange={(event) => setCancellationReasons((current) => ({
+                          ...current,
+                          [session.id]: event.target.value,
+                        }))}
+                        placeholder="例如：教师临时调整，课程改期"
+                      />
+                      <button
+                        className="quietButton"
+                        type="button"
+                        disabled={busy || (cancellationReasons[session.id] ?? "").trim().length < 3}
+                        onClick={() => void handleCancelSession(session.id)}
+                      >
+                        {busy ? "处理中…" : "取消课次"}
+                      </button>
+                    </div>
+                  ) : null}
                 </article>
               ))}
             </section>
