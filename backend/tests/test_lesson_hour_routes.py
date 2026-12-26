@@ -1,6 +1,6 @@
 from uuid import UUID
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -1026,6 +1026,80 @@ def test_archived_class_sessions_do_not_block_new_student_schedule(monkeypatch):
         assert scheduled.status_code == 201
         assert len(list(db.scalars(select(LessonSession)))) == 2
     finally:
+        cleanup(engine, db)
+
+
+def test_list_lesson_sessions_loads_all_attendance_in_one_query(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, teacher, client = setup_client("teacher", "bulklistteacher")
+    select_count = 0
+
+    def count_selects(_conn, _cursor, statement, _parameters, _context, _executemany):
+        nonlocal select_count
+        if statement.lstrip().upper().startswith("SELECT"):
+            select_count += 1
+
+    try:
+        students = [
+            User(
+                username="bulkstudentb",
+                display_name="Beta",
+                password_hash="test-hash",
+                role="student",
+            ),
+            User(
+                username="bulkstudenta",
+                display_name="Alpha",
+                password_hash="test-hash",
+                role="student",
+            ),
+        ]
+        db.add_all(students)
+        db.flush()
+        classroom = Classroom(teacher_id=teacher.id, name="Bulk List Class")
+        db.add(classroom)
+        db.flush()
+        starts = datetime(2027, 2, 1, 9, 0, tzinfo=UTC)
+        sessions = [
+            LessonSession(
+                classroom_id=classroom.id,
+                title=f"Session {index}",
+                starts_at=starts + timedelta(days=index),
+                ends_at=starts + timedelta(days=index, hours=1),
+                unit_cost_minutes=30,
+                created_by=teacher.id,
+            )
+            for index in range(2)
+        ]
+        db.add_all(sessions)
+        db.flush()
+        db.add_all(
+            [
+                LessonAttendance(session_id=session.id, student_id=student.id, status="pending")
+                for session in sessions
+                for student in students
+            ]
+        )
+        db.commit()
+        db.refresh(teacher)
+        db.expire(classroom)
+
+        event.listen(engine, "before_cursor_execute", count_selects)
+        response = client.get(f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions")
+        event.remove(engine, "before_cursor_execute", count_selects)
+
+        assert response.status_code == 200
+        body = response.json()
+        assert len(body) == 2
+        assert [row["display_name"] for row in body[0]["attendance"]] == ["Alpha", "Beta"]
+        assert [row["display_name"] for row in body[1]["attendance"]] == ["Alpha", "Beta"]
+        # One classroom lookup, one session query, and one batched attendance query.
+        assert select_count == 3
+    finally:
+        if event.contains(engine, "before_cursor_execute", count_selects):
+            event.remove(engine, "before_cursor_execute", count_selects)
         cleanup(engine, db)
 
 
