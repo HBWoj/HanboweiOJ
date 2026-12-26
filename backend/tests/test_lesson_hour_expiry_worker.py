@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db import Base
+from app.db import engine as application_engine
 from app.domain_models import (
     LessonHourAccount,
     LessonHourLedger,
@@ -265,3 +266,79 @@ def test_expiry_worker_rolls_back_failed_account_and_continues(monkeypatch, capl
             assert expiry_ledgers[0].account_id == successful_account_id
     finally:
         engine.dispose()
+
+
+def test_postgres_expiry_worker_skips_locked_account_and_retries_later():
+    import pytest
+
+    if application_engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL row-lock semantics are required")
+
+    now = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
+    actor_id = uuid4()
+    token = actor_id.hex[:8]
+    account_id = None
+    with Session(application_engine) as db:
+        actor = User(
+            id=actor_id,
+            username=f"expiry_lock_admin_{token}",
+            display_name="Expiry Lock Admin",
+            password_hash="test-hash",
+            role="admin",
+        )
+        student = User(
+            username=f"expiry_lock_student_{token}",
+            display_name="Expiry Lock Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([actor, student])
+        db.flush()
+        account = LessonHourAccount(student_id=student.id, balance_units=12)
+        db.add(account)
+        db.flush()
+        package = LessonHourPackage(
+            account_id=account.id,
+            title="Locked expiry package",
+            total_units=12,
+            source_type="gift",
+            note="PostgreSQL worker lock test",
+            expires_at=now - timedelta(seconds=1),
+            created_by=actor.id,
+        )
+        db.add(package)
+        db.flush()
+        db.add(LessonHourPackageBalance(package_id=package.id, remaining_units=12))
+        db.commit()
+        account_id = account.id
+
+    factory = sessionmaker(
+        bind=application_engine,
+        class_=Session,
+        autoflush=False,
+        expire_on_commit=False,
+    )
+    locker = Session(application_engine)
+    try:
+        locker.scalar(
+            select(LessonHourAccount.id).where(LessonHourAccount.id == account_id).with_for_update()
+        )
+        skipped = settle_due_accounts(factory, actor_id, now=now)
+        assert skipped == {
+            "candidate_accounts": 1,
+            "accounts_processed": 0,
+            "minutes_settled": 0,
+            "failures": 0,
+        }
+
+        locker.rollback()
+        retried = settle_due_accounts(factory, actor_id, now=now)
+        assert retried == {
+            "candidate_accounts": 1,
+            "accounts_processed": 1,
+            "minutes_settled": 12,
+            "failures": 0,
+        }
+    finally:
+        locker.rollback()
+        locker.close()

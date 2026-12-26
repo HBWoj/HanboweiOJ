@@ -14,6 +14,7 @@ from app.domain_models import (
     LessonHourLedgerAllocation,
     LessonHourPackage,
     LessonHourPackageBalance,
+    LessonSession,
 )
 from app.main import app
 from app.models import User
@@ -862,5 +863,166 @@ def test_attendance_reversal_rejects_invalid_reason_lengths(monkeypatch):
         assert too_short.status_code == 422
         assert too_long.status_code == 422
         assert list(db.scalars(select(LessonHourLedger))) == []
+    finally:
+        cleanup(engine, db)
+
+
+def test_student_cannot_be_double_booked_across_different_teachers(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _admin, client = setup_client("admin", "scheduleadmin")
+    try:
+        teacher_one = User(
+            username="scheduleteacherone",
+            display_name="Teacher One",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        teacher_two = User(
+            username="scheduleteachertwo",
+            display_name="Teacher Two",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        student = User(
+            username="doublebookedstudent",
+            display_name="Double Booked Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([teacher_one, teacher_two, student])
+        db.flush()
+        classroom_one = Classroom(teacher_id=teacher_one.id, name="Class One")
+        classroom_two = Classroom(teacher_id=teacher_two.id, name="Class Two")
+        db.add_all([classroom_one, classroom_two])
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(
+                    classroom_id=classroom_one.id,
+                    student_id=student.id,
+                ),
+                ClassroomMembership(
+                    classroom_id=classroom_two.id,
+                    student_id=student.id,
+                ),
+            ]
+        )
+        db.commit()
+
+        starts = datetime(2027, 2, 1, 9, 0, tzinfo=UTC)
+        first = client.post(
+            f"/api/v1/teacher/classrooms/{classroom_one.id}/lesson-sessions",
+            json={
+                "title": "First class",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert first.status_code == 201
+        first_session = db.scalar(
+            select(LessonSession).where(LessonSession.classroom_id == classroom_one.id)
+        )
+        legacy_missing_attendance = db.scalar(
+            select(LessonAttendance).where(LessonAttendance.session_id == first_session.id)
+        )
+        assert legacy_missing_attendance is not None
+        # Simulate a legacy scheduled session whose roster snapshot omitted this member.
+        db.delete(legacy_missing_attendance)
+        db.commit()
+
+        overlapping = client.post(
+            f"/api/v1/teacher/classrooms/{classroom_two.id}/lesson-sessions",
+            json={
+                "title": "Overlapping class",
+                "starts_at": (starts + timedelta(minutes=30)).isoformat(),
+                "ends_at": (starts + timedelta(minutes=90)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert overlapping.status_code == 409
+        assert "student" in overlapping.json()["detail"].lower()
+
+        adjacent = client.post(
+            f"/api/v1/teacher/classrooms/{classroom_two.id}/lesson-sessions",
+            json={
+                "title": "Adjacent class",
+                "starts_at": (starts + timedelta(hours=1)).isoformat(),
+                "ends_at": (starts + timedelta(hours=2)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert adjacent.status_code == 201
+        assert len(list(db.scalars(select(LessonSession)))) == 2
+    finally:
+        cleanup(engine, db)
+
+
+def test_archived_class_sessions_do_not_block_new_student_schedule(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, _admin, client = setup_client("admin", "archivedscheduleadmin")
+    try:
+        teacher_one = User(
+            username="archivedscheduleteacherone",
+            display_name="Teacher One",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        teacher_two = User(
+            username="archivedscheduleteachertwo",
+            display_name="Teacher Two",
+            password_hash="test-hash",
+            role="teacher",
+        )
+        student = User(
+            username="archivedschedulestudent",
+            display_name="Archived Schedule Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add_all([teacher_one, teacher_two, student])
+        db.flush()
+        active_class = Classroom(teacher_id=teacher_one.id, name="Active Schedule Class")
+        archived_class = Classroom(
+            teacher_id=teacher_two.id,
+            name="Archived Schedule Class",
+            status="archived",
+        )
+        db.add_all([active_class, archived_class])
+        db.flush()
+        db.add_all(
+            [
+                ClassroomMembership(classroom_id=active_class.id, student_id=student.id),
+                ClassroomMembership(classroom_id=archived_class.id, student_id=student.id),
+            ]
+        )
+        starts = datetime(2027, 2, 5, 9, 0, tzinfo=UTC)
+        db.add(
+            LessonSession(
+                classroom_id=archived_class.id,
+                title="Archived class old schedule",
+                starts_at=starts,
+                ends_at=starts + timedelta(hours=1),
+                unit_cost_minutes=30,
+                created_by=teacher_two.id,
+            )
+        )
+        db.commit()
+
+        scheduled = client.post(
+            f"/api/v1/teacher/classrooms/{active_class.id}/lesson-sessions",
+            json={
+                "title": "New active class",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 30,
+            },
+        )
+        assert scheduled.status_code == 201
+        assert len(list(db.scalars(select(LessonSession)))) == 2
     finally:
         cleanup(engine, db)
