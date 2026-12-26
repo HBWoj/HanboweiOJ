@@ -275,18 +275,19 @@ def test_postgres_expiry_worker_skips_locked_account_and_retries_later():
 
     now = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
     actor_id = uuid4()
+    token = actor_id.hex[:8]
     account_id = None
     package_id = None
     with Session(application_engine) as db:
         actor = User(
             id=actor_id,
-            username=f"expiry_lock_admin_{actor_id.hex}",
+            username=f"expiry_lock_admin_{token}",
             display_name="Expiry Lock Admin",
             password_hash="test-hash",
             role="admin",
         )
         student = User(
-            username=f"expiry_lock_student_{actor_id.hex}",
+            username=f"expiry_lock_student_{token}",
             display_name="Expiry Lock Student",
             password_hash="test-hash",
             role="student",
