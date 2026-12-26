@@ -919,3 +919,7 @@
 ### 2026-12-26：PR #145 CI 定向修复
 - 最新失败 run `51885975926` 的 frontend、container-images 均通过；backend 仅在 Ruff formatter 阶段失败，定位为新增入班冲突测试中两处断言布局。
 - 已依据 Actions formatter diff 修正 `backend/tests/test_classroom_routes.py`，只调整格式，不改变断言语义；新 head 的 backend 测试、迁移和并发测试仍需 CI 验证。
+
+
+### 2026-12-26：签到列表批量查询优化同步
+- 将 PR #146 的批量签到查询与 PR #145 最新跨班级排课保护组合，保留成员行锁、冲突检测及所有回归测试；新增固定查询数测试。同步后由 CI 验证组合结果。
