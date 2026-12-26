@@ -79,3 +79,4 @@
 - 加入成功后，为该班级所有尚未开始的排定课次补建缺失的 pending 出勤记录；历史已有出勤记录不覆盖，已取消课次不补建。
 
 - 跨班级排课冲突检测必须从 active ClassroomMembership 关联所有 scheduled 课次，不能仅依赖 LessonAttendance 行；历史版本可能未为后来加入的学生补建出勤快照。
+- 冲突判断只考虑有效班级（Classroom.status=active）中的 scheduled 课次；归档班级遗留的排课记录不应阻挡有效班级的新排课。
