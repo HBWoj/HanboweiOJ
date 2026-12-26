@@ -871,3 +871,11 @@
 - 该测试覆盖历史数据兼容分支，不代表真实生产历史数据已完成对账或迁移演练；尚未本地执行，CI 待验证。
 
 - 补充历史恢复路径的重复请求断言：重复冲正返回 replayed，不会重复创建恢复包或第二条 reversal ledger，账户余额保持不变。
+
+
+### 2026-12-26：课时到期核销外部调度 worker 实现（待 CI）
+- 新增单次批处理模块 `backend/app/lesson_hour_expiry_worker.py`，供外部 cron/Kubernetes CronJob 周期调用；不将调度器耦合进 API 进程。
+- worker 只发现已到期且仍有余额的账户，随后逐账户使用 PostgreSQL 行锁（`SKIP LOCKED`）并在独立事务中复用现有追加式核销服务；单账户失败回滚并继续其他账户，最终以非零退出码反馈调度平台。
+- 强制 PostgreSQL 方可运行；必须配置有效的启用管理员 UUID 作为审计 actor，拒绝缺失/无效/非管理员 actor。
+- 新增 worker 回归测试，覆盖一次性核销、包余额与账户余额守恒、allocation 来源/金额、重复运行幂等及非管理员 actor 拒绝。
+- 本次尚未本地运行，CI 待验证；未自动部署 cron，也未完成生产调度告警、到期通知或 PostgreSQL 多实例压力验收。
