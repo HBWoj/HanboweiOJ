@@ -372,6 +372,8 @@ def create_lesson_session(
 ) -> dict:
     _require_origin_and_csrf(request)
     classroom = _authorized_classroom(db, actor, classroom_id)
+    # Use the same classroom lock as roster changes so attendance snapshots are stable.
+    db.scalar(select(Classroom.id).where(Classroom.id == classroom.id).with_for_update())
     if (
         payload.starts_at.tzinfo is None
         or payload.starts_at.utcoffset() is None
