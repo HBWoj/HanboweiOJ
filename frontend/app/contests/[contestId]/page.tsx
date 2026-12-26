@@ -116,6 +116,7 @@ export default function ContestDetailPage() {
   const [scheduling, setScheduling] = useState(false);
   const [loading, setLoading] = useState(true);
   const [registering, setRegistering] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
   const [submittingProblem, setSubmittingProblem] = useState("");
   const [error, setError] = useState("");
   const [problemNotice, setProblemNotice] = useState("");
@@ -309,7 +310,14 @@ export default function ContestDetailPage() {
       try {
         const rows = await apiRequest<Standing[]>(`/api/v1/contests/${contestId}/leaderboard`);
         if (active) setStandings(rows);
-      } catch {
+      } catch (caught) {
+        if (caught instanceof Error && caught.message.includes("Contest not found")) {
+          if (active) {
+            setStandings([]);
+            setRegistered(false);
+          }
+          return;
+        }
         // Keep the last successful scoreboard snapshot during transient network errors.
       } finally {
         refreshing = false;
@@ -418,6 +426,26 @@ export default function ContestDetailPage() {
       setError(caught instanceof Error ? caught.message : "报名失败。");
     } finally {
       setRegistering(false);
+    }
+  }
+
+  async function handleWithdraw() {
+    setError("");
+    setNotice("");
+    setWithdrawing(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest<{ status: string }>(`/api/v1/contests/${contestId}/withdraw`, {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+      setRegistered(false);
+      setStandings([]);
+      setNotice("已退出本场比赛报名；比赛开始后不能再退出。");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "退出报名失败。");
+    } finally {
+      setWithdrawing(false);
     }
   }
 
@@ -601,6 +629,20 @@ export default function ContestDetailPage() {
             </section>
           ) : null}
 
+          {user?.role === "student" && registered && contest.status === "scheduled" ? (
+            <section className="dashboardCard contestRegister">
+              <h2>报名管理</h2>
+              <p className="cardDescription">如无法参加，可在比赛开始前退出报名；比赛开始后将关闭退出操作。</p>
+              <button
+                className="secondaryButton"
+                type="button"
+                onClick={handleWithdraw}
+                disabled={withdrawing}
+              >
+                {withdrawing ? "正在退出…" : "退出报名"}
+              </button>
+            </section>
+          ) : null}
           {problemNotice ? <p className="emptyState">{problemNotice}</p> : null}
           {problems.length ? (
             <section className="contestProblems">
