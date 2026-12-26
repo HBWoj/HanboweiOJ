@@ -298,6 +298,33 @@ export default function ContestDetailPage() {
     contest && user && (user.role === "admin" || user.id === contest.created_by),
   );
 
+  useEffect(() => {
+    if (contestPhase !== "running" || (!registered && !isOwner)) return;
+    let active = true;
+    let refreshing = false;
+
+    async function refreshStandings() {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const rows = await apiRequest<Standing[]>(`/api/v1/contests/${contestId}/leaderboard`);
+        if (active) setStandings(rows);
+      } catch {
+        // Keep the last successful scoreboard snapshot during transient network errors.
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    const timer = window.setInterval(() => {
+      void refreshStandings();
+    }, 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [contestId, contestPhase, isOwner, registered]);
+
   async function addProblem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
