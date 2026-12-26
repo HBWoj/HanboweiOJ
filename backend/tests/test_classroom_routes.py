@@ -14,7 +14,6 @@ from app.domain_models import (
     ClassroomMembership,
     LessonAttendance,
     LessonProgress,
-    LessonSession,
     Problem,
     ProblemVersion,
     Submission,
