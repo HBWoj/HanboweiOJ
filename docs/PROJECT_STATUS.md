@@ -921,6 +921,17 @@
 - 已依据 Actions formatter diff 修正 `backend/tests/test_classroom_routes.py`，只调整格式，不改变断言语义；新 head 的 backend 测试、迁移和并发测试仍需 CI 验证。
 
 
+### 2026-12-26：签到列表批量查询优化同步
+- 将 PR #146 的批量签到查询与 PR #145 最新跨班级排课保护组合，保留成员行锁、冲突检测及所有回归测试；新增固定查询数测试。同步后由 CI 验证组合结果。
+
+
+### 2026-12-26：PR #146 CI 定向修复
+- frontend 已通过；backend Ruff lint 指出新增查询计数测试在 finally 中使用宽泛 `except Exception: pass`。已改为使用 SQLAlchemy `event.contains` 判断监听器是否注册，再精确移除，避免吞掉清理错误。
+- 本轮未改变业务逻辑或测试断言；新 head CI 待验证。
+
+### 2026-12-26：PR #146 第二轮 CI 定向格式修复
+- Ruff lint 已通过；formatter 指出批量签到分组字典初始化应为单行。已按 formatter diff 调整 `backend/app/lesson_hour_routes.py`，仅格式变更。前端与容器镜像检查已通过；等待新 head backend 全量测试。
+
 ### 2026-12-26：课次取消审计与消课保护（PR 待验证）
 - 新增课次取消元数据：原因、操作者、时间；Alembic 0021 为历史课次保留 nullable 字段，不猜测旧记录的取消原因。
 - 新增教师/管理员取消 scheduled 课次接口：原因必填；pending 出勤同步标记 cancelled；重复请求幂等且保留首次审计信息。
