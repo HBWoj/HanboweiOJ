@@ -400,10 +400,7 @@ def create_lesson_session(
     if members:
         list(
             db.scalars(
-                select(User.id)
-                .where(User.id.in_(members))
-                .order_by(User.id)
-                .with_for_update()
+                select(User.id).where(User.id.in_(members)).order_by(User.id).with_for_update()
             )
         )
 
