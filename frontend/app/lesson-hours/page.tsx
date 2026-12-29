@@ -37,6 +37,8 @@ type LessonHours = {
   student_id: string;
   account_id: string | null;
   balance_units: number;
+  available_balance_units: number;
+  expired_pending_units: number;
   unit: "minute";
   packages: Array<{
     id: string;
@@ -401,8 +403,11 @@ export default function LessonHoursPage() {
           {data ? (
             <section className="dashboardCard">
               <p className="eyebrow">AVAILABLE BALANCE</p>
-              <h2>{displayUnits(data.balance_units)} 小时</h2>
-              <p className="cardDescription">当前可用课时 · {data.balance_units} 分钟</p>
+              <h2>{displayUnits(data.available_balance_units)} 小时</h2>
+              <p className="cardDescription">当前可用课时 · {data.available_balance_units} 分钟</p>
+              {data.expired_pending_units > 0 ? (
+                <p className="cardDescription">待核销到期课时 · {displayUnits(data.expired_pending_units)} 小时；该部分不可用于新课次消课。</p>
+              ) : null}
               <p className="cardDescription">学员 ID：{data.student_id}</p>
             </section>
           ) : null}
