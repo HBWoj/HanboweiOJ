@@ -294,22 +294,48 @@ def get_student_lesson_hours(
             .limit(100)
         )
     )
-    package_balances = (
-        {
-            item.package_id: item.remaining_units
-            for item in db.scalars(
-                select(LessonHourPackageBalance).where(
-                    LessonHourPackageBalance.package_id.in_([package.id for package in packages])
-                )
-            )
-        }
+    package_balance_rows = (
+        db.execute(
+            select(LessonHourPackageBalance, LessonHourPackage)
+            .join(LessonHourPackage, LessonHourPackage.id == LessonHourPackageBalance.package_id)
+            .where(LessonHourPackage.account_id == account.id)
+        ).all()
         if packages
-        else {}
+        else []
+    )
+    now = datetime.now(UTC)
+    package_balances = {
+        balance.package_id: balance.remaining_units
+        for balance, _package in package_balance_rows
+    }
+    # Keep balance_units as the ledger-backed account total for API compatibility,
+    # but expose the spendable and expired-pending portions separately. A read
+    # endpoint must not silently write expiry ledger entries.
+    available_balance_units = sum(
+        balance.remaining_units
+        for balance, package in package_balance_rows
+        if package.expires_at is None
+        or (
+            (package.expires_at.replace(tzinfo=UTC) if package.expires_at.tzinfo is None else package.expires_at)
+            > now
+        )
+    )
+    expired_balance_units = sum(
+        balance.remaining_units
+        for balance, package in package_balance_rows
+        if package.expires_at is not None
+        and (
+            package.expires_at.replace(tzinfo=UTC)
+            if package.expires_at.tzinfo is None
+            else package.expires_at
+        ) <= now
     )
     return {
         "student_id": str(student.id),
         "account_id": str(account.id),
         "balance_units": account.balance_units,
+        "available_balance_units": available_balance_units,
+        "expired_pending_units": expired_balance_units,
         "unit": LESSON_HOUR_UNIT,
         "packages": [
             {
