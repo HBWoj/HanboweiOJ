@@ -493,9 +493,7 @@ def test_reversal_restores_then_expires_original_package_atomically(monkeypatch)
         assert reversed_response.json()["balance_units"] == 15
 
         entries = list(
-            db.scalars(
-                select(LessonHourLedger).where(LessonHourLedger.account_id == account.id)
-            )
+            db.scalars(select(LessonHourLedger).where(LessonHourLedger.account_id == account.id))
         )
         by_type = {entry.entry_type: entry for entry in entries}
         assert set(by_type) == {"consumption", "reversal", "expiry"}
@@ -521,9 +519,7 @@ def test_reversal_restores_then_expires_original_package_atomically(monkeypatch)
             )
         )
         assert len(allocations) == 2
-        reversal_allocation = next(
-            item for item in allocations if item.ledger_id == entries[1].id
-        )
+        reversal_allocation = next(item for item in allocations if item.ledger_id == entries[1].id)
         expiry_allocation = next(item for item in allocations if item.ledger_id == entries[2].id)
         assert reversal_allocation.package_id == package.id
         assert reversal_allocation.delta_units == 25
