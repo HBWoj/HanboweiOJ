@@ -32,7 +32,7 @@ if (-not (Test-Path -LiteralPath ".\.env")) {
 }
 
 function Get-EnvValue([string]$Text, [string]$Name) {
-    $pattern = "(?m)^\s*$([regex]::Escape($Name))\s*=\s*(.*?)\s*$"
+    $pattern = "(?m)^[ \t]*$([regex]::Escape($Name))[ \t]*=[ \t]*(.*?)[ \t]*$"
     $match = [regex]::Match($Text, $pattern)
     if (-not $match.Success) { return "" }
     return $match.Groups[1].Value.Trim()
@@ -96,7 +96,7 @@ foreach ($name in @("CSRF_SECRET", "RATE_LIMIT_SECRET")) {
 
 if ($changed) {
     $envPath = Join-Path (Get-Location) ".env"
-    [System.IO.File]::WriteAllText($envPath, $envText, (New-Object System.Text.UTF8Encoding($false)))
+    [System.IO.File]::WriteAllText($envPath, $envText, ([System.Text.UTF8Encoding]::new($false)))
     Write-Host "已在本机 .env 中生成缺失的随机密钥；不会显示或上传密钥。"
 }
 
