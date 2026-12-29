@@ -1045,3 +1045,12 @@
 - Backend：`669 passed, 1 warning`；数据库迁移验证通过。Frontend：格式/类型检查及生产构建通过。Container-images：Compose 缺少密码负向断言、默认/worker profile 配置、镜像构建、non-root 检查和容器健康检查通过。
 - 因此确认 `POSTGRES_PASSWORD` 缺失时 Compose 拒绝配置，提供 CI 专用密码时默认服务栈和可选 worker profile 配置均有效。
 - 这是 GitHub 托管 CI 验证，不代表 Windows/Docker Desktop 本机启动、备份恢复实操或学校真实教学验收已完成；这些仍列为试用前人工门槛。
+
+
+### 2026-12-29：环境模板移除可复制的弱数据库密码
+- 检查 Compose 与 .env.example 后发现：虽然 Compose 已在缺少密码时 fail closed，但环境模板仍预填公开的 change_this_local_password，容易被直接复制后误当作可用强密码。
+- 将 .env.example 的 POSTGRES_PASSWORD 改为空值，并将仅供 Compose 外运行后端使用的 DATABASE_URL 改为空值；首次启动必须由操作者主动生成并填写随机数据库密码，避免复制模板就启动已知口令。
+- 变更提交：ea2f1b28467c78406602cb054d6bbf3ec8ea0b17，分支：fix/secure-env-example-placeholders。
+- 定向检查：Compose 的必填插值使用 :?，空值同样会被拒绝；部署手册已要求生成十六进制随机密码并填入 .env。此次只修改环境模板，等待 PR CI 对 Compose 启动门禁进行验证。
+- 同时确认最新部署文档提交对应 CI run 52441106872 的 backend、frontend、container-images 全部 success；backend 迁移与测试、前端构建、Compose 缺密码拒绝/镜像构建/non-root/健康检查均通过。
+- 未完成事项仍是学校 Windows/WSL 实机部署、备份恢复演练及教师/学生端到端验收；本次代码与 CI 结果不替代这些现场验收。
