@@ -72,3 +72,13 @@
 - 本切片尚未本地执行；需由 CI 验证。到期通知、SLA/延迟指标、生产 PostgreSQL 多实例并发验收仍未完成。
 
 - 增加账户隔离回归：模拟单个账户核销异常，确认该账户事务回滚、其他账户仍成功处理，worker 汇总失败数并可向调度器返回非零状态。
+
+
+## 2026-12-29：历史聚合余额人工对账保护（开发中）
+
+- Migration 0018 为无法追溯历史消费包归属的旧账户建立了单独的 legacy opening balance 包；该包代表迁移时的聚合余额，不是历史课时包的真实剩余明细。
+- 新增 `legacy_reconciliation_required` 标志：迁移识别出的旧账户默认进入待人工核对状态；新建账户不受影响。学生/教师确认出勤消课前，若账户仍待核对，接口返回 409，不会写入消费流水。
+- 管理员通过 `POST /api/v1/admin/students/{student_id}/lesson-hour-reconciliation` 明确提交核对后的余额和原因。服务端锁定账户，要求人工确认余额与当前账户一致，并要求逐包余额合计与账户余额守恒；不一致时 fail closed。
+- 每次成功核对写入 append-only `lesson_hour_account_reconciliations` 审计记录，保存管理员、原因、核对余额、当时 ledger 聚合值和 package 聚合值；数据库触发器禁止修改/删除审计记录。
+- 学生余额 API 显示 `legacy_reconciliation_required`，提醒管理员处理。系统不会猜测历史消费来自哪个包，也不会把历史账务自动标记为已核对。
+- 当前切片仍需 CI 验证；真实教学数据副本对账、财务/纸质记录核验和 PostgreSQL 迁移演练仍是生产启用前的人工验收门槛。
