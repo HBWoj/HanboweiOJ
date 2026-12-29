@@ -155,6 +155,45 @@ docker compose down
 
 **不要使用 `docker compose down -v`**，该命令会删除持久化数据卷。正式教学前应另行完成数据库备份与恢复演练；当前本机试用不应存放唯一副本的重要学生数据。
 
+
+### 7.1 数据库与题目测试包备份（试用前先用空数据演练）
+
+> 备份文件可能包含学生账号、学习记录和私有题目测试数据。只保存在受控的本机加密磁盘/受权限保护目录，不上传 Git、网盘公共链接或聊天。不要把备份当作唯一副本。
+
+在项目根目录执行 PowerShell：
+
+```powershell
+New-Item -ItemType Directory -Force .\backups | Out-Null
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+
+# 1) 在 PostgreSQL 容器内生成 PostgreSQL custom-format 备份，再复制到主机
+docker compose exec -T db sh -lc "pg_dump -U \\"\$POSTGRES_USER\\" -d \\"\$POSTGRES_DB\\" -Fc -f /tmp/hanbowei-$stamp.dump"
+if ($LASTEXITCODE -ne 0) { throw "pg_dump failed" }
+docker compose cp "db:/tmp/hanbowei-$stamp.dump" ".\backups\hanbowei-$stamp.dump"
+if ($LASTEXITCODE -ne 0) { throw "copy database backup failed" }
+docker compose exec -T db rm -f "/tmp/hanbowei-$stamp.dump"
+
+# 2) 备份持久化题目测试包目录（若目录为空也会生成空目录备份）
+docker compose cp api:/var/lib/hanbowei/test-packages ".\backups\test-packages-$stamp"
+if ($LASTEXITCODE -ne 0) { throw "copy test package volume failed" }
+
+# 3) 记录备份文件校验值，便于传输/保存后核对
+Get-FileHash ".\backups\hanbowei-$stamp.dump" -Algorithm SHA256
+Get-ChildItem ".\backups\test-packages-$stamp" -Recurse -File | Get-FileHash -Algorithm SHA256
+```
+
+如需一致性备份，先暂停教师端写入并停止可能写入题目包的服务；备份结束后再恢复服务。数据库备份与测试包目录应使用同一时间窗口。实际目录若没有测试包文件，记录为空即可，不要为制造数据而上传真实隐藏测试。
+
+**恢复演练只能恢复到隔离的测试环境/测试数据库，不能覆盖教学试用中的原数据库：**
+
+1. 先停止测试环境 API 写入；将备份文件复制到测试 PostgreSQL 容器。
+2. 在独立测试数据库中创建空库，再执行 `pg_restore --no-owner --no-privileges -d <测试库名> <备份文件>`；不要对正在使用的库直接执行覆盖恢复。
+3. 将测试包目录恢复到测试环境对应卷后，核对数据库中题目/测试包引用与文件实际存在情况。
+4. 使用测试管理员登录，抽查班级、学员、课时账户/流水、比赛及题目元数据；确认测试包目录权限正常。
+5. 记录恢复环境、备份时间、SHA256、恢复结果和抽查项。恢复演练失败时，不得宣称备份可用。
+
+若目前只有一台教学电脑且没有隔离测试环境，先完成备份文件生成与哈希记录，不要在唯一教学实例上试做恢复。可将加密备份复制到独立受控介质作为第二份副本，但不得把密钥与备份放在同一介质。
+
 ## 8. 试用结束后的验收记录
 
 至少记录：
