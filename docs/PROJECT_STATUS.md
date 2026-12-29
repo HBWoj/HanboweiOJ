@@ -1093,3 +1093,10 @@
 - CI run `52480338608` 的 backend、frontend、container-images 三个 Job 全部 success；后端 `669 passed, 1 warning`，数据库迁移成功，新增 PowerShell Parser 语法检查成功，前端生产构建成功，Compose/镜像/non-root/健康检查成功。
 - 重要纠正：PR #153 原 CI 未解析 PowerShell 脚本，不能证明脚本本身可解析；PR #154 新增语法门禁后通过。仍未在学校 Windows/Docker Desktop 主机实机执行，不能据此宣称真实部署已验收。
 - 下一步：准备现场部署冒烟清单；受控教学试用仍需管理员初始化、教师/学生端到端和隔离环境备份恢复验收。真实 C++ Runner 与题目发布继续保持 fail closed。
+
+## 2026-12-29：历史课时账户对账保护开发中
+
+- PR #158 已合并（`38e2e4162059ebb291e4af79062794ab554edab2`）：撤销出勤时对已过期原课时包立即恢复后核销，避免过期退款重新可用；合并前 CI run `52487116284` 的 backend、frontend、container-images 全部 success。
+- 新切片 `feat/legacy-lesson-hour-reconciliation-v2` 正在实现历史账户保护：Migration 0022 将 0018 创建的 legacy opening balance 账户标记为待人工核对；学生出勤消课前阻止使用未核对余额；管理员需提交核对余额和说明，且逐包余额必须与账户余额守恒，成功后写入不可变审计记录。
+- 学生余额 API 会显示待核对标志。新增回归测试覆盖未核对时拒绝消课、错误余额/包余额拒绝核对、管理员核对后允许消课。
+- 本切片尚待 CI；不得将代码提交视为通过。生产数据副本对账仍必须由学校管理员/财务依据真实记录完成，系统不能替代人工事实核验。

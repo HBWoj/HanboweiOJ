@@ -39,6 +39,7 @@ type LessonHours = {
   balance_units: number;
   available_balance_units: number;
   expired_pending_units: number;
+  legacy_reconciliation_required: boolean;
   unit: "minute";
   packages: Array<{
     id: string;
@@ -87,6 +88,7 @@ export default function LessonHoursPage() {
   const [costMinutes, setCostMinutes] = useState("60");
   const [cancellationReasons, setCancellationReasons] = useState<Record<string, string>>({});
   const [reversalReasons, setReversalReasons] = useState<Record<string, string>>({});
+  const [reconciliationReason, setReconciliationReason] = useState("");
 
   const loadAccount = useCallback(async (id: string) => {
     const result = await apiRequest<LessonHours>(
@@ -195,6 +197,36 @@ export default function LessonHoursPage() {
 
 
 
+  async function handleReconcileLegacyBalance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!data || !studentId.trim()) return;
+    const reason = reconciliationReason.trim();
+    if (reason.length < 10 || reason.length > 1000) {
+      setError("请填写 10 至 1000 个字符的核对依据，说明已查验的学校记录。");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      await apiRequest(
+        `/api/v1/admin/students/${encodeURIComponent(studentId.trim())}/lesson-hour-reconciliation`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({ verified_balance_units: data.balance_units, reason }),
+        },
+      );
+      setNotice("历史课时余额核对已登记，审计记录已保存。");
+      setReconciliationReason("");
+      await loadAccount(studentId.trim());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "历史课时余额核对失败。");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function handleSettleExpiries() {
     if (!studentId.trim()) return;
     setError("");
@@ -409,6 +441,37 @@ export default function LessonHoursPage() {
                 <p className="cardDescription">待核销到期课时 · {displayUnits(data.expired_pending_units)} 小时；该部分不可用于新课次消课。</p>
               ) : null}
               <p className="cardDescription">学员 ID：{data.student_id}</p>
+              {data.legacy_reconciliation_required ? (
+                <p className="formError" role="alert">
+                  历史课时余额尚未人工核对，系统已暂停该账户的出勤扣课。管理员需先依据学校原始课时台账核对余额并登记审计记录。
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+
+          {user.role === "admin" && data?.legacy_reconciliation_required ? (
+            <section className="dashboardCard">
+              <p className="eyebrow">LEGACY BALANCE REVIEW</p>
+              <h2>历史课时余额人工核对</h2>
+              <p className="cardDescription">
+                当前账面余额：{data.balance_units} 分钟。请先查验学校原始课时台账、购买/赠送记录及已上课记录；确认后再登记。系统只检查账面余额与课时包余额是否守恒，不会替代原始凭证核验。
+              </p>
+              <form className="compactForm" onSubmit={handleReconcileLegacyBalance}>
+                <label htmlFor="reconciliationReason">核对依据与说明（10–1000 字符）</label>
+                <textarea
+                  id="reconciliationReason"
+                  value={reconciliationReason}
+                  onChange={(event) => setReconciliationReason(event.target.value)}
+                  minLength={10}
+                  maxLength={1000}
+                  rows={4}
+                  required
+                  placeholder="说明核对了哪些原始记录，以及确认当前余额的依据"
+                />
+                <button className="secondaryButton" type="submit" disabled={busy || reconciliationReason.trim().length < 10}>
+                  {busy ? "正在登记…" : "确认已核对并解除消课限制"}
+                </button>
+              </form>
             </section>
           ) : null}
 

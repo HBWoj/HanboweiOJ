@@ -12,6 +12,7 @@ from app.domain_models import (
     ClassroomMembership,
     LessonAttendance,
     LessonHourAccount,
+    LessonHourAccountReconciliation,
     LessonHourLedger,
     LessonHourLedgerAllocation,
     LessonHourPackage,
@@ -1403,5 +1404,117 @@ def test_cancel_lesson_session_rejects_short_reason(monkeypatch):
         session = db.get(LessonSession, UUID(created.json()["id"]))
         assert session.status == "scheduled"
         assert session.cancellation_reason is None
+    finally:
+        cleanup(engine, db)
+
+
+def test_legacy_account_requires_admin_attestation_before_consumption(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "legacyreconcileadmin")
+    try:
+        student = User(
+            username="legacyreconstudent",
+            display_name="Legacy Reconciliation Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        account = LessonHourAccount(
+            student_id=student.id,
+            balance_units=60,
+            legacy_reconciliation_required=True,
+        )
+        db.add(account)
+        db.flush()
+        add_package_balance(db, account, admin, 60)
+        classroom = Classroom(teacher_id=admin.id, name="Legacy Reconciliation Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        session = LessonSession(
+            classroom_id=classroom.id,
+            title="Legacy balance gate",
+            starts_at=datetime.now(UTC) + timedelta(days=1),
+            ends_at=datetime.now(UTC) + timedelta(days=1, hours=1),
+            unit_cost_minutes=30,
+            created_by=admin.id,
+        )
+        db.add(session)
+        db.flush()
+        attendance = LessonAttendance(
+            session_id=session.id, student_id=student.id, status="pending"
+        )
+        db.add(attendance)
+        db.commit()
+
+        balance_response = client.get(f"/api/v1/students/{student.id}/lesson-hours")
+        assert balance_response.status_code == 200
+        assert balance_response.json()["legacy_reconciliation_required"] is True
+
+        blocked = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session.id}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert blocked.status_code == 409
+        assert "reconciliation" in blocked.json()["detail"].lower()
+        assert db.get(LessonHourAccount, account.id).balance_units == 60
+        assert (
+            db.scalar(select(LessonHourLedger).where(LessonHourLedger.account_id == account.id))
+            is None
+        )
+
+        mismatch = client.post(
+            f"/api/v1/admin/students/{student.id}/lesson-hour-reconciliation",
+            json={"verified_balance_units": 59, "reason": "已核对纸质台账和缴费记录"},
+        )
+        assert mismatch.status_code == 409
+        assert db.get(LessonHourAccount, account.id).legacy_reconciliation_required is True
+
+        package_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id
+                == db.scalar(
+                    select(LessonHourPackage.id).where(LessonHourPackage.account_id == account.id)
+                )
+            )
+        )
+        package_balance.remaining_units = 59
+        db.commit()
+        package_mismatch = client.post(
+            f"/api/v1/admin/students/{student.id}/lesson-hour-reconciliation",
+            json={"verified_balance_units": 60, "reason": "已核对纸质台账和缴费记录，准备确认"},
+        )
+        assert package_mismatch.status_code == 409
+        assert db.get(LessonHourAccount, account.id).legacy_reconciliation_required is True
+        package_balance.remaining_units = 60
+        db.commit()
+
+        reconciled = client.post(
+            f"/api/v1/admin/students/{student.id}/lesson-hour-reconciliation",
+            json={"verified_balance_units": 60, "reason": "已核对纸质台账和缴费记录，确认余额无误"},
+        )
+        assert reconciled.status_code == 200
+        assert reconciled.json()["legacy_reconciliation_required"] is False
+        assert reconciled.json()["verified_balance_units"] == 60
+        assert reconciled.json()["package_balance_units"] == 60
+        assert db.get(LessonHourAccount, account.id).legacy_reconciliation_required is False
+        audit = db.scalar(
+            select(LessonHourAccountReconciliation).where(
+                LessonHourAccountReconciliation.account_id == account.id
+            )
+        )
+        assert audit is not None
+        assert audit.actor_id == admin.id
+        assert audit.reason == "已核对纸质台账和缴费记录，确认余额无误"
+
+        consumed = client.post(
+            f"/api/v1/teacher/lesson-sessions/{session.id}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert consumed.status_code == 200
+        assert consumed.json()["balance_units"] == 30
     finally:
         cleanup(engine, db)
