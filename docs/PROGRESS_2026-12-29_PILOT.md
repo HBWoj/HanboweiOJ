@@ -1,0 +1,23 @@
+# HanboweiOJ 教学试用推进记录（2026-12-29）
+
+## 本批完成
+
+- PR #152 `docs: make teaching pilot runbook reusable` 已 squash 合并到 `main`，合并提交：`ee01d7c0ad7dd09b672d093e3a189ce4598e9aa0`。
+- PR #152 对应 CI run `52470796051` 的 backend、frontend、container-images 三个 Job 全部 success。
+- 本次 CI 覆盖后端风格检查、数据库迁移和测试；前端依赖审计、格式/类型检查及生产构建；Compose 缺少数据库密码时拒绝配置、可选隔离 worker profile、应用镜像构建、non-root 与容器健康检查。
+- Runbook 标题和时间措辞已改为可长期复用的 Windows 本机教学试用说明；README 同步更新入口。
+
+## 当前交付边界
+
+- 受控教学试用仍以用户 Windows/WSL 机器完成实际启动、管理员初始化和教师/学生测试账号冒烟为发布前人工验收门槛。
+- 备份与恢复命令已写入手册，但尚未在学校机器及隔离恢复环境实操验证。
+- 学生 C++17 代码仍只进入持久化队列，不会真实编译执行；不得将 queued/judging 显示为 AC/WA。
+- `ALLOW_PROBLEM_PUBLICATION=false` 保持关闭；真实代码执行必须等待独立隔离 Runner 与安全验收。
+- 请假、缺勤、补课等扣课规则未获学校确认前，不启用自动扣减。
+
+## 下一步（按交付阻断优先）
+
+1. 精简并核对首次启动、迁移、管理员初始化和健康检查的唯一操作路径。
+2. 用一份清单完成教师/学生核心流程验收，记录具体阻断，不重复审查已通过的 CI 模块。
+3. 准备学校 Windows/WSL 实机验收步骤；不将 CI 结果冒充本机验收。
+4. 仅在受控试用流程稳定后推进 Runner 隔离执行，保持当前安全门禁。
