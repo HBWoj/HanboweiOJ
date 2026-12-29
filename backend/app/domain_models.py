@@ -634,7 +634,9 @@ class LessonHourAccount(Base):
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     balance_units: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    legacy_reconciliation_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    legacy_reconciliation_required: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -661,7 +663,9 @@ class LessonHourAccountReconciliation(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     account_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"), nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"),
+        nullable=False,
     )
     verified_balance_units: Mapped[int] = mapped_column(Integer, nullable=False)
     ledger_balance_units: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -673,6 +677,7 @@ class LessonHourAccountReconciliation(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
 
 class LessonHourPackage(Base):
     """An auditable grant or purchase registration; payment processing is out of scope."""
