@@ -18,6 +18,13 @@ HanboweiOJ must be usable by students and teachers connecting from mainland Chin
 - Provide health checks, structured logs, metrics, backups, restore procedures, and documented rollback steps for production services.
 - External integrations (email/SMS, OAuth, analytics, CAPTCHA, object storage, package registries, AI APIs) must be individually reviewed for mainland reachability, data handling, and fallback behavior. Core student workflows must not silently fail when optional analytics or external widgets are unavailable.
 
+## Repository inspection notes
+
+- The frontend's application pages, layout, and global stylesheet were inspected for hard-coded remote font, image, and CDN references. No such references were found in the inspected source files. This is a source-level check, not a live network test or a guarantee about assets added by future dependencies.
+- The API client reads `NEXT_PUBLIC_API_BASE_URL`; the current `http://localhost:8000` fallback is for local development only. Production builds must set this to a reachable HTTPS API origin, or a deliberately configured same-origin reverse-proxy path. Never ship the localhost fallback in a public deployment.
+- A same-origin reverse proxy is the preferred deployment shape to evaluate: serve the frontend and route the API path through the same public HTTPS origin. This can simplify browser cookie and CORS behavior and reduce dependence on cross-domain requests. It must be implemented and tested with the actual proxy, secure cookie settings, CSRF checks, and API routes before being treated as production-ready.
+- The current Compose port bindings are loopback-only for local use. They are not a public production ingress configuration. Put a maintained reverse proxy or managed ingress in front of services; do not expose PostgreSQL, Redis, or judge control endpoints publicly.
+
 ## Mainland China network acceptance tests
 
 Before a public release, run real-user or synthetic tests from multiple mainland China networks and regions where practical. Include at least:
