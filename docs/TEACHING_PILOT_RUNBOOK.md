@@ -167,11 +167,11 @@ New-Item -ItemType Directory -Force .\backups | Out-Null
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 
 # 1) 在 PostgreSQL 容器内生成 PostgreSQL custom-format 备份，再复制到主机
-docker compose exec -T db sh -lc "pg_dump -U \\"\$POSTGRES_USER\\" -d \\"\$POSTGRES_DB\\" -Fc -f /tmp/hanbowei-$stamp.dump"
+docker compose exec -T db sh -lc 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/hanbowei.dump'
 if ($LASTEXITCODE -ne 0) { throw "pg_dump failed" }
 docker compose cp "db:/tmp/hanbowei-$stamp.dump" ".\backups\hanbowei-$stamp.dump"
 if ($LASTEXITCODE -ne 0) { throw "copy database backup failed" }
-docker compose exec -T db rm -f "/tmp/hanbowei-$stamp.dump"
+docker compose exec -T db rm -f /tmp/hanbowei.dump
 
 # 2) 备份持久化题目测试包目录（若目录为空也会生成空目录备份）
 docker compose cp api:/var/lib/hanbowei/test-packages ".\backups\test-packages-$stamp"
