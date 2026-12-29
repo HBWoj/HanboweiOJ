@@ -490,7 +490,7 @@ def test_reversal_restores_then_expires_original_package_atomically(monkeypatch)
         )
         assert reversed_response.status_code == 200
         assert reversed_response.json()["refunded_minutes"] == 25
-        assert reversed_response.json()["balance_units"] == 15
+        assert reversed_response.json()["balance_units"] == 0
 
         entries = list(
             db.scalars(select(LessonHourLedger).where(LessonHourLedger.account_id == account.id))
@@ -499,18 +499,18 @@ def test_reversal_restores_then_expires_original_package_atomically(monkeypatch)
         assert set(by_type) == {"consumption", "reversal", "expiry"}
         assert by_type["consumption"].delta_units == -25
         assert by_type["reversal"].delta_units == 25
-        assert by_type["expiry"].delta_units == -25
+        assert by_type["expiry"].delta_units == -40
         assert by_type["reversal"].balance_after_units == 40
         assert by_type["expiry"].balance_before_units == 40
-        assert by_type["expiry"].balance_after_units == 15
+        assert by_type["expiry"].balance_after_units == 0
 
         package_balance = db.scalar(
             select(LessonHourPackageBalance).where(
                 LessonHourPackageBalance.package_id == package.id
             )
         )
-        assert package_balance.remaining_units == 15
-        assert db.get(LessonHourAccount, account.id).balance_units == 15
+        assert package_balance.remaining_units == 0
+        assert db.get(LessonHourAccount, account.id).balance_units == 0
         allocations = list(
             db.scalars(
                 select(LessonHourLedgerAllocation)
@@ -524,7 +524,7 @@ def test_reversal_restores_then_expires_original_package_atomically(monkeypatch)
         assert reversal_allocation.package_id == package.id
         assert reversal_allocation.delta_units == 25
         assert expiry_allocation.package_id == package.id
-        assert expiry_allocation.delta_units == -25
+        assert expiry_allocation.delta_units == -40
         assert expiry_allocation.reverses_allocation_id is None
     finally:
         cleanup(engine, db)
