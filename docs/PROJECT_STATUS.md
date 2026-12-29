@@ -1031,3 +1031,10 @@
 - 更新 `.github/workflows/ci.yml`：所有 Compose 检查/构建/启动/清理命令注入专用的非生产测试数据库密码；新增负向断言，验证缺少 `POSTGRES_PASSWORD` 时 `docker compose config` 必须失败。
 - CI 修复提交：`8f85a7b58423e102814ae480600a5d6e72aeebc9`。截至记录时尚未检索到该提交对应的 push workflow run，不能宣称验证通过。
 - 下一项：等待/核验新 CI；随后补齐备份恢复操作手册，覆盖数据库和私有题目测试包卷。
+
+
+### 2026-12-29：教学试用备份/恢复操作补充
+- 在 `docs/TEACHING_PILOT_RUNBOOK.md` 增加 PostgreSQL custom-format 备份、Compose 题目测试包卷导出、SHA256 校验、隔离测试环境恢复核对及敏感数据保管要求。
+- 修正 PowerShell 命令中的 shell 引号与容器内临时备份文件路径；数据库备份先在容器内生成，再通过 `docker compose cp` 复制到主机，避免 Windows PowerShell 二进制重定向损坏备份文件。
+- 文档提交：初始补充 `1a371f4`，命令修正 `e08707b`、`e620e1d`。尚未在 Windows/Docker Desktop 实机执行，不能视为已完成恢复演练；只有隔离测试环境恢复成功并抽查课时流水、学员、比赛及题目文件后才算通过。
+- CI：修复后的 CI run `52440465467` 仍在运行；frontend 已 success，backend 与 container-images 仍进行中。
