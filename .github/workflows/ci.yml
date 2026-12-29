@@ -77,6 +77,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Install frontend
         run: npm ci
       - name: Audit frontend dependencies
@@ -112,4 +114,4 @@ jobs:
         run: POSTGRES_PASSWORD=ci-only-postgres-password CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose up -d --wait --wait-timeout 180
       - name: Stop stack
         if: always()
-        run: POSTGRES_PASSWORD=ci-only-postgres-password CSRF_SECRET=ci-only-csrf-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose down --volumes --remove-orphans
+        run: POSTGRES_PASSWORD=ci-only-postgres-password CSRF_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 RATE_LIMIT_SECRET=ci-only-rate-limit-secret-000000000000000000000000000000000000 docker compose down --volumes --remove-orphans
