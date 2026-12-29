@@ -89,6 +89,12 @@ jobs:
           npm run typecheck
       - name: Build frontend
         run: npm run build
+      - name: Install pinned Playwright test runner
+        run: npm install --no-save --no-package-lock @playwright/test@1.58.2
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Run frontend end-to-end smoke tests
+        run: npx playwright test
 
   container-images:
     runs-on: ubuntu-latest
