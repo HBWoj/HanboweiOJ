@@ -67,9 +67,20 @@ def upgrade() -> None:
     )
     op.execute(
         """
+        CREATE FUNCTION reject_lesson_hour_reconciliation_mutation()
+        RETURNS trigger AS $
+        BEGIN
+            RAISE EXCEPTION 'lesson-hour reconciliation records are append-only';
+            RETURN NULL;
+        END;
+        $ LANGUAGE plpgsql
+        """
+    )
+    op.execute(
+        """
         CREATE TRIGGER trg_lesson_hour_reconciliation_immutable
         BEFORE UPDATE OR DELETE ON lesson_hour_account_reconciliations
-        FOR EACH ROW EXECUTE FUNCTION reject_lesson_hour_allocation_mutation()
+        FOR EACH ROW EXECUTE FUNCTION reject_lesson_hour_reconciliation_mutation()
         """
     )
 
@@ -84,4 +95,5 @@ def downgrade() -> None:
         table_name="lesson_hour_account_reconciliations",
     )
     op.drop_table("lesson_hour_account_reconciliations")
+    op.execute("DROP FUNCTION IF EXISTS reject_lesson_hour_reconciliation_mutation()")
     op.drop_column("lesson_hour_accounts", "legacy_reconciliation_required")
