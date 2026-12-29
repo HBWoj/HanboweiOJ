@@ -17,6 +17,11 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if (-not (Test-Path -LiteralPath ".\.env")) {
+    $projectName = (Split-Path -Leaf (Get-Location)).ToLowerInvariant() -replace "[^a-z0-9_-]", ""
+    $existingVolumes = docker volume ls --format "{{.Name}}"
+    if ($existingVolumes -match "(^|_)postgres_data$") {
+        throw "检测到现有 PostgreSQL 数据卷但缺少 .env。为避免生成新密码导致旧数据库无法连接，请先恢复原 .env（尤其 POSTGRES_PASSWORD），不要继续初始化。"
+    }
     Copy-Item ".\.env.example" ".\.env"
     Write-Host "已从 .env.example 创建 .env。"
 }
@@ -60,7 +65,7 @@ foreach ($name in @("CSRF_SECRET", "RATE_LIMIT_SECRET")) {
     }
 }
 if ($changed) {
-    [System.IO.File]::WriteAllText((Join-Path (Get-Location) ".env"), $envText, (New-Object System.Text.UTF8Encoding($false)))
+    [System.IO.File]::WriteAllText((Join-Path (Get-Location) ".env"), $envText, ([System.Text.UTF8Encoding]::new($false)))
     Write-Host "已在本机 .env 中生成缺失的随机密钥；不会显示或上传密钥。"
 }
 
