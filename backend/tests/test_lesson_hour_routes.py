@@ -1461,7 +1461,10 @@ def test_legacy_account_requires_admin_attestation_before_consumption(monkeypatc
         assert blocked.status_code == 409
         assert "reconciliation" in blocked.json()["detail"].lower()
         assert db.get(LessonHourAccount, account.id).balance_units == 60
-        assert db.scalar(select(LessonHourLedger).where(LessonHourLedger.account_id == account.id)) is None
+        assert (
+            db.scalar(select(LessonHourLedger).where(LessonHourLedger.account_id == account.id))
+            is None
+        )
 
         mismatch = client.post(
             f"/api/v1/admin/students/{student.id}/lesson-hour-reconciliation",
