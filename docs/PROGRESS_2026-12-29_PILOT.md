@@ -30,3 +30,12 @@
 - README 和 runbook 已提供一键启动路径及手动后备路径。脚本不删除数据卷、不自动创建管理员、不开放题目发布或真实 C++ 执行。
 - 未完成：Windows/Docker Desktop 实机执行、管理员初始化、教师/学生测试账号流程、隔离环境备份恢复演练。CI 不替代这些验收。
 - 下一步聚焦核心教学流程验收和实际阻断修复，避免重复检查已通过模块。
+
+
+## 新增完成：PR #154 修复 Windows 启动脚本并通过完整 CI
+- PR #154 已 squash 合并，提交 `a3810b11fe8e6e0efebddd71f96b9f6b1471153e`。
+- 修复此前合入脚本的重复/不完整内容；新增 CI PowerShell Parser 检查，语法检查通过。
+- CI run `52480338608`：backend、frontend、container-images 全部 success；后端 `669 passed, 1 warning)，Alembic 迁移、前端生产构建、Compose 镜像构建、non-root 与健康检查通过。
+- 此项仍不等于 Windows 实机验收：学校电脑 Docker Desktop 实际启动、管理员创建、教师/学生端到端及备份恢复演练待现场执行。
+- 现场启动前提：新安装可由脚本生成本机密钥；已有数据库必须保留原 `.env` 与密码。发现旧数据卷但缺少原配置时脚本应停止，不得清卷或重置密码。
+- 安全边界保持：不执行学生 C++17 代码，`ALLOW_PROBLEM_PUBLICATION=false`，课时扣减规则未获学校确认前不启用自动扣减。
