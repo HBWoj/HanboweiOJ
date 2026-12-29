@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db import engine
 from app.domain_models import (
     LessonHourAccount,
+    LessonHourAccountReconciliation,
     LessonHourLedger,
     LessonHourLedgerAllocation,
     LessonHourPackage,
@@ -152,5 +153,26 @@ def test_postgres_rejects_cross_account_package_allocation():
             session.flush()
             with pytest.raises(IntegrityError):
                 _force_deferred_constraints(session)
+        finally:
+            session.rollback()
+
+
+def test_postgres_rejects_mutation_of_legacy_reconciliation_audit():
+    with Session(engine) as session:
+        try:
+            actor, account = _new_account(session)
+            audit = LessonHourAccountReconciliation(
+                account_id=account.id,
+                verified_balance_units=0,
+                ledger_balance_units=0,
+                package_balance_units=0,
+                reason="Verified against original school records.",
+                actor_id=actor.id,
+            )
+            session.add(audit)
+            session.commit()
+            audit.reason = "tampered"
+            with pytest.raises(IntegrityError):
+                session.commit()
         finally:
             session.rollback()
