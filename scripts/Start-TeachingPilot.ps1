@@ -21,14 +21,18 @@ if (-not (Test-Path -LiteralPath ".\.env")) {
     Write-Host "已从 .env.example 创建 .env。"
 }
 
-function New-RandomHex([int]$ByteCount) {
+function New-CryptoBytes([int]$ByteCount) {
     $bytes = New-Object byte[] $ByteCount
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-    return ([Convert]::ToHexString($bytes)).ToLowerInvariant()
+    $rng = New-Object System.Security.Cryptography.RNGCryptoServiceProvider
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    return ,$bytes
+}
+function New-RandomHex([int]$ByteCount) {
+    $bytes = New-CryptoBytes $ByteCount
+    return ([BitConverter]::ToString($bytes)).Replace("-", "").ToLowerInvariant()
 }
 function New-RandomBase64Url([int]$ByteCount) {
-    $bytes = New-Object byte[] $ByteCount
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+    $bytes = New-CryptoBytes $ByteCount
     return [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 }
 function Set-EnvValue([string]$Text, [string]$Name, [string]$Value) {
@@ -56,7 +60,7 @@ foreach ($name in @("CSRF_SECRET", "RATE_LIMIT_SECRET")) {
     }
 }
 if ($changed) {
-    [System.IO.File]::WriteAllText((Join-Path (Get-Location) ".env"), $envText, [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText((Join-Path (Get-Location) ".env"), $envText, (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "已在本机 .env 中生成缺失的随机密钥；不会显示或上传密钥。"
 }
 
