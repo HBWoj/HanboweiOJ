@@ -923,6 +923,10 @@ def reverse_lesson_attendance(
                 )
             )
     account.balance_units = after
+    # A reversal restores the exact original package allocation. If that package
+    # has expired since the original attendance, immediately append its expiry
+    # settlement in this same transaction so the refund never becomes spendable.
+    _settle_expired_packages(db, account, actor)
     attendance.reversal_ledger_id = reversal.id
     attendance.status = "cancelled"
     attendance.reversed_by = actor.id
@@ -932,7 +936,7 @@ def reverse_lesson_attendance(
         "attendance_id": str(attendance.id),
         "status": attendance.status,
         "refunded_minutes": refund_minutes,
-        "balance_units": after,
+        "balance_units": account.balance_units,
         "replayed": False,
     }
 
