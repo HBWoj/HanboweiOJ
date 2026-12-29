@@ -169,7 +169,7 @@ $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 # 1) 在 PostgreSQL 容器内生成 PostgreSQL custom-format 备份，再复制到主机
 docker compose exec -T db sh -lc 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/hanbowei.dump'
 if ($LASTEXITCODE -ne 0) { throw "pg_dump failed" }
-docker compose cp "db:/tmp/hanbowei-$stamp.dump" ".\backups\hanbowei-$stamp.dump"
+docker compose cp "db:/tmp/hanbowei.dump" ".\backups\hanbowei-$stamp.dump"
 if ($LASTEXITCODE -ne 0) { throw "copy database backup failed" }
 docker compose exec -T db rm -f /tmp/hanbowei.dump
 
