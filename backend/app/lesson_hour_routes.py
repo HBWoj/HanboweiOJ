@@ -278,8 +278,7 @@ def reconcile_legacy_lesson_hours(
     _require_origin_and_csrf(request)
     account = db.scalar(
         select(LessonHourAccount)
-        .join(User, User.id == LessonHourAccount.student_id)
-        .where(LessonHourAccount.student_id == student_id, User.role == "student")
+        .where(LessonHourAccount.student_id == student_id)
         .with_for_update()
     )
     if account is None:
