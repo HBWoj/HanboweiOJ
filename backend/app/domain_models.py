@@ -634,6 +634,7 @@ class LessonHourAccount(Base):
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     balance_units: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    legacy_reconciliation_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -641,6 +642,37 @@ class LessonHourAccount(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
+
+class LessonHourAccountReconciliation(Base):
+    """Append-only administrator attestation for a legacy aggregate balance."""
+
+    __tablename__ = "lesson_hour_account_reconciliations"
+    __table_args__ = (
+        CheckConstraint(
+            "verified_balance_units >= 0",
+            name="ck_lesson_hour_reconciliation_verified_nonnegative",
+        ),
+        CheckConstraint(
+            "package_balance_units >= 0",
+            name="ck_lesson_hour_reconciliation_packages_nonnegative",
+        ),
+        Index("ix_lesson_hour_reconciliations_account_created", "account_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("lesson_hour_accounts.id", ondelete="RESTRICT"), nullable=False
+    )
+    verified_balance_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    ledger_balance_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    package_balance_units: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    actor_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
 class LessonHourPackage(Base):
     """An auditable grant or purchase registration; payment processing is out of scope."""
