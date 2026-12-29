@@ -307,8 +307,7 @@ def get_student_lesson_hours(
     )
     now = datetime.now(UTC)
     package_balances = {
-        balance.package_id: balance.remaining_units
-        for balance, _package in package_balance_rows
+        balance.package_id: balance.remaining_units for balance, _package in package_balance_rows
     }
     # Keep balance_units as the ledger-backed account total for API compatibility,
     # but expose the spendable and expired-pending portions separately. A read
@@ -318,7 +317,11 @@ def get_student_lesson_hours(
         for balance, package in package_balance_rows
         if package.expires_at is None
         or (
-            (package.expires_at.replace(tzinfo=UTC) if package.expires_at.tzinfo is None else package.expires_at)
+            (
+                package.expires_at.replace(tzinfo=UTC)
+                if package.expires_at.tzinfo is None
+                else package.expires_at
+            )
             > now
         )
     )
@@ -330,7 +333,8 @@ def get_student_lesson_hours(
             package.expires_at.replace(tzinfo=UTC)
             if package.expires_at.tzinfo is None
             else package.expires_at
-        ) <= now
+        )
+        <= now
     )
     return {
         "student_id": str(student.id),
