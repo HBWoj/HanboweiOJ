@@ -1017,3 +1017,10 @@
 - 文档提交：runbook `f34ce7f7fe5ee7996dc05b08f83d3e7ef2abf44e`；认证文档 `cc385652b6c382296ab59a30354eaf86eebcea73`。
 - 验证范围：完成文档内容定向更新；未运行应用测试（无应用代码变更）。需以最新 main 对应 GitHub Actions 结果作为部署代码门槛，学校 Windows/WSL 实机验收仍未完成。
 - 下一项：检查部署配置与环境变量默认值是否与试用手册一致，补齐安全启动前检查与备份/恢复操作步骤。
+
+
+### 2026-12-29：Compose 数据库密码 fail-closed
+- `compose.yaml` 不再在缺少 `POSTGRES_PASSWORD` 时静默使用 `local_dev_only`；PostgreSQL 容器密码和 API 数据库连接串都要求显式提供 `.env` 中的 `POSTGRES_PASSWORD`。
+- 变更提交：`9f0f99891b619578364d7879414f15097b75584b`。
+- 目的：避免遗漏环境文件或变量时以已知弱口令启动教学数据库。已有 `.env.example` 明确要求替换为本机强密码。
+- 本轮未在本地执行 Docker Compose 配置验证；等待该提交对应的 container-images CI 检查。学校环境仍须按试用手册完成实际启动验收。
