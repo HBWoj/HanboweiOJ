@@ -52,11 +52,12 @@ git switch --track -c main origin/main
 
 ```powershell
 Copy-Item .env.example .env
+py -c "import secrets; print(secrets.token_hex(32))"  # POSTGRES_PASSWORD（仅十六进制字符，适合数据库连接 URI）
 py -c "import secrets; print(secrets.token_urlsafe(48))"
 py -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-将两次不同输出分别填入 `.env` 的 `CSRF_SECRET` 和 `RATE_LIMIT_SECRET`。同时将 `POSTGRES_PASSWORD` 改为本机独有的强密码。Compose 会根据 `POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_DB` 自动构造容器内部数据库连接串；`.env` 中的 `DATABASE_URL` 仅供在 Compose 外直接运行后端时参考，若采用这种方式也要同步更新。保留：
+将第一条命令输出填入 `.env` 的 `POSTGRES_PASSWORD`，将后两次不同输出分别填入 `CSRF_SECRET` 和 `RATE_LIMIT_SECRET`。数据库密码使用十六进制随机字符，避免特殊字符破坏 `DATABASE_URL` 中的连接 URI。Compose 会根据 `POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_DB` 自动构造容器内部数据库连接串；`.env` 中的 `DATABASE_URL` 仅供在 Compose 外直接运行后端时参考，若采用这种方式也要同步更新。保留：
 - `CORS_ORIGINS=http://localhost:3000`
 - `SESSION_COOKIE_SECURE=false`（仅限本机 HTTP 试用）
 - `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`
