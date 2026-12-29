@@ -274,6 +274,8 @@ def get_student_lesson_hours(
             "student_id": str(student.id),
             "account_id": None,
             "balance_units": 0,
+            "available_balance_units": 0,
+            "expired_pending_units": 0,
             "unit": LESSON_HOUR_UNIT,
             "packages": [],
             "ledger": [],
