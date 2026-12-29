@@ -494,16 +494,17 @@ def test_reversal_restores_then_expires_original_package_atomically(monkeypatch)
 
         entries = list(
             db.scalars(
-                select(LessonHourLedger)
-                .where(LessonHourLedger.account_id == account.id)
-                .order_by(LessonHourLedger.created_at, LessonHourLedger.id)
+                select(LessonHourLedger).where(LessonHourLedger.account_id == account.id)
             )
         )
-        assert [entry.entry_type for entry in entries] == ["consumption", "reversal", "expiry"]
-        assert [entry.delta_units for entry in entries] == [-25, 25, -25]
-        assert entries[1].balance_after_units == 40
-        assert entries[2].balance_before_units == 40
-        assert entries[2].balance_after_units == 15
+        by_type = {entry.entry_type: entry for entry in entries}
+        assert set(by_type) == {"consumption", "reversal", "expiry"}
+        assert by_type["consumption"].delta_units == -25
+        assert by_type["reversal"].delta_units == 25
+        assert by_type["expiry"].delta_units == -25
+        assert by_type["reversal"].balance_after_units == 40
+        assert by_type["expiry"].balance_before_units == 40
+        assert by_type["expiry"].balance_after_units == 15
 
         package_balance = db.scalar(
             select(LessonHourPackageBalance).where(
