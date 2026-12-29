@@ -48,30 +48,48 @@ git switch --track -c main origin/main
 
 确认使用已合并到默认分支的 `main`。每次部署前以 GitHub 仓库当前 `main` 指向的提交及其对应 Actions 结果为准，不要沿用本手册中的历史提交号或历史测试数量。同步后执行 `git rev-parse HEAD` 记录完整提交 SHA，并在 GitHub Actions 中确认该提交对应的 backend、frontend、container-images 检查均成功；若最新提交尚无结果或有失败，不得把它作为试用版本。若本地工作区有未提交改动，先备份并确认，不要直接覆盖。
 
-首次配置环境文件：
+### 推荐：一条命令完成首次启动
+
+在项目根目录执行：
+
+```powershell
+./scripts/Start-TeachingPilot.ps1
+```
+
+脚本会检查 Docker Engine、在首次安装时复制环境模板并生成随机数据库密码及两个独立密钥、验证 Compose 配置、构建启动服务、执行数据库迁移，并等待 API 与前端健康检查。密钥只写入本机 `.env`，不会打印到终端或上传。脚本不会删除数据库卷，也不会自动创建管理员。
+
+**已有教学数据的电脑：** 必须保留原来的 `.env`，尤其是 `POSTGRES_PASSWORD`。如果原 `.env` 丢失，请先从安全备份恢复；不要让脚本为已有数据库生成新密码。脚本检测到 PostgreSQL 数据卷但缺少 `.env` 时会停止。
+
+脚本完成后，首次安装才执行管理员初始化：
+
+```powershell
+docker compose exec -it api python -m app.bootstrap_admin
+```
+
+### 手动启动（脚本不可用时）
+
+先按以下方式配置环境文件：
 
 ```powershell
 Copy-Item .env.example .env
-py -c "import secrets; print(secrets.token_hex(32))"  # POSTGRES_PASSWORD（仅十六进制字符，适合数据库连接 URI）
+py -c "import secrets; print(secrets.token_hex(32))"
 py -c "import secrets; print(secrets.token_urlsafe(48))"
 py -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-将第一条命令输出填入 `.env` 的 `POSTGRES_PASSWORD`，将后两次不同输出分别填入 `CSRF_SECRET` 和 `RATE_LIMIT_SECRET`。数据库密码使用十六进制随机字符，避免特殊字符破坏 `DATABASE_URL` 中的连接 URI。Compose 会根据 `POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_DB` 自动构造容器内部数据库连接串；`.env` 中的 `DATABASE_URL` 仅供在 Compose 外直接运行后端时参考，若采用这种方式也要同步更新。保留：
-- `CORS_ORIGINS=http://localhost:3000`
-- `SESSION_COOKIE_SECURE=false`（仅限本机 HTTP 试用）
-- `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`
-- `ALLOW_PROBLEM_PUBLICATION=false`
+将三次输出分别填入 `.env` 的 `POSTGRES_PASSWORD`、`CSRF_SECRET` 和 `RATE_LIMIT_SECRET`。保留 `ALLOW_PROBLEM_PUBLICATION=false`、`CORS_ORIGINS=http://localhost:3000`、`SESSION_COOKIE_SECURE=false`（仅限本机 HTTP）及 `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`。Compose 会根据数据库变量自动构造容器内连接串；`DATABASE_URL` 仅供 Compose 外运行后端时使用。
+
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose exec api python -m alembic upgrade head
+```
 
 不要把真实 `.env` 发到聊天、截图、工单或 Git 仓库。
 
 ## 2. 启动服务与数据库迁移
 
-```powershell
-docker compose up --build -d
-docker compose ps
-docker compose exec api python -m alembic upgrade head
-```
+使用推荐脚本时，上述构建、迁移和健康检查已经执行；无需重复运行。手动启动时，确认 `docker compose ps` 中服务健康后继续。
 
 首次启动后创建管理员（命令会在终端中交互式读取密码，不要把密码写入命令行）：
 
