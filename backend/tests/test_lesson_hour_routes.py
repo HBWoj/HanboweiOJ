@@ -1470,6 +1470,25 @@ def test_legacy_account_requires_admin_attestation_before_consumption(monkeypatc
         assert mismatch.status_code == 409
         assert db.get(LessonHourAccount, account.id).legacy_reconciliation_required is True
 
+        package_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id
+                == db.scalar(
+                    select(LessonHourPackage.id).where(LessonHourPackage.account_id == account.id)
+                )
+            )
+        )
+        package_balance.remaining_units = 59
+        db.commit()
+        package_mismatch = client.post(
+            f"/api/v1/admin/students/{student.id}/lesson-hour-reconciliation",
+            json={"verified_balance_units": 60, "reason": "已核对纸质台账和缴费记录，准备确认"},
+        )
+        assert package_mismatch.status_code == 409
+        assert db.get(LessonHourAccount, account.id).legacy_reconciliation_required is True
+        package_balance.remaining_units = 60
+        db.commit()
+
         reconciled = client.post(
             f"/api/v1/admin/students/{student.id}/lesson-hour-reconciliation",
             json={"verified_balance_units": 60, "reason": "已核对纸质台账和缴费记录，确认余额无误"},
