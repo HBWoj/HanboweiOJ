@@ -1054,3 +1054,11 @@
 - 定向检查：Compose 的必填插值使用 :?，空值同样会被拒绝；部署手册已要求生成十六进制随机密码并填入 .env。此次只修改环境模板，等待 PR CI 对 Compose 启动门禁进行验证。
 - 同时确认最新部署文档提交对应 CI run 52441106872 的 backend、frontend、container-images 全部 success；backend 迁移与测试、前端构建、Compose 缺密码拒绝/镜像构建/non-root/健康检查均通过。
 - 未完成事项仍是学校 Windows/WSL 实机部署、备份恢复演练及教师/学生端到端验收；本次代码与 CI 结果不替代这些现场验收。
+
+
+### 2026-12-29：环境模板弱密码清理合并
+- PR #151 已 squash 合并到 main，合并提交：49a0546f91e7015a2aff1f075996b229831cc156。
+- PR CI run 52443520533 的 backend、frontend、container-images 三个 Job 全部 success；覆盖后端测试/迁移、前端格式类型与生产构建、Compose 缺少数据库密码拒绝、默认与可选 worker 配置、镜像构建、non-root 与容器健康检查。
+- .env.example 不再提供可复制的数据库弱口令；部署人员必须先生成随机 POSTGRES_PASSWORD。Compose 外运行后端时才需另行填写匹配的 DATABASE_URL。
+- 本次完成代码与 CI 门禁；Windows/WSL 实机部署、隔离环境备份恢复和教师/学生端到端验收仍未完成。
+- 下一项：继续压缩部署前人工步骤，核对首次启动/管理员初始化/健康检查指令能否组成清晰的单一路径；只修复发现的实际阻断，不重复审查已通过模块。
