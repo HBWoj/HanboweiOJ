@@ -1077,3 +1077,11 @@
 - README 与 Windows 教学试用手册已改为一键脚本优先，并保留手动启动后备路径。脚本不会删除数据卷、自动创建管理员、开放题目发布或启用真实 C++ 执行。
 - 限制：CI 未执行 Windows PowerShell 实机脚本；学校 Windows/Docker Desktop 启动、管理员初始化、教师/学生冒烟及备份恢复演练仍需现场验收。
 - 下一步：进入受控教学试用核心流程验收，只修复真实阻断项；保持 Runner 与题目发布安全门禁关闭。
+
+
+### 2026-12-29：修复 Windows 启动脚本并增加 PowerShell CI 门禁（PR #154）
+- PR #154 已 squash 合并到 `main`，合并提交：`a3810b11fe8e6e0efebddd71f96b9f6b1471153e`。
+- 修复 PR #153 启动脚本中发现的重复/不完整内容，恢复为单一完整 PowerShell 启动流程；保留已有数据库凭据保护，安全生成缺失随机密钥，不打印密钥，不删除数据卷。
+- CI run `52480338608` 的 backend、frontend、container-images 三个 Job 全部 success；后端 `669 passed, 1 warning`，数据库迁移成功，新增 PowerShell Parser 语法检查成功，前端生产构建成功，Compose/镜像/non-root/健康检查成功。
+- 重要纠正：PR #153 原 CI 未解析 PowerShell 脚本，不能证明脚本本身可解析；PR #154 新增语法门禁后通过。仍未在学校 Windows/Docker Desktop 主机实机执行，不能据此宣称真实部署已验收。
+- 下一步：准备现场部署冒烟清单；受控教学试用仍需管理员初始化、教师/学生端到端和隔离环境备份恢复验收。真实 C++ Runner 与题目发布继续保持 fail closed。
