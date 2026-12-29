@@ -68,12 +68,12 @@ def upgrade() -> None:
     op.execute(
         """
         CREATE FUNCTION reject_lesson_hour_reconciliation_mutation()
-        RETURNS trigger AS $
+        RETURNS trigger AS $reconciliation$
         BEGIN
             RAISE EXCEPTION 'lesson-hour reconciliation records are append-only';
             RETURN NULL;
         END;
-        $ LANGUAGE plpgsql
+        $reconciliation$ LANGUAGE plpgsql
         """
     )
     op.execute(
