@@ -39,7 +39,7 @@ function Get-EnvValue([string]$Text, [string]$Name) {
 }
 
 function Set-EnvValue([string]$Text, [string]$Name, [string]$Value) {
-    $pattern = "^\s*$([regex]::Escape($Name))\s*=.*$"
+    $pattern = "^[ \t]*$([regex]::Escape($Name))[ \t]*=.*$"
     $lines = [System.Collections.Generic.List[string]]::new()
     foreach ($line in ($Text -split "\r?\n")) {
         if ($line -notmatch $pattern) { $lines.Add($line) }
