@@ -1,5 +1,13 @@
 # HanboweiOJ 项目状态与推进日志
 
+## 最新进展（2026-12-29）
+
+- PR #157 已合并至 main（合并提交 `1ff3998a7a65737e3784934fcd24961ca4463985`）。学生课时余额读取新增 `available_balance_units` 与 `expired_pending_units`，保留原 `balance_units` 字段兼容旧客户端；GET 不写入核销流水。CI run `52485851674` 的 backend、frontend、container-images 全部 success。
+- PR #158 正在处理一个账务边界：管理员撤销历史出勤时，若原课时包已经到期，必须在同一事务中先精确恢复原 allocation，再立即追加该包的 expiry ledger 与负 allocation，避免过期课时被重新显示为可用。回归测试覆盖 consumption → reversal → expiry、最终账户/包余额及分配归属。
+- PR #158 最近一轮代码修正后 head 为 `5792f6b5e6aa199ba5104a8331359457a744eacb`；CI run `52487030098` 尚未开始执行 job，不能视为通过。此前一次 CI 只因 Ruff format 未通过，已按日志修正；后续必须以最新 HEAD 的 backend、frontend、container-images 全部成功为合并条件。
+- 生产 C++17 Runner 与独立隔离执行环境仍未交付；学生提交仍不可真实编译执行。真实课时数据副本对账/迁移演练、Windows/Docker Desktop 实机验收和 Pages 手动启用也仍待完成。
+
+
 > 本文件是项目进度的单一摘要入口。每完成一批有意义的代码或文档工作，先更新本文件，再更新交接记录；避免在多个文档重复写长篇进度。
 
 ## 当前状态（2026-12-19）

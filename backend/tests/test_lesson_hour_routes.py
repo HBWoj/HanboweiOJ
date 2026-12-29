@@ -437,6 +437,99 @@ def test_admin_reverses_consumed_attendance_once_with_compensating_ledger(monkey
         cleanup(engine, db)
 
 
+def test_reversal_restores_then_expires_original_package_atomically(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr("app.lesson_hour_routes._require_origin_and_csrf", lambda request: None)
+    engine, db, admin, client = setup_client("admin", "reversalexpiredpackage")
+    try:
+        student = User(
+            username="reversalexpiredstudent",
+            display_name="Reversal Expired Student",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        classroom = Classroom(teacher_id=admin.id, name="Expired Reversal Class")
+        db.add(classroom)
+        db.flush()
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_id=student.id))
+        account = LessonHourAccount(student_id=student.id, balance_units=40)
+        db.add(account)
+        db.flush()
+        package = add_package_balance(db, account, admin, 40)
+        db.commit()
+
+        starts = datetime(2027, 1, 9, 9, 0, tzinfo=UTC)
+        created = client.post(
+            f"/api/v1/teacher/classrooms/{classroom.id}/lesson-sessions",
+            json={
+                "title": "Expired package reversal",
+                "starts_at": starts.isoformat(),
+                "ends_at": (starts + timedelta(hours=1)).isoformat(),
+                "unit_cost_minutes": 25,
+            },
+        )
+        assert created.status_code == 201
+        attendance_id = db.scalar(select(LessonAttendance)).id
+        consumed = client.post(
+            f"/api/v1/teacher/lesson-sessions/{created.json()['id']}/attendance/{student.id}",
+            json={"status": "attended"},
+        )
+        assert consumed.status_code == 200
+        assert consumed.json()["balance_units"] == 15
+
+        package = db.get(LessonHourPackage, package.id)
+        package.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        db.commit()
+
+        reversed_response = client.post(
+            f"/api/v1/admin/lesson-attendance/{attendance_id}/reverse",
+            json={"reason": "原课时包已过期，撤销后应立即核销"},
+        )
+        assert reversed_response.status_code == 200
+        assert reversed_response.json()["refunded_minutes"] == 25
+        assert reversed_response.json()["balance_units"] == 0
+
+        entries = list(
+            db.scalars(select(LessonHourLedger).where(LessonHourLedger.account_id == account.id))
+        )
+        by_type = {entry.entry_type: entry for entry in entries}
+        assert set(by_type) == {"consumption", "reversal", "expiry"}
+        assert by_type["consumption"].delta_units == -25
+        assert by_type["reversal"].delta_units == 25
+        assert by_type["expiry"].delta_units == -40
+        assert by_type["reversal"].balance_after_units == 40
+        assert by_type["expiry"].balance_before_units == 40
+        assert by_type["expiry"].balance_after_units == 0
+
+        package_balance = db.scalar(
+            select(LessonHourPackageBalance).where(
+                LessonHourPackageBalance.package_id == package.id
+            )
+        )
+        assert package_balance.remaining_units == 0
+        assert db.get(LessonHourAccount, account.id).balance_units == 0
+        allocations = list(
+            db.scalars(
+                select(LessonHourLedgerAllocation)
+                .where(LessonHourLedgerAllocation.ledger_id.in_([entries[1].id, entries[2].id]))
+                .order_by(LessonHourLedgerAllocation.ledger_id)
+            )
+        )
+        assert len(allocations) == 2
+        reversal_allocation = next(item for item in allocations if item.ledger_id == entries[1].id)
+        expiry_allocation = next(item for item in allocations if item.ledger_id == entries[2].id)
+        assert reversal_allocation.package_id == package.id
+        assert reversal_allocation.delta_units == 25
+        assert expiry_allocation.package_id == package.id
+        assert expiry_allocation.delta_units == -40
+        assert expiry_allocation.reverses_allocation_id is None
+    finally:
+        cleanup(engine, db)
+
+
 def test_legacy_attendance_reversal_uses_explicit_recovery_package(monkeypatch):
     from datetime import UTC, datetime, timedelta
 
