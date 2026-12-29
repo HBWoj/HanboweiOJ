@@ -14,7 +14,7 @@
 
 ## 项目文档
 - [项目状态与推进日志（优先查看）](docs/PROJECT_STATUS.md)
-- [明日教学试用操作手册（本机安全试用）](docs/TEACHING_PILOT_RUNBOOK.md)
+- [教学试用操作手册（Windows 本机安全试用）](docs/TEACHING_PILOT_RUNBOOK.md)
 - [开发交接记录（新会话优先阅读）](docs/DEVELOPMENT_HANDOFF.md)
 - [产品需求](docs/PRODUCT_REQUIREMENTS.md)
 - [技术架构](docs/ARCHITECTURE.md)
