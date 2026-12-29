@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import case, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -21,6 +21,7 @@ from app.domain_models import (
     ClassroomMembership,
     LessonAttendance,
     LessonHourAccount,
+    LessonHourAccountReconciliation,
     LessonHourLedger,
     LessonHourLedgerAllocation,
     LessonHourPackage,
@@ -46,6 +47,11 @@ class LessonHourPackageCreate(BaseModel):
 
 class AttendanceReversal(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
+
+
+class LessonHourReconciliationRequest(BaseModel):
+    verified_balance_units: int = Field(ge=0)
+    reason: str = Field(min_length=10, max_length=1000)
 
 
 def _visible_student(db: Session, actor: User, student_id: UUID) -> User:
@@ -261,6 +267,65 @@ def grant_lesson_hour_package(
     }
 
 
+@router.post("/api/v1/admin/students/{student_id}/lesson-hour-reconciliation")
+def reconcile_legacy_lesson_hours(
+    student_id: UUID,
+    payload: LessonHourReconciliationRequest,
+    request: Request,
+    actor: Annotated[User, Depends(require_roles("admin"))],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    _require_origin_and_csrf(request)
+    account = db.scalar(
+        select(LessonHourAccount)
+        .join(User, User.id == LessonHourAccount.student_id)
+        .where(LessonHourAccount.student_id == student_id, User.role == "student")
+        .with_for_update()
+    )
+    if account is None:
+        raise HTTPException(status_code=404, detail="Lesson-hour account not found.")
+    if not account.legacy_reconciliation_required:
+        raise HTTPException(status_code=409, detail="This account does not require legacy reconciliation.")
+    if payload.verified_balance_units != account.balance_units:
+        raise HTTPException(
+            status_code=409,
+            detail="Verified balance must match the locked account balance; refresh and reconcile the records.",
+        )
+    package_balance_units = db.scalar(
+        select(func.coalesce(func.sum(LessonHourPackageBalance.remaining_units), 0))
+        .join(LessonHourPackage, LessonHourPackage.id == LessonHourPackageBalance.package_id)
+        .where(LessonHourPackage.account_id == account.id)
+    )
+    if package_balance_units != account.balance_units:
+        raise HTTPException(
+            status_code=409,
+            detail="Package balances do not reconcile; this account requires manual investigation.",
+        )
+    ledger_balance_units = db.scalar(
+        select(func.coalesce(func.sum(LessonHourLedger.delta_units), 0)).where(
+            LessonHourLedger.account_id == account.id
+        )
+    )
+    audit = LessonHourAccountReconciliation(
+        account_id=account.id,
+        verified_balance_units=payload.verified_balance_units,
+        ledger_balance_units=ledger_balance_units,
+        package_balance_units=package_balance_units,
+        reason=payload.reason,
+        actor_id=actor.id,
+    )
+    db.add(audit)
+    account.legacy_reconciliation_required = False
+    db.commit()
+    return {
+        "account_id": str(account.id),
+        "legacy_reconciliation_required": False,
+        "verified_balance_units": payload.verified_balance_units,
+        "ledger_balance_units": ledger_balance_units,
+        "package_balance_units": package_balance_units,
+        "reconciliation_id": str(audit.id),
+    }
+
 @router.get("/api/v1/students/{student_id}/lesson-hours")
 def get_student_lesson_hours(
     student_id: UUID,
@@ -276,6 +341,7 @@ def get_student_lesson_hours(
             "balance_units": 0,
             "available_balance_units": 0,
             "expired_pending_units": 0,
+            "legacy_reconciliation_required": False,
             "unit": LESSON_HOUR_UNIT,
             "packages": [],
             "ledger": [],
@@ -342,6 +408,7 @@ def get_student_lesson_hours(
         "balance_units": account.balance_units,
         "available_balance_units": available_balance_units,
         "expired_pending_units": expired_balance_units,
+        "legacy_reconciliation_required": account.legacy_reconciliation_required,
         "unit": LESSON_HOUR_UNIT,
         "packages": [
             {
@@ -696,6 +763,11 @@ def update_lesson_attendance(
         )
         if account is None:
             raise HTTPException(status_code=409, detail="Insufficient lesson-hour balance.")
+        if account.legacy_reconciliation_required:
+            raise HTTPException(
+                status_code=409,
+                detail="Legacy lesson-hour balance requires administrator reconciliation before consumption.",
+            )
         settled = _settle_expired_packages(db, account, actor)
         if settled:
             # Expiry is a contractual balance event and must persist even when the
