@@ -285,7 +285,9 @@ def reconcile_legacy_lesson_hours(
     if account is None:
         raise HTTPException(status_code=404, detail="Lesson-hour account not found.")
     if not account.legacy_reconciliation_required:
-        raise HTTPException(status_code=409, detail="This account does not require legacy reconciliation.")
+        raise HTTPException(
+            status_code=409, detail="This account does not require legacy reconciliation."
+        )
     if payload.verified_balance_units != account.balance_units:
         raise HTTPException(
             status_code=409,
@@ -325,6 +327,7 @@ def reconcile_legacy_lesson_hours(
         "package_balance_units": package_balance_units,
         "reconciliation_id": str(audit.id),
     }
+
 
 @router.get("/api/v1/students/{student_id}/lesson-hours")
 def get_student_lesson_hours(
