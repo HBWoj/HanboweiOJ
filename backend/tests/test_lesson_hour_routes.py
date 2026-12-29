@@ -66,6 +66,47 @@ def cleanup(engine, db):
     engine.dispose()
 
 
+def test_balance_read_separates_expired_pending_minutes_from_spendable_balance():
+    from datetime import UTC, datetime, timedelta
+
+    engine, db, admin, client = setup_client("admin", "hourbalancevisibility")
+    try:
+        student = User(
+            username="hourbalancesubject",
+            display_name="Hour Balance Subject",
+            password_hash="test-hash",
+            role="student",
+        )
+        db.add(student)
+        db.flush()
+        account = LessonHourAccount(student_id=student.id, balance_units=75)
+        db.add(account)
+        db.flush()
+        expired_package = add_package_balance(
+            db, account, admin, 30, expires_at=datetime.now(UTC) - timedelta(days=1)
+        )
+        active_package = add_package_balance(
+            db, account, admin, 45, expires_at=datetime.now(UTC) + timedelta(days=1)
+        )
+        db.commit()
+
+        response = client.get(f"/api/v1/students/{student.id}/lesson-hours")
+
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["balance_units"] == 75
+        assert payload["available_balance_units"] == 45
+        assert payload["expired_pending_units"] == 30
+        balances = {item["id"]: item["remaining_units"] for item in payload["packages"]}
+        assert balances[str(expired_package.id)] == 30
+        assert balances[str(active_package.id)] == 45
+        # A read must not silently mutate the append-only ledger or settle expiry.
+        assert list(db.scalars(select(LessonHourLedger))) == []
+        assert db.get(LessonHourAccount, account.id).balance_units == 75
+    finally:
+        cleanup(engine, db)
+
+
 def test_admin_grants_package_and_duplicate_request_is_idempotent(monkeypatch):
     from datetime import UTC, datetime, timedelta
 
