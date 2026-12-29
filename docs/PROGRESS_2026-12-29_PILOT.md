@@ -21,3 +21,12 @@
 2. 用一份清单完成教师/学生核心流程验收，记录具体阻断，不重复审查已通过的 CI 模块。
 3. 准备学校 Windows/WSL 实机验收步骤；不将 CI 结果冒充本机验收。
 4. 仅在受控试用流程稳定后推进 Runner 隔离执行，保持当前安全门禁。
+
+
+## 新增完成：PR #153 Windows 一键启动脚本
+- PR #153 已 squash 合并到 `main`，合并提交 `209407c09dcfdfb2320b7fe39f3ed11849966e04`。
+- CI run `52477215017`：backend、frontend、container-images 全部 success。
+- 新增 `scripts/Start-TeachingPilot.ps1`，负责 Docker/Compose 前置检查、安全生成缺失密钥、启动服务、执行数据库迁移、等待 API 与前端健康检查；已有数据库卷但缺失原 `.env` 时 fail closed，避免破坏现有数据连接。
+- README 和 runbook 已提供一键启动路径及手动后备路径。脚本不删除数据卷、不自动创建管理员、不开放题目发布或真实 C++ 执行。
+- 未完成：Windows/Docker Desktop 实机执行、管理员初始化、教师/学生测试账号流程、隔离环境备份恢复演练。CI 不替代这些验收。
+- 下一步聚焦核心教学流程验收和实际阻断修复，避免重复检查已通过模块。
