@@ -8,7 +8,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -52,6 +52,14 @@ class AttendanceReversal(BaseModel):
 class LessonHourReconciliationRequest(BaseModel):
     verified_balance_units: int = Field(ge=0)
     reason: str = Field(min_length=10, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        normalized = value.strip()
+        if len(normalized) < 10:
+            raise ValueError("Reconciliation reason must contain at least 10 non-space characters.")
+        return normalized
 
 
 def _visible_student(db: Session, actor: User, student_id: UUID) -> User:
