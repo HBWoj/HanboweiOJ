@@ -29,10 +29,10 @@
 - [开发路线图](docs/ROADMAP.md)
 
 ## 本地开发
-1. 安装 Docker Desktop。
-2. 复制 `.env.example` 为 `.env`，修改数据库密码，并按[账号与认证配置](docs/AUTHENTICATION.md)生成两个独立随机密钥。
-3. 在项目根目录运行 `docker compose up --build -d`，再执行数据库迁移和首次管理员初始化（详见认证配置文档）。
-4. 前端：http://localhost:3000；API 健康检查：http://localhost:8000/health；API 文档：http://localhost:8000/docs。
+1. 安装并启动 Docker Desktop，克隆仓库并切换到已验收的 `main`。
+2. Windows PowerShell 在项目根目录运行 `./scripts/Start-TeachingPilot.ps1`。脚本会在首次安装时创建 `.env`、生成本机随机密钥、校验 Compose、构建启动服务、执行数据库迁移并等待 API/前端健康检查；不会打印密钥，也不会覆盖已有有效密钥。
+3. 首次安装后按脚本末尾提示运行管理员初始化命令：`docker compose exec -it api python -m app.bootstrap_admin`。已有教学数据的实例不要删除 `.env` 或重置数据库密码。
+4. 前端：http://localhost:3000；API 健康检查：http://localhost:8000/health；API 文档：http://localhost:8000/docs。完整安全边界和验收步骤见[教学试用操作手册](docs/TEACHING_PILOT_RUNBOOK.md)。
 
 也可分别启动：前端目录执行 `npm ci`、`npm run dev`；后端目录执行 `pip install -e '.[dev]'`、`uvicorn app.main:app --reload`。
 
