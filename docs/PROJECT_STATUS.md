@@ -1,5 +1,21 @@
 # HanboweiOJ 项目状态与推进日志
 
+## 最新进展（2026-12-30）
+
+- PR #158 已合并至 main，合并提交 `38e2e4162059ebb291e4af79062794ab554edab2`：修复撤销历史出勤后已过期课时包可能重新变为可用余额的问题；恢复原 allocation 后在同一事务中执行到期核销，并以流水与余额回归测试保护账务一致性。
+- PR #163 已合并至 main，合并提交 `afe703d036df655f27a2aefa93bba323bcddcc36`：生产前端 API 默认改为同源路由，避免公网用户浏览器错误请求自己的 localhost；Compose 保留本地默认值，同时允许生产显式设置空的 `NEXT_PUBLIC_API_BASE_URL=`；新增 HTTPS 反向代理部署指南。合并前最新 CI run `52696043291` 的 backend、frontend、container-images 三个 Job 全部 success。
+- PR #159（依赖自动更新与 CodeQL）、#161（CI 缓存、Playwright 浏览器冒烟测试与开源组件评估）、#162（中国大陆网络可用性发布验收标准）仍为开放 PR，尚未合并；以各自最新 HEAD 的检查结果作为后续合并依据。
+- PR #164 是先前基于旧 main 的进度文档 PR，已过时；本次更新以 PR #163 合并后的 main 为基线重新整理。
+- 生产 API 路由部署约定：生产构建时显式设置空值 `NEXT_PUBLIC_API_BASE_URL=`，由同源反向代理将 `/api/` 转发至 API 服务并保留路径；公网 HTTPS、真实域名 CORS、Secure Cookie 与密钥管理必须按部署指南配置。
+- 判题架构现状：API 只将学生提交写入持久化队列；Worker 使用独立数据库角色、租约/claim token、已审核测试包和 HTTPS/HMAC Runner 客户端对接隔离执行服务。Worker 本身不执行学生代码，也没有本地 subprocess 兜底。**生产隔离 Runner 服务、独立沙箱执行主机和资源限制对抗验收仍未交付，因此当前不能宣称学生 C++17 提交已可真实评测。**
+- 学员课时管理已具备账户流水、课时包 allocation、排课/签到与撤销/到期处理等数据库迁移和业务基础；真实学校历史数据对账、并发与生产数据副本演练、请假/缺勤/补课政策确认仍是上线前事项。
+- 中国大陆真实网络可达性尚未实测。海外 CI 不能证明大陆可访问；需要大陆网络环境验证登录、课程、提交、评测、比赛和静态资源全链路后，才能对外承诺可用。
+- Windows/Docker Desktop 实机启动、管理员初始化、教师/学生测试账号冒烟、备份恢复演练仍需在学校实际机器完成；GitHub CI 不能替代现场验收。
+
+> 本文件是项目进度的单一摘要入口。每批完成有意义的工作后更新本文件；已通过的检查记录一次，不重复消耗时间。
+
+# HanboweiOJ 项目状态与推进日志
+
 ## 最新进展（2026-12-29）
 
 - PR #157 已合并至 main（合并提交 `1ff3998a7a65737e3784934fcd24961ca4463985`）。学生课时余额读取新增 `available_balance_units` 与 `expired_pending_units`，保留原 `balance_units` 字段兼容旧客户端；GET 不写入核销流水。CI run `52485851674` 的 backend、frontend、container-images 全部 success。
